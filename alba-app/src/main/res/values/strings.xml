@@ -41,4 +41,8 @@
     <string name="settings_probe_failed">Not connected — the provider did not answer. Check the key.</string>
     <string name="settings_engine_choice">Answering engine</string>
     <string name="settings_engine_auto">Automatic (first that truly answers)</string>
+    <string name="settings_model_current">Model: %1$s</string>
+    <string name="settings_choose_model">Choose model</string>
+    <string name="settings_models_loading">Loading the model list…</string>
+    <string name="settings_models_failed">Could not load the model list — save a key first, then try again.</string>
 </resources>

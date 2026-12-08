@@ -26,4 +26,11 @@ interface ConversationalEngine : AiEngine {
     val model: String
 
     suspend fun chat(turns: List<ChatTurn>): String
+
+    /**
+     * The models this provider offers THIS account, fetched
+     * live with the account's own key. Empty when the provider
+     * cannot be asked (no key, or the engine has no catalog).
+     */
+    suspend fun listModels(): List<String> = emptyList()
 }

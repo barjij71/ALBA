@@ -168,6 +168,38 @@ fun SettingsScreen() {
                     }
                 }
             }
+            Text(
+                text = stringResource(R.string.settings_model_current, provider.model),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+            TextButton(onClick = { settingsViewModel.loadModels(provider.engineId) }) {
+                Text(stringResource(R.string.settings_choose_model))
+            }
+            when (provider.modelsState) {
+                ModelsState.LOADING -> Text(
+                    text = stringResource(R.string.settings_models_loading),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                ModelsState.FAILED -> Text(
+                    text = provider.modelsDetail ?: stringResource(R.string.settings_models_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                ModelsState.LOADED -> provider.availableModels.forEach { modelName ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { settingsViewModel.chooseModel(provider.engineId, modelName) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = provider.model == modelName, onClick = null)
+                        Text(text = modelName, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                ModelsState.NOT_LOADED -> Unit
+            }
         }
 
         Text(

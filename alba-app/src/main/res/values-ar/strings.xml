@@ -41,4 +41,8 @@
     <string name="settings_probe_failed">ما متصلش — المزود ما جاوبش. تأكد من المفتاح.</string>
     <string name="settings_engine_choice">محرك الإجابة</string>
     <string name="settings_engine_auto">تلقائي (أول واحد يجاوب بصح)</string>
+    <string name="settings_model_current">النموذج: %1$s</string>
+    <string name="settings_choose_model">اختار النموذج</string>
+    <string name="settings_models_loading">كنجيب لائحة النماذج…</string>
+    <string name="settings_models_failed">ما قدرناش نجيبو لائحة النماذج — خزن المفتاح أولًا وعاود المحاولة.</string>
 </resources>

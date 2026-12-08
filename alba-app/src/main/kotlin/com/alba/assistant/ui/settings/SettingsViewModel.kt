@@ -17,6 +17,14 @@ enum class ProbeState {
     FAILED,
 }
 
+/** Loading state of one provider's live model catalog. */
+enum class ModelsState {
+    NOT_LOADED,
+    LOADING,
+    LOADED,
+    FAILED,
+}
+
 data class ProviderUiState(
     val engineId: String,
     val displayName: String,
@@ -24,6 +32,11 @@ data class ProviderUiState(
     val probe: ProbeState = ProbeState.UNKNOWN,
     /** The provider's own words when a test fails (HTTP status + its message). */
     val probeDetail: String? = null,
+    /** The model this engine will call right now (choice or default). */
+    val model: String = "",
+    val modelsState: ModelsState = ModelsState.NOT_LOADED,
+    val availableModels: List<String> = emptyList(),
+    val modelsDetail: String? = null,
 )
 
 /**
@@ -79,6 +92,31 @@ class SettingsViewModel(
         }
     }
 
+    /** Fetches the provider's live model catalog with the saved key. */
+    fun loadModels(engineId: String) {
+        val engine = conversational(engineId) ?: return
+        updateModels(engineId, ModelsState.LOADING, emptyList(), null)
+        viewModelScope.launch {
+            try {
+                val models = engine.listModels()
+                updateModels(
+                    engineId,
+                    if (models.isEmpty()) ModelsState.FAILED else ModelsState.LOADED,
+                    models,
+                    detail = null,
+                )
+            } catch (e: Exception) {
+                updateModels(engineId, ModelsState.FAILED, emptyList(), e.message)
+            }
+        }
+    }
+
+    /** Persists the user's model choice; engines read it on their next call. */
+    fun chooseModel(engineId: String, model: String) {
+        graph.modelStore.setModel(engineId, model)
+        _providers.value = snapshot(_providers.value)
+    }
+
     /** null = automatic (first engine that truly answers). */
     fun chooseEngine(engineId: String?) {
         if (engineId == null) {
@@ -98,6 +136,10 @@ class SettingsViewModel(
                 hasKey = graph.vault.has(vaultKeyFor(engine.id)),
                 probe = previousState?.probe ?: ProbeState.UNKNOWN,
                 probeDetail = previousState?.probeDetail,
+                model = (engine as? com.alba.ai.ConversationalEngine)?.model ?: "",
+                modelsState = previousState?.modelsState ?: ModelsState.NOT_LOADED,
+                availableModels = previousState?.availableModels ?: emptyList(),
+                modelsDetail = previousState?.modelsDetail,
             )
         }
 
@@ -106,6 +148,26 @@ class SettingsViewModel(
             if (it.engineId == engineId) it.copy(probe = probe, probeDetail = detail) else it
         }
     }
+
+    private fun updateModels(
+        engineId: String,
+        state: ModelsState,
+        models: List<String>,
+        detail: String?,
+    ) {
+        _providers.value = _providers.value.map {
+            if (it.engineId == engineId) {
+                it.copy(modelsState = state, availableModels = models, modelsDetail = detail)
+            } else {
+                it
+            }
+        }
+    }
+
+    private fun conversational(engineId: String) =
+        graph.registry.registeredEngines()
+            .filterIsInstance<com.alba.ai.ConversationalEngine>()
+            .firstOrNull { it.id == engineId }
 
     private fun vaultKeyFor(engineId: String): String = when (engineId) {
         "gemini" -> KeystoreVault.KEY_GEMINI

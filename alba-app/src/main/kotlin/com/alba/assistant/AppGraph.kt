@@ -43,9 +43,24 @@ class AppGraph private constructor(context: Context) {
 
     private val transport = UrlConnectionTransport()
 
+    /** The user's model choices; engines consult it on every call. */
+    val modelStore = com.alba.assistant.settings.ModelStore(context)
+
     val registry = EngineRegistry().apply {
-        register(OpenAiEngine(apiKeyProvider = { vault.get(KeystoreVault.KEY_OPENAI) }, transport = transport))
-        register(GeminiEngine(apiKeyProvider = { vault.get(KeystoreVault.KEY_GEMINI) }, transport = transport))
+        register(
+            OpenAiEngine(
+                apiKeyProvider = { vault.get(KeystoreVault.KEY_OPENAI) },
+                transport = transport,
+                modelOverride = { modelStore.modelFor("openai") },
+            ),
+        )
+        register(
+            GeminiEngine(
+                apiKeyProvider = { vault.get(KeystoreVault.KEY_GEMINI) },
+                transport = transport,
+                modelOverride = { modelStore.modelFor("gemini") },
+            ),
+        )
     }
 
     val router = EngineRouter(registry)

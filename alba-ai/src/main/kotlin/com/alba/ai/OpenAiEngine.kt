@@ -14,12 +14,17 @@ import com.alba.ai.transport.HttpTransport
 class OpenAiEngine(
     private val apiKeyProvider: () -> String?,
     private val transport: HttpTransport,
-    override val model: String = DEFAULT_MODEL,
+    private val defaultModel: String = DEFAULT_MODEL,
     private val baseUrl: String = DEFAULT_BASE_URL,
+    private val modelOverride: () -> String? = { null },
 ) : ConversationalEngine {
 
     override val id: String = "openai"
     override val displayName: String = "OpenAI"
+
+    /** The user's chosen model wins; the built-in default is the fallback. */
+    override val model: String
+        get() = modelOverride()?.takeIf { it.isNotBlank() } ?: defaultModel
 
     override suspend fun probe(): Boolean = try {
         chat(listOf(ChatTurn(ChatRole.USER, "ping"))).isNotBlank()
@@ -58,6 +63,23 @@ class OpenAiEngine(
         val content = message?.get("content") as? String
         return content?.takeIf { it.isNotBlank() }
             ?: throw EngineException("OpenAI returned an empty reply")
+    }
+
+    /** The account's live model catalog (chat families only). */
+    override suspend fun listModels(): List<String> {
+        val key = apiKeyProvider()?.takeIf { it.isNotBlank() } ?: return emptyList()
+        val result = transport.getJson(
+            url = "$baseUrl/models",
+            headers = mapOf("Authorization" to "Bearer $key"),
+        )
+        if (result.status !in 200..299) {
+            throw EngineException("OpenAI model list failed (HTTP ${result.status})${errorHint(result.body)}")
+        }
+        val root = MiniJson.parse(result.body) as? Map<*, *> ?: return emptyList()
+        val data = root["data"] as? List<*> ?: return emptyList()
+        return data.mapNotNull { entry ->
+            ((entry as? Map<*, *>)?.get("id") as? String)?.takeIf { it.contains("gpt") }
+        }.sorted()
     }
 
     private fun errorHint(body: String): String {

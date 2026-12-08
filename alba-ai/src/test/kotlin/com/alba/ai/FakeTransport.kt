@@ -20,4 +20,16 @@ class FakeTransport(vararg scripted: HttpResult) : HttpTransport {
             remaining.removeFirst()
         }
     }
+
+    override suspend fun getJson(
+        url: String,
+        headers: Map<String, String>,
+    ): HttpResult {
+        requests += Triple(url, headers, "")
+        return if (remaining.isEmpty()) {
+            HttpResult(200, "{}")
+        } else {
+            remaining.removeFirst()
+        }
+    }
 }

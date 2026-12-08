@@ -14,11 +14,16 @@ import com.alba.ai.transport.HttpTransport
 class GeminiEngine(
     private val apiKeyProvider: () -> String?,
     private val transport: HttpTransport,
-    override val model: String = DEFAULT_MODEL,
+    private val defaultModel: String = DEFAULT_MODEL,
+    private val modelOverride: () -> String? = { null },
 ) : ConversationalEngine {
 
     override val id: String = "gemini"
     override val displayName: String = "Gemini"
+
+    /** The user's chosen model wins; the built-in default is the fallback. */
+    override val model: String
+        get() = modelOverride()?.takeIf { it.isNotBlank() } ?: defaultModel
 
     override suspend fun probe(): Boolean = try {
         chat(listOf(ChatTurn(ChatRole.USER, "ping"))).isNotBlank()
@@ -61,6 +66,31 @@ class GeminiEngine(
             ?: throw EngineException("Gemini returned an empty reply")
     }
 
+    /**
+     * The account's live model catalog: only models that can
+     * actually generate content. Proven necessary 2026-12-08 —
+     * Google gates whole model generations away from new
+     * projects, so a hard-coded list would lie.
+     */
+    override suspend fun listModels(): List<String> {
+        val key = apiKeyProvider()?.takeIf { it.isNotBlank() } ?: return emptyList()
+        val result = transport.getJson(
+            url = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+            headers = mapOf("x-goog-api-key" to key),
+        )
+        if (result.status !in 200..299) {
+            throw EngineException("Gemini model list failed (HTTP ${result.status})${errorHint(result.body)}")
+        }
+        val root = MiniJson.parse(result.body) as? Map<*, *> ?: return emptyList()
+        val models = root["models"] as? List<*> ?: return emptyList()
+        return models.mapNotNull { entry ->
+            val map = entry as? Map<*, *> ?: return@mapNotNull null
+            val methods = map["supportedGenerationMethods"] as? List<*>
+            if (methods == null || "generateContent" !in methods) return@mapNotNull null
+            (map["name"] as? String)?.removePrefix("models/")
+        }
+    }
+
     private fun errorHint(body: String): String {
         val message = try {
             val root = MiniJson.parse(body) as? Map<*, *>
@@ -72,10 +102,13 @@ class GeminiEngine(
     }
 
     companion object {
-        // 2.5 Flash is the current default: Google no longer
-        // offers the 2.0 generation to newly created API
-        // projects, and a 404 model looks exactly like a dead
-        // key from the outside.
-        const val DEFAULT_MODEL = "gemini-2.5-flash"
+        // Proven live with Hassan's own key 2026-12-08: for a
+        // newly created project, gemini-2.0-flash AND
+        // gemini-2.5-flash both answer 404 "no longer available
+        // to new users"; Google's own error names this model,
+        // and it answered a real ping. The Settings model
+        // picker (fed by listModels) is the durable fix — this
+        // constant is only the starting point.
+        const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
     }
 }
