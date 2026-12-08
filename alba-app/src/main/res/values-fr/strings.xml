@@ -45,4 +45,5 @@
     <string name="settings_choose_model">Choisir le modèle</string>
     <string name="settings_models_loading">Chargement de la liste des modèles…</string>
     <string name="settings_models_failed">Impossible de charger la liste des modèles — enregistrez d\'abord une clé, puis réessayez.</string>
+    <string name="settings_back">Retour</string>
 </resources>
