@@ -37,17 +37,19 @@ class CloudSpeechToText(
         val pcm = ByteArrayOutputStream()
         val lock = Any()
 
-        @Volatile var lastLevel = 0f
-        @Volatile var heardSpeech = false
-        @Volatile var capturedMs = 0L
-        @Volatile var lastSpeechAtMs = 0L
+        // Shared between the capture thread and the watcher
+        // coroutine — atomics, since locals cannot be @Volatile.
+        val lastLevel = java.util.concurrent.atomic.AtomicReference(0f)
+        val heardSpeech = java.util.concurrent.atomic.AtomicBoolean(false)
+        val capturedMs = java.util.concurrent.atomic.AtomicLong(0L)
+        val lastSpeechAtMs = java.util.concurrent.atomic.AtomicLong(0L)
 
         val signal = CompletableDeferred<Unit>()
         stopSignal = signal
 
         capture.start(
             onLevel = { level ->
-                lastLevel = level
+                lastLevel.set(level)
                 trySend(SttEvent.Level(level))
             },
             onChunk = { samples, count ->
@@ -58,10 +60,10 @@ class CloudSpeechToText(
                         pcm.write((s shr 8) and 0xFF)
                     }
                 }
-                capturedMs += count * 1000L / sampleRate
-                if (lastLevel >= SPEECH_LEVEL) {
-                    heardSpeech = true
-                    lastSpeechAtMs = capturedMs
+                val now = capturedMs.addAndGet(count * 1000L / sampleRate)
+                if (lastLevel.get() >= SPEECH_LEVEL) {
+                    heardSpeech.set(true)
+                    lastSpeechAtMs.set(now)
                 }
             },
         )
@@ -71,10 +73,12 @@ class CloudSpeechToText(
         val watcher = launch {
             while (!signal.isCompleted) {
                 delay(WATCH_INTERVAL_MS)
-                if (heardSpeech && capturedMs - lastSpeechAtMs >= SILENCE_MS) {
+                if (heardSpeech.get() &&
+                    capturedMs.get() - lastSpeechAtMs.get() >= SILENCE_MS
+                ) {
                     signal.complete(Unit)
                 }
-                if (capturedMs >= MAX_CAPTURE_MS) {
+                if (capturedMs.get() >= MAX_CAPTURE_MS) {
                     signal.complete(Unit)
                 }
             }
@@ -87,7 +91,7 @@ class CloudSpeechToText(
 
         val bytes = synchronized(lock) { pcm.toByteArray() }
         when {
-            bytes.isEmpty() || !heardSpeech ->
+            bytes.isEmpty() || !heardSpeech.get() ->
                 trySend(SttEvent.Error("no speech heard"))
             else -> try {
                 val text = transcriber(bytes, sampleRate)
