@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.withLink
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -409,7 +410,7 @@ private fun linkifiedText(raw: String): androidx.compose.ui.text.AnnotatedString
                     ),
                 ),
             )
-            androidx.compose.ui.text.withLink(link) { append(url) }
+            withLink(link) { append(url) }
             cursor = match.range.first + url.length
         }
         append(raw.substring(cursor))
