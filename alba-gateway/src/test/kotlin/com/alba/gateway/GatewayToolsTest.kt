@@ -63,7 +63,7 @@ class GatewayToolsTest {
     fun `a tool task completes through the engine with verified evidence`() = runBlocking {
         val engine = TaskEngine(
             executor = GatewayTaskExecutor(gatewayWithTools()),
-            approvalBroker = ApprovalBroker(),
+            approvals = ApprovalBroker(),
             verifier = ResultVerifier(),
         )
         val task = engine.submit(
@@ -86,7 +86,7 @@ class GatewayToolsTest {
     fun `an unknown tool fails the task honestly`() = runBlocking {
         val engine = TaskEngine(
             executor = GatewayTaskExecutor(gatewayWithTools()),
-            approvalBroker = ApprovalBroker(),
+            approvals = ApprovalBroker(),
             verifier = ResultVerifier(),
         )
         val task = engine.submit(
@@ -115,7 +115,7 @@ class GatewayToolsTest {
         val broker = ApprovalBroker()
         val engine = TaskEngine(
             executor = GatewayTaskExecutor(gateway),
-            approvalBroker = broker,
+            approvals = broker,
             verifier = ResultVerifier(),
         )
         val task = engine.submit(

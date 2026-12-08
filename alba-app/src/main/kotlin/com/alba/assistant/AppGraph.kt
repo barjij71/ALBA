@@ -78,7 +78,7 @@ class AppGraph private constructor(context: Context) {
     /** The management engine: sole execution authority for tool tasks. */
     val taskEngine = TaskEngine(
         executor = GatewayTaskExecutor(toolGateway),
-        approvalBroker = approvalBroker,
+        approvals = approvalBroker,
         verifier = ResultVerifier(),
     )
 
