@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ALBA</string>
+    <string name="nav_chat">Discussion</string>
+    <string name="nav_voice">Voix</string>
+    <string name="nav_settings">Réglages</string>
+    <string name="chat_status_no_engine">Moteur IA pas encore connecté</string>
+    <string name="chat_input_hint">Écrivez votre message…</string>
+    <string name="chat_send">Envoyer</string>
+    <string name="chat_engine_not_connected_reply">Je suis là, mais mon moteur d\'IA n\'est pas encore connecté, donc je ne peux pas encore vraiment répondre ni exécuter de tâches. Cela arrive avec la phase du moteur IA — tout le reste dans cette application fonctionne déjà pour de vrai.</string>
+    <string name="chat_voice_call">Appel vocal avec ALBA</string>
+    <string name="voice_title">Parler à ALBA</string>
+    <string name="voice_hold_to_talk">Maintenez pour parler</string>
+    <string name="voice_listening">Je vous écoute…</string>
+    <string name="voice_release_hint">Relâchez pour arrêter</string>
+    <string name="voice_stt_coming">J\'ai entendu le niveau de votre voix pour de vrai — la reconnaissance vocale elle-même arrive avec la phase du moteur IA.</string>
+    <string name="voice_permission_needed">L\'autorisation du microphone est nécessaire pour vous entendre. Accordez-la, puis maintenez à nouveau.</string>
+    <string name="voice_permission_denied">L\'autorisation du microphone a été refusée, je ne peux donc pas encore écouter.</string>
+    <string name="voice_close">Fermer</string>
+    <string name="settings_title">Réglages</string>
+    <string name="settings_language">Langue</string>
+    <string name="language_en">English</string>
+    <string name="language_ar">العربية (Darija)</string>
+    <string name="language_fr">Français</string>
+</resources>

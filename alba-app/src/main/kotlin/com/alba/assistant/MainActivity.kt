@@ -1,0 +1,117 @@
+package com.alba.assistant
+
+import android.content.Context
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.alba.assistant.settings.LanguageStore
+import com.alba.assistant.theme.AlbaTheme
+import com.alba.assistant.ui.chat.ChatScreen
+import com.alba.assistant.ui.settings.SettingsScreen
+import com.alba.assistant.ui.voice.VoiceScreen
+
+/**
+ * ALBA's single activity. The base context is wrapped with the
+ * saved language before any resource loads, so the whole UI —
+ * including Arabic RTL — follows the user's choice from the
+ * first frame. Navigation is three real destinations (chat,
+ * voice, settings); the chat header's voice-call button and the
+ * bottom bar both lead to the same voice screen.
+ */
+class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        val language = LanguageStore.current(newBase)
+        super.attachBaseContext(LanguageStore.wrap(newBase, language))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            AlbaTheme {
+                AlbaNavShell()
+            }
+        }
+    }
+}
+
+private object Routes {
+    const val CHAT = "chat"
+    const val VOICE = "voice"
+    const val SETTINGS = "settings"
+}
+
+@Composable
+private fun AlbaNavShell() {
+    val navController = rememberNavController()
+    val backStack by navController.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = currentRoute == Routes.CHAT,
+                    onClick = { navController.navigateTo(Routes.CHAT) },
+                    icon = { Icon(Icons.Filled.Chat, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_chat)) },
+                )
+                NavigationBarItem(
+                    selected = currentRoute == Routes.VOICE,
+                    onClick = { navController.navigateTo(Routes.VOICE) },
+                    icon = { Icon(Icons.Filled.Call, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_voice)) },
+                )
+                NavigationBarItem(
+                    selected = currentRoute == Routes.SETTINGS,
+                    onClick = { navController.navigateTo(Routes.SETTINGS) },
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_settings)) },
+                )
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = Routes.CHAT,
+            modifier = Modifier.padding(padding),
+        ) {
+            composable(Routes.CHAT) {
+                ChatScreen(onVoiceCall = { navController.navigateTo(Routes.VOICE) })
+            }
+            composable(Routes.VOICE) {
+                VoiceScreen(onClose = { navController.popBackStack() })
+            }
+            composable(Routes.SETTINGS) {
+                SettingsScreen()
+            }
+        }
+    }
+}
+
+private fun androidx.navigation.NavController.navigateTo(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
