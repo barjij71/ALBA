@@ -2,6 +2,8 @@ package com.alba.assistant.ui.chat
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import com.alba.assistant.ui.common.matteCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -136,20 +138,38 @@ fun ChatScreen(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
-                Text(
-                    text = when (val status = engineStatus) {
-                        is EngineStatus.Connected -> stringResource(
-                            R.string.chat_status_connected,
-                            graph.registry.registeredEngines()
-                                .firstOrNull { it.id == status.engineId }?.displayName
-                                ?: status.engineId,
-                        )
-                        EngineStatus.NoEngineConnected ->
-                            stringResource(R.string.chat_status_no_engine)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Her presence dot: teal while an engine truly
+                    // answers, dim when none does — the same truth
+                    // as the words beside it.
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (engineStatus is EngineStatus.Connected) {
+                                    com.alba.assistant.theme.NebulaPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                                },
+                            ),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = when (val status = engineStatus) {
+                            is EngineStatus.Connected -> stringResource(
+                                R.string.chat_status_connected,
+                                graph.registry.registeredEngines()
+                                    .firstOrNull { it.id == status.engineId }?.displayName
+                                    ?: status.engineId,
+                            )
+                            EngineStatus.NoEngineConnected ->
+                                stringResource(R.string.chat_status_no_engine)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    )
+                }
             }
             IconButton(onClick = { showHistory = !showHistory }) {
                 Icon(
@@ -247,7 +267,12 @@ fun ChatScreen(
             items(messages, key = { it.id }) { message ->
                 val isUser = message.author == MessageAuthor.USER
                 Box(
-                    modifier = Modifier.fillMaxWidth(),
+                    // New messages fade and settle in — the
+                    // built-in item animation runs on the
+                    // compositor, costing the phone nothing.
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(),
                     contentAlignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart,
                 ) {
                     Text(
@@ -257,11 +282,20 @@ fun ChatScreen(
                         modifier = Modifier
                             .background(
                                 color = if (isUser) {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
                                 } else {
                                     MaterialTheme.colorScheme.surface
                                 },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(18.dp),
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (isUser) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                } else {
+                                    com.alba.assistant.theme.HoloBorder
+                                },
+                                shape = RoundedCornerShape(18.dp),
                             )
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                     )
@@ -276,10 +310,7 @@ fun ChatScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 4.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(16.dp),
-                    )
+                    .matteCard(radius = 18.dp)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 Text(
@@ -319,6 +350,13 @@ fun ChatScreen(
                 placeholder = { Text(stringResource(R.string.chat_input_hint)) },
                 modifier = Modifier.weight(1f),
                 maxLines = 4,
+                shape = RoundedCornerShape(24.dp),
+                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                    unfocusedBorderColor = com.alba.assistant.theme.HoloBorder,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                ),
             )
             Spacer(Modifier.width(8.dp))
             Button(

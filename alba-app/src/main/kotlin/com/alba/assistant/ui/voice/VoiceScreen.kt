@@ -50,9 +50,17 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.alba.assistant.AppGraph
 import com.alba.assistant.R
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import com.alba.assistant.theme.NebulaAccent
 import com.alba.assistant.theme.NebulaGlow
 import com.alba.assistant.theme.NebulaPrimary
+import com.alba.assistant.theme.holoLinearBrush
+import com.alba.assistant.theme.holoSweepBrush
+import com.alba.assistant.ui.common.matteCard
 import com.alba.voice.session.VoicePhase
 import kotlin.math.abs
 import kotlin.math.sin
@@ -73,6 +81,16 @@ fun VoiceScreen(onClose: () -> Unit) {
     val voiceViewModel: VoiceViewModel = viewModel { VoiceViewModel(context, graph) }
     val state by voiceViewModel.state.collectAsState()
     val amplitude = state.amplitude
+
+    // The holographic ring turns once every 24 seconds — a
+    // single layer rotation, the cheapest motion there is.
+    val ringTransition = rememberInfiniteTransition(label = "holo-ring")
+    val ringRotation by ringTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(24_000, easing = LinearEasing)),
+        label = "holo-ring-rotation",
+    )
 
     var hasPermission by remember {
         mutableStateOf(
@@ -154,6 +172,17 @@ fun VoiceScreen(onClose: () -> Unit) {
                         style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f),
                     )
                 }
+                // Her signature: one thin holographic ring,
+                // turning slowly around the portrait.
+                withTransform({ rotate(ringRotation, center) }) {
+                    drawCircle(
+                        brush = holoSweepBrush(),
+                        radius = baseRadius * 1.24f * pulse,
+                        center = center,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f),
+                        alpha = 0.9f,
+                    )
+                }
                 val bars = 24
                 val barAreaWidth = size.width * 0.72f
                 val barWidth = barAreaWidth / bars
@@ -183,36 +212,45 @@ fun VoiceScreen(onClose: () -> Unit) {
 
         Spacer(Modifier.height(24.dp))
 
-        Text(
-            text = when {
-                permissionDenied && state.phase == VoicePhase.IDLE ->
-                    stringResource(R.string.voice_permission_denied)
-                else -> when (state.phase) {
-                    VoicePhase.LISTENING -> stringResource(R.string.voice_listening)
-                    VoicePhase.THINKING -> stringResource(R.string.voice_thinking)
-                    VoicePhase.SPEAKING -> stringResource(R.string.voice_speaking)
-                    VoicePhase.IDLE -> stringResource(R.string.voice_hold_to_talk)
-                }
-            },
-            style = MaterialTheme.typography.bodyLarge,
-        )
-
-        if (state.caption.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
+        // Status and live caption live on one matte card.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .matteCard(radius = 18.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(
-                text = state.caption,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                text = when {
+                    permissionDenied && state.phase == VoicePhase.IDLE ->
+                        stringResource(R.string.voice_permission_denied)
+                    else -> when (state.phase) {
+                        VoicePhase.LISTENING -> stringResource(R.string.voice_listening)
+                        VoicePhase.THINKING -> stringResource(R.string.voice_thinking)
+                        VoicePhase.SPEAKING -> stringResource(R.string.voice_speaking)
+                        VoicePhase.IDLE -> stringResource(R.string.voice_hold_to_talk)
+                    }
+                },
+                style = MaterialTheme.typography.bodyLarge,
             )
-        }
 
-        state.error?.let { error ->
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = error,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
+            if (state.caption.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = state.caption,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                )
+            }
+
+            state.error?.let { error ->
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
 
         Spacer(Modifier.height(28.dp))
@@ -223,7 +261,11 @@ fun VoiceScreen(onClose: () -> Unit) {
                 .size(96.dp)
                 .clip(CircleShape)
                 .background(
-                    if (state.phase == VoicePhase.LISTENING) NebulaAccent else NebulaPrimary,
+                    if (state.phase == VoicePhase.LISTENING) {
+                        Brush.linearGradient(listOf(NebulaAccent, NebulaPrimary))
+                    } else {
+                        holoLinearBrush()
+                    },
                 )
                 .pointerInput(Unit) {
                     detectTapGestures(

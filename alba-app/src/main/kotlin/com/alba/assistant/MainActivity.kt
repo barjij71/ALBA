@@ -68,7 +68,9 @@ private fun AlbaNavShell() {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = com.alba.assistant.theme.NebulaSurface,
+            ) {
                 NavigationBarItem(
                     selected = currentRoute == Routes.CHAT,
                     onClick = { navController.navigateTo(Routes.CHAT) },
@@ -94,6 +96,31 @@ private fun AlbaNavShell() {
             navController = navController,
             startDestination = Routes.CHAT,
             modifier = Modifier.padding(padding),
+            // Light, compositor-only transitions: a short fade
+            // and a whisper of slide — no surface ever repaints
+            // for beauty's sake.
+            enterTransition = {
+                androidx.compose.animation.fadeIn(
+                    androidx.compose.animation.core.tween(200),
+                ) + androidx.compose.animation.slideInHorizontally(
+                    androidx.compose.animation.core.tween(200),
+                ) { it / 14 }
+            },
+            exitTransition = {
+                androidx.compose.animation.fadeOut(
+                    androidx.compose.animation.core.tween(140),
+                )
+            },
+            popEnterTransition = {
+                androidx.compose.animation.fadeIn(
+                    androidx.compose.animation.core.tween(200),
+                )
+            },
+            popExitTransition = {
+                androidx.compose.animation.fadeOut(
+                    androidx.compose.animation.core.tween(140),
+                )
+            },
         ) {
             composable(Routes.CHAT) {
                 ChatScreen(onVoiceCall = { navController.navigateTo(Routes.VOICE) })

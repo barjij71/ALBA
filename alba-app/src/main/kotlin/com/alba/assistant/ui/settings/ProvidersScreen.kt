@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.alba.assistant.R
+import com.alba.assistant.ui.common.matteCard
 
 /**
  * The providers' own page inside Settings (Hassan's layout
@@ -85,7 +86,14 @@ fun ProvidersScreen(
                     settingsViewModel.loadModels(provider.engineId)
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
+            // Each provider lives on its own matte card.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .matteCard()
+                    .padding(16.dp),
+            ) {
             Text(
                 text = provider.displayName,
                 style = MaterialTheme.typography.titleSmall,
@@ -179,12 +187,21 @@ fun ProvidersScreen(
                 }
                 ModelsState.NOT_LOADED -> Unit
             }
+            }
         }
 
+        // The answering-engine choice: also a matte card.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
         Text(
             text = stringResource(R.string.settings_engine_choice),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 28.dp, bottom = 8.dp),
+            modifier = Modifier.padding(bottom = 8.dp),
         )
         Row(
             modifier = Modifier
@@ -213,6 +230,7 @@ fun ProvidersScreen(
                     modifier = Modifier.padding(start = 12.dp),
                 )
             }
+        }
         }
     }
 }

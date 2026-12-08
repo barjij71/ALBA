@@ -2,7 +2,9 @@ package com.alba.assistant.ui.settings
 
 import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +35,7 @@ import com.alba.assistant.AppGraph
 import com.alba.assistant.R
 import com.alba.assistant.settings.AppLanguage
 import com.alba.assistant.settings.LanguageStore
+import com.alba.assistant.ui.common.matteCard
 
 /**
  * Settings hub: the language switcher (EN / AR / FR, applied by
@@ -68,67 +72,110 @@ fun SettingsScreen() {
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
-        Text(
-            text = stringResource(R.string.settings_language),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
-        )
-        AppLanguage.entries.forEach { language ->
-            val label = when (language) {
-                AppLanguage.EN -> stringResource(R.string.language_en)
-                AppLanguage.AR -> stringResource(R.string.language_ar)
-                AppLanguage.FR -> stringResource(R.string.language_fr)
-            }
+        // Language: a segmented pill inside a matte card.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 24.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_language),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
-                        if (language != selected) {
-                            selected = language
-                            LanguageStore.save(context, language)
-                            (context as? Activity)?.recreate()
-                        }
-                    }
-                    .padding(vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                    .background(com.alba.assistant.theme.NebulaSurfaceVariant)
+                    .padding(4.dp),
             ) {
-                RadioButton(selected = language == selected, onClick = null)
-                Text(text = label, modifier = Modifier.padding(start = 12.dp))
+                AppLanguage.entries.forEach { language ->
+                    val label = when (language) {
+                        AppLanguage.EN -> stringResource(R.string.language_en)
+                        AppLanguage.AR -> stringResource(R.string.language_ar)
+                        AppLanguage.FR -> stringResource(R.string.language_fr)
+                    }
+                    val isSelected = language == selected
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                            .background(
+                                if (isSelected) {
+                                    com.alba.assistant.theme.NebulaPrimary.copy(alpha = 0.25f)
+                                } else {
+                                    androidx.compose.ui.graphics.Color.Transparent
+                                },
+                            )
+                            .clickable {
+                                if (language != selected) {
+                                    selected = language
+                                    LanguageStore.save(context, language)
+                                    (context as? Activity)?.recreate()
+                                }
+                            }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = MaterialTheme.colorScheme.onSurface.copy(
+                                alpha = if (isSelected) 1f else 0.65f,
+                            ),
+                        )
+                    }
+                }
             }
         }
 
-        Text(
-            text = stringResource(R.string.settings_voice_language),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 28.dp, bottom = 8.dp),
-        )
-        val voiceStore = remember { com.alba.assistant.settings.VoiceStore(context) }
-        var voiceTag by remember { mutableStateOf(voiceStore.recognitionTag()) }
-        listOf(
-            com.alba.assistant.settings.VoiceStore.TAG_DARIJA to stringResource(R.string.voice_lang_darija),
-            com.alba.assistant.settings.VoiceStore.TAG_ENGLISH to stringResource(R.string.language_en),
-            com.alba.assistant.settings.VoiceStore.TAG_FRENCH to stringResource(R.string.language_fr),
-        ).forEach { (tag, label) ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        voiceTag = tag
-                        voiceStore.saveRecognitionTag(tag)
-                    }
-                    .padding(vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = voiceTag == tag, onClick = null)
-                Text(text = label, modifier = Modifier.padding(start = 12.dp))
+        // Voice language: its own matte card, radios kept for
+        // the longer Darija label.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_voice_language),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            val voiceStore = remember { com.alba.assistant.settings.VoiceStore(context) }
+            var voiceTag by remember { mutableStateOf(voiceStore.recognitionTag()) }
+            listOf(
+                com.alba.assistant.settings.VoiceStore.TAG_DARIJA to stringResource(R.string.voice_lang_darija),
+                com.alba.assistant.settings.VoiceStore.TAG_ENGLISH to stringResource(R.string.language_en),
+                com.alba.assistant.settings.VoiceStore.TAG_FRENCH to stringResource(R.string.language_fr),
+            ).forEach { (tag, label) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            voiceTag = tag
+                            voiceStore.saveRecognitionTag(tag)
+                        }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = voiceTag == tag, onClick = null)
+                    Text(text = label, modifier = Modifier.padding(start = 12.dp))
+                }
             }
         }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
                 .clickable { showProviders = true }
-                .padding(top = 28.dp, bottom = 8.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
