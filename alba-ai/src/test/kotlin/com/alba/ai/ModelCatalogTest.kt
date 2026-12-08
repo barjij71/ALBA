@@ -42,6 +42,40 @@ class ModelCatalogTest {
     }
 
     @Test
+    fun `openai-compatible engine chats and lists through its own base url`() = runBlocking {
+        val replyJson = """{"choices":[{"message":{"content":"hi from groq"}}]}"""
+        val transport = FakeTransport(HttpResult(200, replyJson))
+        val engine = OpenAiCompatibleEngine(
+            id = "groq",
+            displayName = "Groq",
+            baseUrl = "https://api.groq.com/openai/v1",
+            defaultModel = "llama-3.3-70b-versatile",
+            apiKeyProvider = { "gsk-test" },
+            transport = transport,
+        )
+        assertEquals("hi from groq", engine.chat(listOf(ChatTurn(ChatRole.USER, "hi"))))
+        assertEquals(
+            "https://api.groq.com/openai/v1/chat/completions",
+            transport.requests.single().first,
+        )
+    }
+
+    @Test
+    fun `openai-compatible catalog honors the chat filter`() = runBlocking {
+        val json = """{"data":[{"id":"llama-3.3-70b-versatile"},{"id":"whisper-large-v3"}]}"""
+        val engine = OpenAiCompatibleEngine(
+            id = "groq",
+            displayName = "Groq",
+            baseUrl = "https://example.invalid/v1",
+            defaultModel = "llama-3.3-70b-versatile",
+            apiKeyProvider = { "k" },
+            transport = FakeTransport(HttpResult(200, json)),
+            modelFilter = { !it.contains("whisper") },
+        )
+        assertEquals(listOf("llama-3.3-70b-versatile"), engine.listModels())
+    }
+
+    @Test
     fun `the user override wins over the built-in default`() = runBlocking {
         val engine = GeminiEngine(
             { "k" },

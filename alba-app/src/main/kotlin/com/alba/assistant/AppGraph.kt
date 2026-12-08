@@ -61,6 +61,34 @@ class AppGraph private constructor(context: Context) {
                 modelOverride = { modelStore.modelFor("gemini") },
             ),
         )
+        register(
+            com.alba.ai.OpenAiCompatibleEngine(
+                id = "groq",
+                displayName = "Groq",
+                baseUrl = "https://api.groq.com/openai/v1",
+                defaultModel = "llama-3.3-70b-versatile",
+                apiKeyProvider = { vault.get(KeystoreVault.KEY_GROQ) },
+                transport = transport,
+                modelOverride = { modelStore.modelFor("groq") },
+                modelFilter = { id ->
+                    !id.contains("whisper") && !id.contains("tts")
+                },
+            ),
+        )
+        register(
+            com.alba.ai.OpenAiCompatibleEngine(
+                id = "nvidia",
+                displayName = "NVIDIA",
+                baseUrl = "https://integrate.api.nvidia.com/v1",
+                defaultModel = "meta/llama-3.3-70b-instruct",
+                apiKeyProvider = { vault.get(KeystoreVault.KEY_NVIDIA) },
+                transport = transport,
+                modelOverride = { modelStore.modelFor("nvidia") },
+                modelFilter = { id ->
+                    !id.contains("embed") && !id.contains("rerank")
+                },
+            ),
+        )
     }
 
     val router = EngineRouter(registry)

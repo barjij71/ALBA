@@ -172,6 +172,8 @@ class SettingsViewModel(
     private fun vaultKeyFor(engineId: String): String = when (engineId) {
         "gemini" -> KeystoreVault.KEY_GEMINI
         "openai" -> KeystoreVault.KEY_OPENAI
+        "groq" -> KeystoreVault.KEY_GROQ
+        "nvidia" -> KeystoreVault.KEY_NVIDIA
         else -> "provider_key_$engineId"
     }
 }
