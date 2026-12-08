@@ -33,6 +33,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +66,7 @@ fun ChatScreen(
 ) {
     val context = LocalContext.current
     val graph = remember { AppGraph.get(context) }
+    val screenScope = rememberCoroutineScope()
     val approvalDeniedText = stringResource(R.string.chat_approval_denied)
     val chatViewModel: ChatViewModel = viewModel {
         ChatViewModel(
@@ -76,14 +79,18 @@ fun ChatScreen(
             },
             pendingApprovals = graph.approvalBroker.pending,
             onApprovalDecision = { approvalId, approved ->
-                graph.approvalBroker.decide(
-                    approvalId,
-                    if (approved) {
-                        com.alba.core.approval.ApprovalDecision.APPROVED
-                    } else {
-                        com.alba.core.approval.ApprovalDecision.DENIED
-                    },
-                )
+                // decide() suspends on the broker's mutex — it
+                // runs on the screen's scope, never blocking UI.
+                screenScope.launch {
+                    graph.approvalBroker.decide(
+                        approvalId,
+                        if (approved) {
+                            com.alba.core.approval.ApprovalDecision.APPROVED
+                        } else {
+                            com.alba.core.approval.ApprovalDecision.DENIED
+                        },
+                    )
+                }
             },
             taskStates = graph.taskEngine.tasks,
             approvalDeniedReply = approvalDeniedText,

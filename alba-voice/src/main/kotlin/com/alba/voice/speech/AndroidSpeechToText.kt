@@ -55,7 +55,7 @@ class AndroidSpeechToText(
             }
 
             override fun onError(error: Int) {
-                trySend(SttEvent.Error("speech recognition error $error"))
+                trySend(SttEvent.Error(describeError(error)))
                 close()
             }
 
@@ -89,4 +89,24 @@ class AndroidSpeechToText(
 
     private fun firstText(bundle: Bundle?): String? =
         bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+
+    /** Recognizer error codes in words a person can act on; the code stays for honesty. */
+    private fun describeError(error: Int): String {
+        val what = when (error) {
+            SpeechRecognizer.ERROR_NO_MATCH -> "nothing was understood"
+            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "no speech was heard"
+            SpeechRecognizer.ERROR_AUDIO -> "the microphone failed"
+            SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                "the recognition service could not be reached"
+            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "the recognizer is busy"
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                "microphone permission is missing"
+            SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ->
+                "this recognition language is not supported on the device"
+            SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
+                "this recognition language is not downloaded on the device"
+            else -> "recognition failed"
+        }
+        return "speech recognition error $error ($what)"
+    }
 }

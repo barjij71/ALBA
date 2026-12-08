@@ -106,7 +106,19 @@ class AndroidTextToSpeech(
         if (engine != null) return
         engine = AndroidTts(context.applicationContext) { status ->
             if (status == AndroidTts.SUCCESS) {
-                engine?.language = language
+                engine?.let { tts ->
+                    val result = tts.setLanguage(language)
+                    if (result == AndroidTts.LANG_MISSING_DATA ||
+                        result == AndroidTts.LANG_NOT_SUPPORTED
+                    ) {
+                        // Moroccan Arabic voice data is rare on
+                        // stock engines; plain Arabic is the
+                        // honest next step before the default.
+                        if (language.language == "ar") {
+                            tts.setLanguage(Locale("ar"))
+                        }
+                    }
+                }
                 ready = true
             } else {
                 initFailed = true
