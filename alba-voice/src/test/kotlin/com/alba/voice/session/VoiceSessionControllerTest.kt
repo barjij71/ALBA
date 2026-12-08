@@ -69,15 +69,17 @@ class VoiceSessionControllerTest {
         }
     }
 
-    private suspend fun awaitPhase(
-        controller: VoiceSessionController,
-        phase: VoicePhase,
-    ) {
-        repeat(300) {
-            if (controller.state.value.phase == phase) return
+    /**
+     * Polls with delay so the test scheduler advances and the
+     * controller's background jobs actually run. (Awaiting IDLE
+     * alone is meaningless: IDLE is also the starting phase.)
+     */
+    private suspend fun awaitCondition(what: String, condition: () -> Boolean) {
+        repeat(500) {
+            if (condition()) return
             delay(10)
         }
-        throw AssertionError("phase never became $phase; now ${controller.state.value.phase}")
+        throw AssertionError("condition never held: $what")
     }
 
     @Test
@@ -91,7 +93,9 @@ class VoiceSessionControllerTest {
         val controller = VoiceSessionController(stt, tts, replies, backgroundScope)
 
         controller.pushToTalk()
-        awaitPhase(controller, VoicePhase.IDLE)
+        awaitCondition("the turn completes") {
+            tts.spoken.isNotEmpty() && controller.state.value.phase == VoicePhase.IDLE
+        }
 
         assertEquals(listOf("hello alba"), replies.inputs)
         assertEquals(listOf("reply to: hello alba"), tts.spoken)
@@ -107,7 +111,7 @@ class VoiceSessionControllerTest {
         val controller = VoiceSessionController(stt, tts, replies, backgroundScope)
 
         controller.pushToTalk()
-        awaitPhase(controller, VoicePhase.IDLE)
+        awaitCondition("the error lands in state") { controller.state.value.error != null }
 
         assertEquals("no recognizer on this device", controller.state.value.error)
         assertTrue(replies.inputs.isEmpty())
@@ -123,7 +127,7 @@ class VoiceSessionControllerTest {
         )
 
         controller.pushToTalk()
-        awaitPhase(controller, VoicePhase.IDLE)
+        awaitCondition("the error lands in state") { controller.state.value.error != null }
 
         assertEquals("engine is down", controller.state.value.error)
         assertTrue(tts.spoken.isEmpty())
@@ -141,7 +145,9 @@ class VoiceSessionControllerTest {
         val controller = VoiceSessionController(stt, tts, replies, backgroundScope)
 
         controller.pushToTalk()
-        awaitPhase(controller, VoicePhase.IDLE)
+        awaitCondition("both utterances are answered and spoken") {
+            tts.spoken.size == 2 && controller.state.value.phase == VoicePhase.IDLE
+        }
 
         assertTrue(tts.stopCalls >= 1)
         assertEquals(listOf("first question", "wait"), replies.inputs)
@@ -160,7 +166,9 @@ class VoiceSessionControllerTest {
 
         controller.pushToTalk()
         controller.pushToTalk()
-        awaitPhase(controller, VoicePhase.IDLE)
+        awaitCondition("the single turn completes") {
+            replies.inputs.isNotEmpty() && controller.state.value.phase == VoicePhase.IDLE
+        }
 
         assertEquals(listOf("one"), replies.inputs)
     }
