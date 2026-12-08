@@ -105,6 +105,10 @@ class AndroidSpeechToText(
                 "this recognition language is not supported on the device"
             SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
                 "this recognition language is not downloaded on the device"
+            // ERROR_SERVER_DISCONNECTED (11) — the code Hassan's
+            // phone returned for ar-MA: the device service has
+            // no Moroccan Darija and drops the session.
+            11 -> "the device recognizer disconnected — it does not offer this language"
             else -> "recognition failed"
         }
         return "speech recognition error $error ($what)"

@@ -158,6 +158,29 @@ class VoiceSessionControllerTest {
     }
 
     @Test
+    fun `her own voice echoing back is not a barge-in`() = runTest {
+        // The cloud recognizer hears her reply through the
+        // speaker and transcribes it back verbatim — that must
+        // never interrupt her. Only a DIFFERENT utterance may.
+        val stt = FakeStt(
+            listOf(SttEvent.Final("first question")),
+            listOf(SttEvent.Final("reply to: first question")),
+        )
+        val tts = FakeTts(hangFirstUntilStopped = true)
+        val replies = RecordingReplies()
+        val controller = VoiceSessionController(stt, tts, replies, backgroundScope)
+
+        controller.pushToTalk()
+        // Give the watch session every chance to misfire.
+        repeat(50) { delay(10) }
+
+        assertEquals(listOf("reply to: first question"), tts.spoken)
+        assertEquals(0, tts.stopCalls)
+        assertEquals(listOf("first question"), replies.inputs)
+        controller.stop()
+    }
+
+    @Test
     fun `push to talk while a turn is running is ignored`() = runTest {
         val stt = FakeStt(listOf(SttEvent.Final("one")), emptyList())
         val tts = FakeTts()

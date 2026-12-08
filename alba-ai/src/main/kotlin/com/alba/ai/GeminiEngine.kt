@@ -48,7 +48,8 @@ class GeminiEngine(
                 "parts" to listOf(mapOf("text" to systemText)),
             )
         }
-        val result = transport.postJson(
+        val result = RateLimits.postWithRetry(
+            transport = transport,
             url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
             headers = mapOf("x-goog-api-key" to key),
             body = MiniJson.stringify(payload),

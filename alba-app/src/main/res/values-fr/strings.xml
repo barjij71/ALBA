@@ -50,6 +50,7 @@
     <string name="voice_lang_darija">Darija marocaine</string>
     <string name="chat_tool_needs_approval">Cette action nécessite d\'abord votre approbation — les cartes d\'approbation arrivent bientôt dans cette conversation.</string>
     <string name="chat_tool_failed">L\'outil n\'a pas pu le faire.</string>
+    <string name="chat_rate_limited">Le moteur a atteint sa limite momentanée de requêtes — attendez quelques secondes puis réessayez.</string>
     <string name="approval_needed">Approbation requise</string>
     <string name="approval_approve">Approuver</string>
     <string name="approval_deny">Refuser</string>

@@ -32,10 +32,23 @@ class VoiceViewModel(
     // default, changeable in Settings (VoiceStore).
     private val recognitionTag = com.alba.assistant.settings.VoiceStore(context).recognitionTag()
 
-    private val speechToText = AndroidSpeechToText(
-        context.applicationContext,
-        languageTag = recognitionTag,
-    )
+    // Her ears: with a Gemini key, recognition is Gemini
+    // transcription — it understands Moroccan Darija, which
+    // the device recognizer provably does not (error 11 on
+    // Hassan's phone). Without the key, the device recognizer
+    // remains as the honest fallback.
+    private val speechToText: com.alba.voice.speech.SpeechToText =
+        if (graph.vault.has(com.alba.assistant.data.KeystoreVault.KEY_GEMINI)) {
+            com.alba.voice.speech.CloudSpeechToText(
+                capture = com.alba.voice.audio.MicLevelRecorder(),
+                transcriber = { pcm, rate -> graph.geminiTranscriber.transcribe(pcm, rate) },
+            )
+        } else {
+            AndroidSpeechToText(
+                context.applicationContext,
+                languageTag = recognitionTag,
+            )
+        }
 
     // Her real voice when a Gemini key exists — the provider's
     // synthesized speech, not the phone's built-in engine. The
@@ -67,6 +80,11 @@ class VoiceViewModel(
                 // Said aloud, in his language: the gate is real
                 // and she names it instead of bypassing it.
                 context.getString(com.alba.assistant.R.string.chat_tool_needs_approval)
+            } else if (e.message == com.alba.ai.RateLimits.RATE_LIMITED) {
+                // Said aloud, in his language: the engine is at
+                // its momentary limit — a short human sentence,
+                // never the provider's raw log.
+                context.getString(com.alba.assistant.R.string.chat_rate_limited)
             } else {
                 throw e
             }

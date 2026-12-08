@@ -30,7 +30,7 @@ class ChatViewModelTest {
     @Test
     fun `sending a message appends the user message and the honest reply`() {
         val viewModel = ChatViewModel()
-        viewModel.send("hello", "engine not connected", "needs approval")
+        viewModel.send("hello", "engine not connected", "needs approval", "rate limited")
         val messages = viewModel.messages.value
         assertEquals(2, messages.size)
         assertEquals(MessageAuthor.USER, messages[0].author)
@@ -42,15 +42,28 @@ class ChatViewModelTest {
     @Test
     fun `blank messages are ignored`() {
         val viewModel = ChatViewModel()
-        viewModel.send("   ", "engine not connected", "needs approval")
+        viewModel.send("   ", "engine not connected", "needs approval", "rate limited")
         assertTrue(viewModel.messages.value.isEmpty())
+    }
+
+    @Test
+    fun `a rate limited engine becomes the short human sentence`() {
+        val viewModel = ChatViewModel(
+            replyProvider = com.alba.voice.speech.ReplyProvider {
+                throw com.alba.ai.EngineException(com.alba.ai.RateLimits.RATE_LIMITED)
+            },
+        )
+        viewModel.send("hello", "engine not connected", "needs approval", "rate limited")
+        val messages = viewModel.messages.value
+        assertEquals(2, messages.size)
+        assertEquals("rate limited", messages[1].text)
     }
 
     @Test
     fun `conversation accumulates in order`() {
         val viewModel = ChatViewModel()
-        viewModel.send("one", "reply", "needs approval")
-        viewModel.send("two", "reply", "needs approval")
+        viewModel.send("one", "reply", "needs approval", "rate limited")
+        viewModel.send("two", "reply", "needs approval", "rate limited")
         assertEquals(
             listOf("one", "reply", "two", "reply"),
             viewModel.messages.value.map { it.text },

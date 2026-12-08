@@ -158,7 +158,13 @@ class VoiceSessionController(
                     is SttEvent.Final -> event.text
                     else -> null
                 }
-                if (!text.isNullOrBlank() && bargedInText == null) {
+                // The cloud recognizer has no echo cancellation:
+                // a "final" that merely repeats the reply being
+                // spoken is her own voice coming back through
+                // the speaker, not an interruption.
+                val isEcho = event is SttEvent.Final &&
+                    !text.isNullOrBlank() && isEchoOf(text, reply)
+                if (!text.isNullOrBlank() && !isEcho && bargedInText == null) {
                     bargedInText = text
                     textToSpeech.stopSpeaking()
                 }
@@ -172,6 +178,23 @@ class VoiceSessionController(
         watchJob.cancel()
         speechToText.stopListening()
         return bargedInText
+    }
+
+    /**
+     * True when [heard] is just [spoken] coming back: same
+     * words, or one containing the other, after trimming case
+     * and punctuation. Short fragments (under 4 chars) never
+     * count as echo — a real "stop" must always land.
+     */
+    private fun isEchoOf(heard: String, spoken: String): Boolean {
+        fun normalize(s: String): String = s.lowercase()
+            .replace(Regex("[\\p{Punct}،؛؟]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        val h = normalize(heard)
+        val s = normalize(spoken)
+        if (h.length < 4 || s.length < 4) return false
+        return h == s || s.contains(h) || h.contains(s)
     }
 
     private fun setPhase(phase: VoicePhase, caption: String? = null) {

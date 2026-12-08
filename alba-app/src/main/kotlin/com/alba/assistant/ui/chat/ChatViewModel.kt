@@ -112,7 +112,12 @@ class ChatViewModel(
         }
     }
 
-    fun send(text: String, engineNotConnectedReply: String, toolApprovalReply: String) {
+    fun send(
+        text: String,
+        engineNotConnectedReply: String,
+        toolApprovalReply: String,
+        rateLimitedReply: String,
+    ) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         val sessionId = sessionManager.requireCurrentSession().id
@@ -134,6 +139,7 @@ class ChatViewModel(
                 when (e.message) {
                     AppGraph.NO_ENGINE_CONNECTED -> engineNotConnectedReply
                     AppGraph.TOOL_APPROVAL_REQUIRED -> toolApprovalReply
+                    com.alba.ai.RateLimits.RATE_LIMITED -> rateLimitedReply
                     else -> e.message ?: engineNotConnectedReply
                 }
             }

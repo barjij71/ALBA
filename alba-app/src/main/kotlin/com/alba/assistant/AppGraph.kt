@@ -55,6 +55,23 @@ class AppGraph private constructor(context: Context) {
         transport = transport,
     )
 
+    /**
+     * Her ears, same provider: Gemini transcription — the
+     * device recognizer has no Moroccan Darija (error 11 on
+     * Hassan's phone), Gemini does. Follows his chosen Gemini
+     * chat model and his voice-language setting.
+     */
+    val geminiTranscriber = com.alba.ai.GeminiTranscriber(
+        apiKeyProvider = { vault.get(KeystoreVault.KEY_GEMINI) },
+        transport = transport,
+        modelProvider = {
+            modelStore.modelFor("gemini") ?: com.alba.ai.GeminiEngine.DEFAULT_MODEL
+        },
+        languageTagProvider = {
+            com.alba.assistant.settings.VoiceStore(context).recognitionTag()
+        },
+    )
+
     val registry = EngineRegistry().apply {
         register(
             OpenAiEngine(

@@ -46,7 +46,8 @@ class OpenAiCompatibleEngine(
                 )
             },
         )
-        val result = transport.postJson(
+        val result = RateLimits.postWithRetry(
+            transport = transport,
             url = "$baseUrl/chat/completions",
             headers = mapOf("Authorization" to "Bearer $key"),
             body = MiniJson.stringify(payload),
