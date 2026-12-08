@@ -114,7 +114,7 @@ class ChatViewModelTest {
                 "I see a cat"
             },
         )
-        sessionManager.startSession("s1")
+        sessionManager.resumeSession("s1")
 
         viewModel.sendWithAttachment(
             "شنو هذا؟",
