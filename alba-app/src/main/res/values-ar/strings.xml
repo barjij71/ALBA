@@ -48,4 +48,6 @@
     <string name="settings_back">رجوع</string>
     <string name="settings_voice_language">لغة التعرف الصوتي</string>
     <string name="voice_lang_darija">الدارجة المغربية</string>
+    <string name="chat_tool_needs_approval">هاد العملية خاصها موافقتك أولًا — بطاقات الموافقة جاية لهاد المحادثة قريبًا.</string>
+    <string name="chat_tool_failed">الأداة ما قدراتش تدير هادشي.</string>
 </resources>

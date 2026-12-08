@@ -57,7 +57,17 @@ class VoiceViewModel(
     private val replyProvider = ReplyProvider { userText ->
         val sessionId = graph.sessionManager.requireCurrentSession().id
         appendToConversation(sessionId, MessageAuthor.USER, userText)
-        val reply = graph.answerLastUserMessage(sessionId)
+        val reply = try {
+            graph.answerLastUserMessage(sessionId)
+        } catch (e: com.alba.ai.EngineException) {
+            if (e.message == AppGraph.TOOL_APPROVAL_REQUIRED) {
+                // Said aloud, in his language: the gate is real
+                // and she names it instead of bypassing it.
+                context.getString(com.alba.assistant.R.string.chat_tool_needs_approval)
+            } else {
+                throw e
+            }
+        }
         appendToConversation(sessionId, MessageAuthor.ALBA, reply)
         reply
     }

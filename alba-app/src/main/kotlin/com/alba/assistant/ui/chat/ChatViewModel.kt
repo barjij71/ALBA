@@ -55,7 +55,7 @@ class ChatViewModel(
         }
     }
 
-    fun send(text: String, engineNotConnectedReply: String) {
+    fun send(text: String, engineNotConnectedReply: String, toolApprovalReply: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         append(MessageAuthor.USER, trimmed)
@@ -68,10 +68,10 @@ class ChatViewModel(
             val reply = try {
                 provider.replyTo(trimmed)
             } catch (e: Exception) {
-                if (e.message == AppGraph.NO_ENGINE_CONNECTED) {
-                    engineNotConnectedReply
-                } else {
-                    e.message ?: engineNotConnectedReply
+                when (e.message) {
+                    AppGraph.NO_ENGINE_CONNECTED -> engineNotConnectedReply
+                    AppGraph.TOOL_APPROVAL_REQUIRED -> toolApprovalReply
+                    else -> e.message ?: engineNotConnectedReply
                 }
             }
             append(MessageAuthor.ALBA, reply)

@@ -48,4 +48,6 @@
     <string name="settings_back">Retour</string>
     <string name="settings_voice_language">Langue de reconnaissance vocale</string>
     <string name="voice_lang_darija">Darija marocaine</string>
+    <string name="chat_tool_needs_approval">Cette action nécessite d\'abord votre approbation — les cartes d\'approbation arrivent bientôt dans cette conversation.</string>
+    <string name="chat_tool_failed">L\'outil n\'a pas pu le faire.</string>
 </resources>

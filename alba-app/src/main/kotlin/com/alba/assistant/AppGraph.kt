@@ -26,6 +26,7 @@ import com.alba.memory.ConversationStore
 import com.alba.memory.FileConversationStore
 import com.alba.memory.MessageAuthor
 import java.io.File
+import kotlinx.coroutines.flow.first
 
 /**
  * The app's wiring in one place: vault → engines → router, and
@@ -38,6 +39,8 @@ import java.io.File
  * router's rule, not a UI claim.
  */
 class AppGraph private constructor(context: Context) {
+
+    private val appContext = context.applicationContext
 
     val vault = KeystoreVault(context)
 
@@ -148,7 +151,52 @@ class AppGraph private constructor(context: Context) {
     suspend fun answerLastUserMessage(sessionId: String): String =
         chat(sessionId, extraUserText = null)
 
+    /**
+     * Runs a recognized tool command through the management
+     * engine — TaskEngine is the only path, approvals included —
+     * and returns its verified output as the reply. Returns null
+     * when the words are conversation, not a command. Throws
+     * [TOOL_APPROVAL_REQUIRED] when a sensitive tool parks at
+     * the approval boundary, so the surface can say so honestly
+     * instead of chatting around the gate.
+     */
+    suspend fun toolReplyFor(sessionId: String, userText: String): String? {
+        val call = com.alba.gateway.ToolCommandParser.parse(userText) ?: return null
+        val descriptor = toolGateway.availableTools().firstOrNull { it.id == call.toolId }
+            ?: return null
+        val task = taskEngine.submit(
+            sessionId = sessionId,
+            title = descriptor.displayName,
+            risk = GatewayTaskExecutor.riskFor(descriptor),
+            requiredEvidence = GatewayTaskExecutor.requiredEvidence,
+            payload = GatewayTaskExecutor.payloadFor(call.toolId, call.arguments),
+        )
+        taskEngine.processQueue()
+        val finished = taskEngine.tasks
+            .first { list ->
+                list.firstOrNull { it.id == task.id }?.state in TERMINAL_TASK_STATES
+            }
+            .first { it.id == task.id }
+        return when (finished.state) {
+            com.alba.core.task.TaskState.COMPLETED ->
+                finished.resultText ?: appContext.getString(R.string.chat_tool_failed)
+            com.alba.core.task.TaskState.WAITING_APPROVAL ->
+                throw EngineException(TOOL_APPROVAL_REQUIRED)
+            else ->
+                finished.detail ?: appContext.getString(R.string.chat_tool_failed)
+        }
+    }
+
     private suspend fun chat(sessionId: String, extraUserText: String?): String {
+        // Tool commands execute before any engine is consulted:
+        // «احسبي 6×7» is a task, not a conversation topic. This
+        // single funnel serves both chat and voice.
+        val lastUserText = extraUserText
+            ?: conversationStore.messages(sessionId)
+                .lastOrNull { it.author == MessageAuthor.USER }?.text
+        if (lastUserText != null) {
+            toolReplyFor(sessionId, lastUserText)?.let { return it }
+        }
         val engine = router.activeEngine()
             ?: throw EngineException(NO_ENGINE_CONNECTED)
         val history = conversationStore.messages(sessionId)
@@ -170,6 +218,15 @@ class AppGraph private constructor(context: Context) {
 
     companion object {
         const val NO_ENGINE_CONNECTED = "NO_ENGINE_CONNECTED"
+        const val TOOL_APPROVAL_REQUIRED = "TOOL_APPROVAL_REQUIRED"
+
+        private val TERMINAL_TASK_STATES = setOf(
+            com.alba.core.task.TaskState.COMPLETED,
+            com.alba.core.task.TaskState.FAILED,
+            com.alba.core.task.TaskState.CANCELLED,
+            com.alba.core.task.TaskState.WAITING_APPROVAL,
+        )
+
         private const val MAX_HISTORY_TURNS = 20
 
         private const val SYSTEM_PROMPT =

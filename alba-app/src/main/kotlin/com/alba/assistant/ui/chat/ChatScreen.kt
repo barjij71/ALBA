@@ -74,6 +74,7 @@ fun ChatScreen(
     val engineStatus by chatViewModel.engineStatus.collectAsState()
     var input by remember { mutableStateOf("") }
     val notConnectedReply = stringResource(R.string.chat_engine_not_connected_reply)
+    val toolApprovalReply = stringResource(R.string.chat_tool_needs_approval)
 
     // The header status is probed live when the screen appears —
     // it says "connected" only when an engine truly answers.
@@ -178,7 +179,7 @@ fun ChatScreen(
             Spacer(Modifier.width(8.dp))
             Button(
                 onClick = {
-                    chatViewModel.send(input, notConnectedReply)
+                    chatViewModel.send(input, notConnectedReply, toolApprovalReply)
                     input = ""
                 },
                 enabled = input.isNotBlank(),

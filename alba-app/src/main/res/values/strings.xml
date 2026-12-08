@@ -48,4 +48,6 @@
     <string name="settings_back">Back</string>
     <string name="settings_voice_language">Voice recognition language</string>
     <string name="voice_lang_darija">Moroccan Darija</string>
+    <string name="chat_tool_needs_approval">That action needs your approval first — approval cards are coming to this conversation soon.</string>
+    <string name="chat_tool_failed">The tool could not do that.</string>
 </resources>
