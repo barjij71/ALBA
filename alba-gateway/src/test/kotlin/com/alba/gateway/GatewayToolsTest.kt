@@ -71,7 +71,7 @@ class GatewayToolsTest {
             title = "calc",
             risk = TaskRisk.READ_ONLY,
             requiredEvidence = GatewayTaskExecutor.requiredEvidence,
-            payload = GatewayTaskExecutor.encodePayload(
+            payload = GatewayTaskExecutor.payloadFor(
                 "calc.evaluate",
                 mapOf("expression" to "6 * 7"),
             ),
@@ -94,7 +94,7 @@ class GatewayToolsTest {
             title = "nope",
             risk = TaskRisk.READ_ONLY,
             requiredEvidence = GatewayTaskExecutor.requiredEvidence,
-            payload = GatewayTaskExecutor.encodePayload("no.such.tool", emptyMap()),
+            payload = GatewayTaskExecutor.payloadFor("no.such.tool", emptyMap()),
         )
         engine.processQueue()
         val done = engine.tasks.value.first { it.id == task.id }
@@ -125,7 +125,7 @@ class GatewayToolsTest {
                 gateway.availableTools().first { it.id == "test.sensitive" },
             ),
             requiredEvidence = GatewayTaskExecutor.requiredEvidence,
-            payload = GatewayTaskExecutor.encodePayload("test.sensitive", emptyMap()),
+            payload = GatewayTaskExecutor.payloadFor("test.sensitive", emptyMap()),
         )
         val processing = async { engine.processQueue() }
         // Wait until the task is parked at the approval boundary.
