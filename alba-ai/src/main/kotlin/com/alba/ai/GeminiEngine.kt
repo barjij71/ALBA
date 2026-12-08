@@ -72,6 +72,10 @@ class GeminiEngine(
     }
 
     companion object {
-        const val DEFAULT_MODEL = "gemini-2.0-flash"
+        // 2.5 Flash is the current default: Google no longer
+        // offers the 2.0 generation to newly created API
+        // projects, and a 404 model looks exactly like a dead
+        // key from the outside.
+        const val DEFAULT_MODEL = "gemini-2.5-flash"
     }
 }
