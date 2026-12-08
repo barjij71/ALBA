@@ -1,0 +1,185 @@
+package com.alba.voice.session
+
+import com.alba.voice.speech.ReplyProvider
+import com.alba.voice.speech.SpeechToText
+import com.alba.voice.speech.SttEvent
+import com.alba.voice.speech.TextToSpeech
+import com.alba.voice.speech.TtsEvent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** Where a voice conversation currently stands. */
+enum class VoicePhase {
+    IDLE,
+    LISTENING,
+    THINKING,
+    SPEAKING,
+}
+
+/** Everything the voice screen renders, from one state holder. */
+data class VoiceUiState(
+    val phase: VoicePhase = VoicePhase.IDLE,
+    val amplitude: Float = 0f,
+    val caption: String = "",
+    val lastReply: String = "",
+    val error: String? = null,
+)
+
+/**
+ * Drives one voice conversation: push-to-talk turns and live
+ * turns with barge-in.
+ *
+ * A turn is: listen (STT) → think (the reply provider, i.e. the
+ * AI engine) → speak (TTS). Barge-in is structural, not a
+ * promise: while SPEAKING, a dedicated listen session watches
+ * for the user's voice, and the first partial hypothesis stops
+ * the speech immediately and becomes the next turn's input.
+ * Errors land in [VoiceUiState.error] as they happened — the
+ * controller never invents a reply or a success.
+ */
+class VoiceSessionController(
+    private val speechToText: SpeechToText,
+    private val textToSpeech: TextToSpeech,
+    private val replyProvider: ReplyProvider,
+    private val scope: CoroutineScope,
+) {
+    private val _state = MutableStateFlow(VoiceUiState())
+    val state: StateFlow<VoiceUiState> = _state.asStateFlow()
+
+    private var turnJob: Job? = null
+    private var liveMode = false
+
+    /** One push-to-talk turn: listen once, answer once, speak once. */
+    fun pushToTalk() {
+        if (_state.value.phase != VoicePhase.IDLE) return
+        liveMode = false
+        turnJob = scope.launch { runTurn() }
+    }
+
+    /** Starts live conversation: turns repeat until [stop]. */
+    fun startLive() {
+        if (_state.value.phase != VoicePhase.IDLE) return
+        liveMode = true
+        turnJob = scope.launch {
+            while (liveMode) {
+                val heard = runTurn()
+                if (!heard) break
+            }
+            liveMode = false
+        }
+    }
+
+    /** Stops everything: listening, speaking, and any live loop. */
+    fun stop() {
+        liveMode = false
+        turnJob?.cancel()
+        turnJob = null
+        speechToText.stopListening()
+        textToSpeech.stopSpeaking()
+        _state.value = VoiceUiState()
+    }
+
+    /**
+     * Runs one full turn. Returns true when an utterance was
+     * heard and answered (live mode may continue), false when
+     * the turn ended without one (error, silence, barge-in stop).
+     */
+    private suspend fun runTurn(): Boolean {
+        setPhase(VoicePhase.LISTENING, caption = "", error = null)
+        val heard = listenOnce() ?: run {
+            setPhase(VoicePhase.IDLE)
+            return false
+        }
+        return answerAndSpeak(heard)
+    }
+
+    /** Listens for one utterance; returns its final text or null. */
+    private suspend fun listenOnce(): String? {
+        var result: String? = null
+        speechToText.listen().collect { event ->
+            when (event) {
+                is SttEvent.Level ->
+                    _state.value = _state.value.copy(amplitude = event.amplitude)
+                is SttEvent.Partial ->
+                    _state.value = _state.value.copy(caption = event.text)
+                is SttEvent.Final -> result = event.text
+                is SttEvent.Error -> {
+                    _state.value = _state.value.copy(error = event.reason)
+                    result = null
+                }
+            }
+        }
+        return result?.takeIf { it.isNotBlank() }
+    }
+
+    private suspend fun answerAndSpeak(firstText: String): Boolean {
+        var userText = firstText
+        while (true) {
+            setPhase(VoicePhase.THINKING, caption = userText)
+            val reply = try {
+                replyProvider.replyTo(userText)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    phase = VoicePhase.IDLE,
+                    error = e.message ?: "the engine could not answer",
+                )
+                return false
+            }
+            _state.value = _state.value.copy(lastReply = reply, caption = reply)
+            val bargedIn = speakWithBargeIn(reply)
+            if (bargedIn == null) {
+                setPhase(VoicePhase.IDLE)
+                return true
+            }
+            // Barge-in: the interrupting utterance becomes the
+            // next input immediately, in the same turn chain.
+            userText = bargedIn
+        }
+    }
+
+    /**
+     * Speaks [reply] while watching for the user's voice. A
+     * partial or final hypothesis during speech is a barge-in:
+     * speech stops at once and the interrupting text is returned
+     * so the caller can answer it next. Null when speech simply
+     * finished (or errored, with the error already in state).
+     */
+    private suspend fun speakWithBargeIn(reply: String): String? {
+        setPhase(VoicePhase.SPEAKING, caption = reply)
+        var bargedInText: String? = null
+        val watchJob = scope.launch {
+            speechToText.listen().collect { event ->
+                val text = when (event) {
+                    is SttEvent.Partial -> event.text
+                    is SttEvent.Final -> event.text
+                    else -> null
+                }
+                if (!text.isNullOrBlank() && bargedInText == null) {
+                    bargedInText = text
+                    textToSpeech.stopSpeaking()
+                }
+            }
+        }
+        textToSpeech.speak(reply).collect { event ->
+            if (event is TtsEvent.Error) {
+                _state.value = _state.value.copy(error = event.reason)
+            }
+        }
+        watchJob.cancel()
+        speechToText.stopListening()
+        return bargedInText
+    }
+
+    private fun setPhase(phase: VoicePhase, caption: String? = null, error: String? = null) {
+        _state.value = _state.value.copy(
+            phase = phase,
+            caption = caption ?: _state.value.caption,
+            error = error,
+            amplitude = if (phase == VoicePhase.IDLE) 0f else _state.value.amplitude,
+        )
+    }
+}

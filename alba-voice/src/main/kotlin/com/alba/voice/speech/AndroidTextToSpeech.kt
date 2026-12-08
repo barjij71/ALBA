@@ -1,0 +1,120 @@
+package com.alba.voice.speech
+
+import android.content.Context
+import android.speech.tts.TextToSpeech as AndroidTts
+import android.speech.tts.UtteranceProgressListener
+import java.util.Locale
+import java.util.UUID
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+
+/**
+ * [TextToSpeech] over Android's TTS engine.
+ *
+ * Engine startup is asynchronous on Android; the first [speak]
+ * waits for it through the init callback and reports an honest
+ * [TtsEvent.Error] when the device has no working engine. The
+ * utterance id scopes progress events to this one utterance, so
+ * a barge-in stop is observable: [stopSpeaking] ends the flow
+ * with Done suppressed — the controller treats flow completion
+ * after a stop as the end of speech.
+ */
+class AndroidTextToSpeech(
+    private val context: Context,
+    private val language: Locale = Locale.getDefault(),
+) : TextToSpeech {
+
+    @Volatile
+    private var engine: AndroidTts? = null
+
+    @Volatile
+    private var ready = false
+
+    @Volatile
+    private var initFailed = false
+
+    private val pendingInit = mutableListOf<() -> Unit>()
+
+    override fun speak(text: String): Flow<TtsEvent> = callbackFlow {
+        val utteranceId = "alba-${UUID.randomUUID()}"
+        fun startSpeaking(tts: AndroidTts) {
+            tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {
+                    trySend(TtsEvent.Started)
+                }
+
+                override fun onDone(id: String?) {
+                    if (id == utteranceId) {
+                        trySend(TtsEvent.Done)
+                        close()
+                    }
+                }
+
+                @Deprecated("deprecated in API 21")
+                override fun onError(utteranceId: String?) {
+                    trySend(TtsEvent.Error("speech synthesis failed"))
+                    close()
+                }
+
+                override fun onError(id: String?, errorCode: Int) {
+                    trySend(TtsEvent.Error("speech synthesis error $errorCode"))
+                    close()
+                }
+
+                override fun onStop(id: String?, interrupted: Boolean) {
+                    if (id == utteranceId) close()
+                }
+            })
+            val result = tts.speak(text, AndroidTts.QUEUE_FLUSH, null, utteranceId)
+            if (result == AndroidTts.ERROR) {
+                trySend(TtsEvent.Error("the speech engine refused the utterance"))
+                close()
+            }
+        }
+
+        val existing = engine
+        when {
+            initFailed -> {
+                trySend(TtsEvent.Error("no speech engine is available on this device"))
+                close()
+            }
+            existing != null && ready -> startSpeaking(existing)
+            else -> {
+                ensureEngine()
+                synchronized(pendingInit) {
+                    pendingInit += {
+                        val tts = engine
+                        if (initFailed || tts == null) {
+                            trySend(TtsEvent.Error("no speech engine is available on this device"))
+                            close()
+                        } else {
+                            startSpeaking(tts)
+                        }
+                    }
+                }
+            }
+        }
+        awaitClose { }
+    }
+
+    override fun stopSpeaking() {
+        engine?.stop()
+    }
+
+    private fun ensureEngine() {
+        if (engine != null) return
+        engine = AndroidTts(context.applicationContext) { status ->
+            if (status == AndroidTts.SUCCESS) {
+                engine?.language = language
+                ready = true
+            } else {
+                initFailed = true
+            }
+            val callbacks = synchronized(pendingInit) {
+                pendingInit.toList().also { pendingInit.clear() }
+            }
+            callbacks.forEach { it() }
+        }
+    }
+}
