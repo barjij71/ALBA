@@ -60,4 +60,57 @@ class EngineRouterTest {
         assertNull(router.activeEngine())
         assertEquals(EngineStatus.NoEngineConnected, router.status())
     }
+
+    private class CountingEngine(
+        override val id: String,
+        var probeResult: Boolean,
+    ) : ConversationalEngine {
+        override val displayName: String = id
+        override val model: String = "stub-model"
+        var probeCalls = 0
+        override suspend fun probe(): Boolean {
+            probeCalls++
+            return probeResult
+        }
+        override suspend fun chat(turns: List<ChatTurn>): String = "from $id"
+    }
+
+    @Test
+    fun `a fresh probe winner is cached - no re-probe inside the window`() = runBlocking {
+        var now = 0L
+        val registry = EngineRegistry()
+        val engine = CountingEngine("gemini", true)
+        registry.register(engine)
+        val router = EngineRouter(registry) { now }
+        assertEquals("gemini", router.activeEngine()?.id)
+        now = 30_000L
+        assertEquals("gemini", router.activeEngine()?.id)
+        assertEquals(1, engine.probeCalls)
+    }
+
+    @Test
+    fun `the cache expires and re-probes after the window`() = runBlocking {
+        var now = 0L
+        val registry = EngineRegistry()
+        val engine = CountingEngine("gemini", true)
+        registry.register(engine)
+        val router = EngineRouter(registry) { now }
+        router.activeEngine()
+        now = EngineRouter.PROBE_CACHE_TTL_MS + 1
+        router.activeEngine()
+        assertEquals(2, engine.probeCalls)
+    }
+
+    @Test
+    fun `status always probes fresh, never from cache`() = runBlocking {
+        var now = 0L
+        val registry = EngineRegistry()
+        val engine = CountingEngine("gemini", true)
+        registry.register(engine)
+        val router = EngineRouter(registry) { now }
+        router.activeEngine()
+        engine.probeResult = false
+        assertEquals(EngineStatus.NoEngineConnected, router.status())
+        assertTrue(engine.probeCalls >= 2)
+    }
 }

@@ -8,12 +8,28 @@ package com.alba.ai
  * router falls back to the first registered engine that does.
  * Nothing is ever marked connected on registration alone — the
  * probe is the only evidence, exactly as the registry rules say.
+ *
+ * Speed (Hassan's hardening order, 2026-12-08): a probe is a
+ * real network round trip, so re-probing on every message made
+ * every reply pay for two trips. A probe winner is therefore
+ * cached for [PROBE_CACHE_TTL_MS]; within the window the cached
+ * engine serves immediately. The cache never manufactures
+ * truth: [status] always probes fresh, a chat failure
+ * invalidates the cache via [invalidateCache], and switching
+ * engines clears it at once.
  */
 class EngineRouter(
     private val registry: EngineRegistry,
+    private val clock: () -> Long = { System.currentTimeMillis() },
 ) {
     @Volatile
     private var preferredId: String? = null
+
+    @Volatile
+    private var cachedEngine: ConversationalEngine? = null
+
+    @Volatile
+    private var cachedAtMs: Long = 0L
 
     /** The engine id the user last chose, if any. */
     fun preferredEngineId(): String? = preferredId
@@ -25,31 +41,56 @@ class EngineRouter(
      */
     fun switchTo(engineId: String): Boolean {
         val known = registry.registeredEngines().any { it.id == engineId }
-        if (known) preferredId = engineId
+        if (known) {
+            preferredId = engineId
+            invalidateCache()
+        }
         return known
     }
 
     /** Clears the user's choice; probe order decides again. */
     fun clearPreference() {
         preferredId = null
+        invalidateCache()
+    }
+
+    /** Drops the probe cache; the next selection probes fresh. */
+    fun invalidateCache() {
+        cachedEngine = null
+        cachedAtMs = 0L
     }
 
     /**
-     * The engine to serve now: the preferred one when it probes
+     * The engine to serve now: the cached probe winner while it
+     * is fresh, otherwise the preferred engine when it probes
      * true, otherwise the first registered conversational engine
      * that does, otherwise null.
      */
     suspend fun activeEngine(): ConversationalEngine? {
+        val cached = cachedEngine
+        if (cached != null && clock() - cachedAtMs < PROBE_CACHE_TTL_MS) {
+            return cached
+        }
         val conversational = registry.registeredEngines()
             .filterIsInstance<ConversationalEngine>()
         val preferred = preferredId?.let { id -> conversational.firstOrNull { it.id == id } }
-        if (preferred != null && preferred.probe()) return preferred
-        return conversational.firstOrNull { it.probe() }
+        val winner = when {
+            preferred != null && preferred.probe() -> preferred
+            else -> conversational.firstOrNull { it.probe() }
+        }
+        cachedEngine = winner
+        cachedAtMs = if (winner != null) clock() else 0L
+        return winner
     }
 
-    /** Truthful status: Connected only when an engine probes true. */
+    /** Truthful status: Connected only when an engine probes true RIGHT NOW. */
     suspend fun status(): EngineStatus {
+        invalidateCache()
         val active = activeEngine() ?: return EngineStatus.NoEngineConnected
         return EngineStatus.Connected(active.id)
+    }
+
+    companion object {
+        const val PROBE_CACHE_TTL_MS = 60_000L
     }
 }

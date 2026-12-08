@@ -64,4 +64,26 @@ class CloudTextToSpeechTest {
         CloudTextToSpeech({ byteArrayOf(1) }, player).stopSpeaking()
         assertEquals(1, player.stopCalls)
     }
+
+    @Test
+    fun `a long reply is spoken sentence by sentence, in order`() = runBlocking {
+        val spoken = mutableListOf<String>()
+        val tts = CloudTextToSpeech(
+            synthesizer = { text -> spoken.add(text); byteArrayOf(1) },
+            player = FakePlayer(),
+        )
+        val events = tts.speak("أهلا حسن. كيف داير اليوم؟ أنا مزيانة!").toList()
+        assertEquals(listOf(TtsEvent.Started, TtsEvent.Done), events)
+        assertEquals(3, spoken.size)
+        assertTrue(spoken[0].contains("أهلا حسن"))
+        assertTrue(spoken[1].contains("كيف داير"))
+        assertTrue(spoken[2].contains("مزيانة"))
+    }
+
+    @Test
+    fun `sentence splitting keeps short fragments with their sentence`() {
+        val chunks = CloudTextToSpeech.splitIntoSentences("واخا. غادي نبدا دابا ونتكلمو على المشروع كامل.")
+        assertEquals(1, chunks.size)
+        assertTrue(CloudTextToSpeech.splitIntoSentences("   ").isEmpty())
+    }
 }

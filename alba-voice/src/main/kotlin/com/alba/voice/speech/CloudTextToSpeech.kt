@@ -82,6 +82,13 @@ class AndroidPcmPlayer : PcmPlayer {
  * real voice) instead of the phone's built-in engine. The
  * synthesizer is a seam so the class is unit-testable and the
  * provider can change without touching the voice session.
+ *
+ * Responsiveness (Hassan's hardening order, 2026-12-08): the
+ * reply is split into sentences and each sentence is
+ * synthesized and played in turn, so ALBA starts speaking on
+ * the FIRST sentence while the rest is still being made —
+ * she never waits for a whole paragraph to render. A stop
+ * ends the current chunk AND the queue behind it.
  */
 class CloudTextToSpeech(
     private val synthesizer: suspend (String) -> ByteArray,
@@ -89,15 +96,28 @@ class CloudTextToSpeech(
     private val sampleRate: Int = 24_000,
 ) : TextToSpeech {
 
+    @Volatile
+    private var stopped = false
+
     override fun speak(text: String): Flow<TtsEvent> = flow {
+        stopped = false
         emit(TtsEvent.Started)
         try {
-            val pcm = synthesizer(text)
-            if (pcm.isEmpty()) {
-                emit(TtsEvent.Error("The voice engine returned no audio"))
+            val chunks = splitIntoSentences(text)
+            if (chunks.isEmpty()) {
+                emit(TtsEvent.Error("There is nothing to say"))
                 return@flow
             }
-            player.play(pcm, sampleRate)
+            for (chunk in chunks) {
+                if (stopped) break
+                val pcm = synthesizer(chunk)
+                if (pcm.isEmpty()) {
+                    emit(TtsEvent.Error("The voice engine returned no audio"))
+                    return@flow
+                }
+                if (stopped) break
+                player.play(pcm, sampleRate)
+            }
             emit(TtsEvent.Done)
         } catch (e: Exception) {
             emit(TtsEvent.Error(e.message ?: "The voice engine failed"))
@@ -105,6 +125,57 @@ class CloudTextToSpeech(
     }
 
     override fun stopSpeaking() {
+        stopped = true
         player.stop()
+    }
+
+    companion object {
+        private const val MAX_CHUNK_CHARS = 240
+
+        /**
+         * Sentence-sized chunks: split after ., !, ?, ؟, … and
+         * newlines; merge fragments that are too short to stand
+         * alone; hard-split over-long sentences at a space.
+         */
+        fun splitIntoSentences(text: String): List<String> {
+            val sentences = mutableListOf<String>()
+            val current = StringBuilder()
+            fun flush() {
+                val piece = current.toString().trim()
+                if (piece.isNotEmpty()) sentences.add(piece)
+                current.clear()
+            }
+            for (ch in text) {
+                current.append(ch)
+                if (ch in ".!?؟…\n") flush()
+            }
+            flush()
+            val merged = mutableListOf<String>()
+            for (sentence in sentences) {
+                // Only a tiny orphan fragment («واخا.», "Yes.")
+                // joins the next sentence; a real first sentence
+                // stands alone so she starts speaking at once.
+                if (merged.isNotEmpty() && merged.last().length < 8) {
+                    merged[merged.lastIndex] = merged.last() + " " + sentence
+                } else {
+                    merged.add(sentence)
+                }
+            }
+            return merged.flatMap { splitLong(it) }
+        }
+
+        private fun splitLong(sentence: String): List<String> {
+            if (sentence.length <= MAX_CHUNK_CHARS) return listOf(sentence)
+            val parts = mutableListOf<String>()
+            var rest = sentence
+            while (rest.length > MAX_CHUNK_CHARS) {
+                val cut = rest.lastIndexOf(' ', MAX_CHUNK_CHARS).takeIf { it > 40 }
+                    ?: MAX_CHUNK_CHARS
+                parts.add(rest.substring(0, cut).trim())
+                rest = rest.substring(cut).trim()
+            }
+            if (rest.isNotEmpty()) parts.add(rest)
+            return parts
+        }
     }
 }
