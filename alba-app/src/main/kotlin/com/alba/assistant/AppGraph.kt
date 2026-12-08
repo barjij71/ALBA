@@ -10,7 +10,18 @@ import com.alba.ai.GeminiEngine
 import com.alba.ai.OpenAiEngine
 import com.alba.ai.transport.UrlConnectionTransport
 import com.alba.assistant.data.KeystoreVault
+import android.content.ContextWrapper
+import android.os.BatteryManager
+import com.alba.core.approval.ApprovalBroker
 import com.alba.core.session.SessionManager
+import com.alba.core.task.ResultVerifier
+import com.alba.core.task.TaskEngine
+import com.alba.gateway.GatewayTaskExecutor
+import com.alba.gateway.RegistryToolGateway
+import com.alba.gateway.ToolDescriptor
+import com.alba.gateway.ToolResult
+import com.alba.gateway.tools.CalculatorTool
+import com.alba.gateway.tools.TimeTool
 import com.alba.memory.ConversationStore
 import com.alba.memory.FileConversationStore
 import com.alba.memory.MessageAuthor
@@ -44,6 +55,32 @@ class AppGraph private constructor(context: Context) {
     /** Conversations persist on disk (Phase 4): they survive restarts. */
     val conversationStore: ConversationStore =
         FileConversationStore(File(context.filesDir, "conversations"))
+
+    /** ALBA's approval boundary — decisions happen in her UI, nowhere else. */
+    val approvalBroker = ApprovalBroker()
+
+    /** The tool gateway: every tool ALBA can run, registered explicitly. */
+    val toolGateway = RegistryToolGateway().apply {
+        registerTool(CalculatorTool.descriptor) { args -> CalculatorTool.evaluate(args) }
+        val timeTool = TimeTool()
+        registerTool(timeTool.descriptor) { args -> timeTool.run(args) }
+        registerTool(ToolDescriptor("device.battery", "Battery level")) {
+            val manager = context.getSystemService(ContextWrapper.BATTERY_SERVICE) as? BatteryManager
+            val level = manager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+            if (level < 0) {
+                ToolResult.Failure("battery level is not available")
+            } else {
+                ToolResult.Success("Battery is at $level%")
+            }
+        }
+    }
+
+    /** The management engine: sole execution authority for tool tasks. */
+    val taskEngine = TaskEngine(
+        executor = GatewayTaskExecutor(toolGateway),
+        approvalBroker = approvalBroker,
+        verifier = ResultVerifier(),
+    )
 
     init {
         sessionManager.startNewSession()

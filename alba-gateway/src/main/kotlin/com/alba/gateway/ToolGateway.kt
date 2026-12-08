@@ -1,9 +1,13 @@
 package com.alba.gateway
 
+import com.alba.core.task.TaskRisk
+
 /** Describes one tool the gateway can execute. */
 data class ToolDescriptor(
     val id: String,
     val displayName: String,
+    /** SENSITIVE tools park at ALBA's approval boundary before running. */
+    val risk: TaskRisk = TaskRisk.READ_ONLY,
 )
 
 /** Outcome of a tool execution attempt. */
