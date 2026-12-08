@@ -1,0 +1,77 @@
+package com.alba.ai
+
+import com.alba.ai.json.MiniJson
+import com.alba.ai.transport.HttpTransport
+
+/**
+ * OpenAI chat completions, spoken directly.
+ *
+ * The API key arrives through [apiKeyProvider] at call time —
+ * the engine never stores it in a field beyond the call and
+ * never logs it. A missing key means "not configured": probe
+ * fails and chat refuses, with no HTTP call made.
+ */
+class OpenAiEngine(
+    private val apiKeyProvider: () -> String?,
+    private val transport: HttpTransport,
+    override val model: String = DEFAULT_MODEL,
+    private val baseUrl: String = DEFAULT_BASE_URL,
+) : ConversationalEngine {
+
+    override val id: String = "openai"
+    override val displayName: String = "OpenAI"
+
+    override suspend fun probe(): Boolean = try {
+        chat(listOf(ChatTurn(ChatRole.USER, "ping"))).isNotBlank()
+    } catch (e: Exception) {
+        false
+    }
+
+    override suspend fun chat(turns: List<ChatTurn>): String {
+        val key = apiKeyProvider()?.takeIf { it.isNotBlank() }
+            ?: throw EngineException("OpenAI API key is not configured")
+        val payload = mapOf(
+            "model" to model,
+            "messages" to turns.map { turn ->
+                mapOf(
+                    "role" to when (turn.role) {
+                        ChatRole.SYSTEM -> "system"
+                        ChatRole.USER -> "user"
+                        ChatRole.ASSISTANT -> "assistant"
+                    },
+                    "content" to turn.text,
+                )
+            },
+        )
+        val result = transport.postJson(
+            url = "$baseUrl/chat/completions",
+            headers = mapOf("Authorization" to "Bearer $key"),
+            body = MiniJson.stringify(payload),
+        )
+        if (result.status !in 200..299) {
+            throw EngineException("OpenAI request failed (HTTP ${result.status})${errorHint(result.body)}")
+        }
+        val root = MiniJson.parse(result.body) as? Map<*, *>
+            ?: throw EngineException("OpenAI returned an unreadable response")
+        val choices = root["choices"] as? List<*>
+        val message = (choices?.firstOrNull() as? Map<*, *>)?.get("message") as? Map<*, *>
+        val content = message?.get("content") as? String
+        return content?.takeIf { it.isNotBlank() }
+            ?: throw EngineException("OpenAI returned an empty reply")
+    }
+
+    private fun errorHint(body: String): String {
+        val message = try {
+            val root = MiniJson.parse(body) as? Map<*, *>
+            (root?.get("error") as? Map<*, *>)?.get("message") as? String
+        } catch (e: Exception) {
+            null
+        }
+        return message?.let { ": $it" } ?: ""
+    }
+
+    companion object {
+        const val DEFAULT_MODEL = "gpt-4o-mini"
+        const val DEFAULT_BASE_URL = "https://api.openai.com/v1"
+    }
+}
