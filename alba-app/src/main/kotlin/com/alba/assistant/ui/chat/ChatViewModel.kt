@@ -125,6 +125,11 @@ class ChatViewModel(
         viewModelScope.launch {
             val reply = try {
                 provider.replyTo(trimmed)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // A cancelled turn (leaving the screen mid-reply)
+                // is not an answer — never write it into the
+                // conversation as one.
+                throw e
             } catch (e: Exception) {
                 when (e.message) {
                     AppGraph.NO_ENGINE_CONNECTED -> engineNotConnectedReply
