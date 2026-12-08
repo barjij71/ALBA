@@ -89,7 +89,7 @@ class VoiceSessionController(
      * the turn ended without one (error, silence, barge-in stop).
      */
     private suspend fun runTurn(): Boolean {
-        setPhase(VoicePhase.LISTENING, caption = "", error = null)
+        setPhase(VoicePhase.LISTENING, caption = "")
         val heard = listenOnce() ?: run {
             setPhase(VoicePhase.IDLE)
             return false
@@ -174,11 +174,14 @@ class VoiceSessionController(
         return bargedInText
     }
 
-    private fun setPhase(phase: VoicePhase, caption: String? = null, error: String? = null) {
+    private fun setPhase(phase: VoicePhase, caption: String? = null) {
         _state.value = _state.value.copy(
             phase = phase,
             caption = caption ?: _state.value.caption,
-            error = error,
+            // A fresh listen clears the last error; every other
+            // transition preserves it — an error that just landed
+            // must survive the fall back to IDLE.
+            error = if (phase == VoicePhase.LISTENING) null else _state.value.error,
             amplitude = if (phase == VoicePhase.IDLE) 0f else _state.value.amplitude,
         )
     }
