@@ -27,4 +27,18 @@
     <string name="voice_live_start">Live conversation</string>
     <string name="voice_live_stop">Stop</string>
     <string name="chat_status_connected">Answering with %1$s</string>
+
+    <string name="settings_providers">AI providers</string>
+    <string name="settings_providers_hint">Keys are stored encrypted on this device and are never shown again or logged.</string>
+    <string name="settings_api_key">API key</string>
+    <string name="settings_key_saved">Key saved in the vault — not tested yet.</string>
+    <string name="settings_no_key">No key saved yet.</string>
+    <string name="settings_save_key">Save key</string>
+    <string name="settings_remove_key">Remove</string>
+    <string name="settings_test">Test connection</string>
+    <string name="settings_probe_testing">Testing…</string>
+    <string name="settings_probe_connected">Connected — the provider answered for real.</string>
+    <string name="settings_probe_failed">Not connected — the provider did not answer. Check the key.</string>
+    <string name="settings_engine_choice">Answering engine</string>
+    <string name="settings_engine_auto">Automatic (first that truly answers)</string>
 </resources>

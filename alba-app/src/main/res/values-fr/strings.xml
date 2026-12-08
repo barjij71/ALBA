@@ -27,4 +27,18 @@
     <string name="voice_live_start">Conversation en direct</string>
     <string name="voice_live_stop">Arrêter</string>
     <string name="chat_status_connected">Répond avec %1$s</string>
+
+    <string name="settings_providers">Fournisseurs d\'IA</string>
+    <string name="settings_providers_hint">Les clés sont stockées chiffrées sur cet appareil, jamais réaffichées ni journalisées.</string>
+    <string name="settings_api_key">Clé API</string>
+    <string name="settings_key_saved">Clé enregistrée dans le coffre — pas encore testée.</string>
+    <string name="settings_no_key">Aucune clé enregistrée pour le moment.</string>
+    <string name="settings_save_key">Enregistrer la clé</string>
+    <string name="settings_remove_key">Retirer</string>
+    <string name="settings_test">Tester la connexion</string>
+    <string name="settings_probe_testing">Test en cours…</string>
+    <string name="settings_probe_connected">Connecté — le fournisseur a répondu pour de vrai.</string>
+    <string name="settings_probe_failed">Non connecté — le fournisseur n\'a pas répondu. Vérifiez la clé.</string>
+    <string name="settings_engine_choice">Moteur de réponse</string>
+    <string name="settings_engine_auto">Automatique (le premier qui répond vraiment)</string>
 </resources>

@@ -27,4 +27,18 @@
     <string name="voice_live_start">محادثة حية</string>
     <string name="voice_live_stop">حبس</string>
     <string name="chat_status_connected">كنجاوب بـ%1$s</string>
+
+    <string name="settings_providers">مزوّدو الذكاء الاصطناعي</string>
+    <string name="settings_providers_hint">المفاتيح كتتخزن مشفرة في هاد الجهاز، وما كتبانش مرة أخرى وما كتسجلش.</string>
+    <string name="settings_api_key">مفتاح API</string>
+    <string name="settings_key_saved">المفتاح تخزن في الخزنة — مازال ما تجربش.</string>
+    <string name="settings_no_key">مازال ما تخزن حتى مفتاح.</string>
+    <string name="settings_save_key">خزن المفتاح</string>
+    <string name="settings_remove_key">حيّد</string>
+    <string name="settings_test">جرب الاتصال</string>
+    <string name="settings_probe_testing">كنجرب…</string>
+    <string name="settings_probe_connected">متصل — المزود جاوب بصح.</string>
+    <string name="settings_probe_failed">ما متصلش — المزود ما جاوبش. تأكد من المفتاح.</string>
+    <string name="settings_engine_choice">محرك الإجابة</string>
+    <string name="settings_engine_auto">تلقائي (أول واحد يجاوب بصح)</string>
 </resources>
