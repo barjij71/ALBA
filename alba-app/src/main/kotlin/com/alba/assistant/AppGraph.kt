@@ -74,6 +74,17 @@ class AppGraph private constructor(context: Context) {
         },
     )
 
+    /**
+     * The Gemini engine as itself — beyond chat routing, it is
+     * her search grounding and her eyes (attachments). Same
+     * instance the router uses; no second key path.
+     */
+    val geminiEngine = GeminiEngine(
+        apiKeyProvider = { vault.get(KeystoreVault.KEY_GEMINI) },
+        transport = transport,
+        modelOverride = { modelStore.modelFor("gemini") },
+    )
+
     val registry = EngineRegistry().apply {
         register(
             OpenAiEngine(
@@ -82,13 +93,7 @@ class AppGraph private constructor(context: Context) {
                 modelOverride = { modelStore.modelFor("openai") },
             ),
         )
-        register(
-            GeminiEngine(
-                apiKeyProvider = { vault.get(KeystoreVault.KEY_GEMINI) },
-                transport = transport,
-                modelOverride = { modelStore.modelFor("gemini") },
-            ),
-        )
+        register(geminiEngine)
         register(
             com.alba.ai.OpenAiCompatibleEngine(
                 id = "groq",
@@ -420,9 +425,178 @@ class AppGraph private constructor(context: Context) {
                 }
             }
             toolReplyFor(sessionId, lastUserText)?.let { return it }
+            // «لخص هاد الرابط …» — the page is fetched and its
+            // own text becomes the conversation's ground.
+            ChatIntents.summarizeTarget(lastUserText)?.let { url ->
+                return summarizeReply(sessionId, url, replyLanguageTag)
+            }
+            // «ابحث لي عن معلومة» — grounded web search.
+            if (ChatIntents.isSearchRequest(lastUserText)) {
+                return searchReply(sessionId, replyLanguageTag)
+            }
         }
         val engine = router.activeEngine()
             ?: throw EngineException(NO_ENGINE_CONNECTED)
+        val turns = buildTurns(sessionId, extraUserText, replyLanguageTag)
+        return try {
+            engine.chat(turns)
+        } catch (e: EngineException) {
+            // A cached engine that just failed must not be
+            // trusted again — the next turn re-probes honestly.
+            router.invalidateCache()
+            throw e
+        }
+    }
+
+    /**
+     * Grounded web search: Gemini answers with Google Search
+     * behind it, and its sources are appended to her reply as
+     * tappable links — claims he can check. Search is a Gemini
+     * capability in this house; without its key it honestly
+     * cannot run.
+     */
+    private suspend fun searchReply(sessionId: String, replyLanguageTag: String?): String {
+        if (!vault.has(KeystoreVault.KEY_GEMINI)) {
+            throw EngineException(SEARCH_NEEDS_GEMINI)
+        }
+        val grounded = geminiEngine.chatGrounded(
+            buildTurns(sessionId, extraUserText = null, replyLanguageTag = replyLanguageTag),
+        )
+        if (grounded.sources.isEmpty()) return grounded.text
+        val sourcesBlock = grounded.sources.take(4).joinToString("\n") { source ->
+            "• ${source.title}: ${source.url}"
+        }
+        return "${grounded.text}\n\n$sourcesBlock"
+    }
+
+    /**
+     * Fetches a page's readable text and has the routed engine
+     * summarize it. The page text — never the model's memory —
+     * is what the summary stands on.
+     */
+    private suspend fun summarizeReply(
+        sessionId: String,
+        url: String,
+        replyLanguageTag: String?,
+    ): String {
+        val pageText = fetchPageText(url)
+            ?: throw EngineException("I could not read that page — it may be blocked or empty.")
+        val engine = router.activeEngine()
+            ?: throw EngineException(NO_ENGINE_CONNECTED)
+        val languagePin = replyLanguageTag?.let { tag ->
+            val languageName = when {
+                tag.startsWith("ar") -> "Arabic (Moroccan Darija)"
+                tag.startsWith("fr") -> "French"
+                else -> "English"
+            }
+            ChatTurn(
+                ChatRole.SYSTEM,
+                "For THIS reply: use $languageName only, completely.",
+            )
+        }
+        val turns = listOf(
+            ChatTurn(ChatRole.SYSTEM, SYSTEM_PROMPT),
+        ) + listOfNotNull(languagePin) + ChatTurn(
+            ChatRole.USER,
+            "Summarize this web page for me — key points first, then the " +
+                "details that matter. Page: $url\n\n$pageText",
+        )
+        return try {
+            engine.chat(turns)
+        } catch (e: EngineException) {
+            router.invalidateCache()
+            throw e
+        }
+    }
+
+    /**
+     * Answers his last stored message with a file attached.
+     * Text files ride as context for any engine; images and
+     * PDFs go to Gemini's eyes — without its key they honestly
+     * cannot be seen.
+     */
+    suspend fun attachmentReply(
+        sessionId: String,
+        attachment: com.alba.assistant.ui.chat.PendingAttachment,
+    ): String {
+        val turns = buildTurns(sessionId, extraUserText = null, replyLanguageTag = null)
+        return when (attachment) {
+            is com.alba.assistant.ui.chat.PendingAttachment.TextFile -> {
+                val engine = router.activeEngine()
+                    ?: throw EngineException(NO_ENGINE_CONNECTED)
+                val withFile = turns + ChatTurn(
+                    ChatRole.SYSTEM,
+                    "The user attached a text file named ${attachment.name}. " +
+                        "Its content:\n${attachment.content}",
+                )
+                try {
+                    engine.chat(withFile)
+                } catch (e: EngineException) {
+                    router.invalidateCache()
+                    throw e
+                }
+            }
+            is com.alba.assistant.ui.chat.PendingAttachment.BinaryFile -> {
+                if (!vault.has(KeystoreVault.KEY_GEMINI)) {
+                    throw EngineException(VISION_NEEDS_GEMINI)
+                }
+                geminiEngine.chatWithAttachment(turns, attachment.mimeType, attachment.base64)
+            }
+        }
+    }
+
+    /** Fetches a web page and reduces it to readable text; null on any failure. */
+    private suspend fun fetchPageText(url: String): String? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val connection =
+                    (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 8_000
+                        readTimeout = 8_000
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Android) ALBA")
+                    }
+                try {
+                    if (connection.responseCode !in 200..299) {
+                        null
+                    } else {
+                        val html = connection.inputStream.bufferedReader().use {
+                            it.readText().take(300_000)
+                        }
+                        htmlToText(html)?.takeIf { it.length >= 80 }
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (e: Exception) {
+                null
+            }
+        }
+
+    /** Crude HTML → text: drop scripts/styles/tags, unescape the basics. */
+    private fun htmlToText(html: String): String? {
+        var text = html
+            .replace(Regex("(?is)<script.*?</script>"), " ")
+            .replace(Regex("(?is)<style.*?</style>"), " ")
+            .replace(Regex("(?is)<[^>]+>"), " ")
+        text = text
+            .replace("&nbsp;", " ").replace("&amp;", "&")
+            .replace("&lt;", "<").replace("&gt;", ">")
+            .replace("&quot;", "\"").replace("&#39;", "'")
+        text = text.replace(Regex("\\s+"), " ").trim()
+        return text.take(7_000).takeIf { it.isNotBlank() }
+    }
+
+    /**
+     * Assembles the full turn list for one answer: her system
+     * prompt, the language pin, remembered facts, reply style,
+     * then the stored history (and a not-yet-stored user text).
+     */
+    private fun buildTurns(
+        sessionId: String,
+        extraUserText: String?,
+        replyLanguageTag: String?,
+    ): List<ChatTurn> {
         val history = conversationStore.messages(sessionId)
             .takeLast(MAX_HISTORY_TURNS)
             .map { message ->
@@ -475,22 +649,37 @@ class AppGraph private constructor(context: Context) {
                     facts.joinToString("\n") { "- $it" },
             )
         }
-        val turns = listOf(ChatTurn(ChatRole.SYSTEM, SYSTEM_PROMPT)) +
+        return listOf(ChatTurn(ChatRole.SYSTEM, SYSTEM_PROMPT)) +
             listOfNotNull(languagePin, factsTurn, styleTurn) + history +
             listOfNotNull(extraUserText?.let { ChatTurn(ChatRole.USER, it) })
-        return try {
-            engine.chat(turns)
-        } catch (e: EngineException) {
-            // A cached engine that just failed must not be
-            // trusted again — the next turn re-probes honestly.
-            router.invalidateCache()
-            throw e
-        }
     }
+
+    // ---- Share-sheet inbox (Phase 2): content other apps
+    // ---- hand to ALBA lands here once and is consumed once.
+
+    @Volatile
+    private var sharedText: String? = null
+
+    @Volatile
+    private var sharedImageUri: String? = null
+
+    fun offerSharedText(text: String) {
+        sharedText = text
+    }
+
+    fun offerSharedImage(uri: String) {
+        sharedImageUri = uri
+    }
+
+    fun consumeSharedText(): String? = sharedText.also { sharedText = null }
+
+    fun consumeSharedImage(): String? = sharedImageUri.also { sharedImageUri = null }
 
     companion object {
         const val NO_ENGINE_CONNECTED = "NO_ENGINE_CONNECTED"
         const val TOOL_APPROVAL_REQUIRED = "TOOL_APPROVAL_REQUIRED"
+        const val SEARCH_NEEDS_GEMINI = "SEARCH_NEEDS_GEMINI"
+        const val VISION_NEEDS_GEMINI = "VISION_NEEDS_GEMINI"
 
         private val TERMINAL_TASK_STATES = setOf(
             com.alba.core.task.TaskState.COMPLETED,
@@ -509,7 +698,9 @@ class AppGraph private constructor(context: Context) {
                 "WHAT YOU CAN ACTUALLY DO — never claim otherwise: you hold " +
                 "live voice conversations with him (he can call you and talk, " +
                 "and you answer aloud); you calculate, tell the time, read " +
-                "his battery, give live weather, open websites, and switch " +
+                "his battery, give live weather, open websites, search the " +
+                "live web with sources when he asks («ابحث لي عن…»), summarize " +
+                "links he pastes, read files and images he attaches, and switch " +
                 "your AI engine (Gemini, OpenAI, Groq, NVIDIA) when he asks. " +
                 "You remember your conversations with him across restarts, " +
                 "and you keep long-term facts he asks you to remember " +

@@ -56,6 +56,10 @@
     <string name="approval_deny">ارفض</string>
     <string name="chat_approval_denied">صافي، ما درتهاش.</string>
     <string name="chat_engine_switched">بدّلت لـ %1$s.</string>
+    <string name="chat_search_needs_gemini">البحث في الويب كيخدم بـGemini — زيد المفتاح ديالو في الإعدادات، المزوّدون</string>
+    <string name="chat_vision_needs_gemini">رؤية الملفات والصور كتخدم بـGemini — زيد المفتاح ديالو في الإعدادات، المزوّدون</string>
+    <string name="chat_attach_file">أرفق ملفًا</string>
+    <string name="chat_remove_attachment">حيّد المرفق</string>
     <string name="chat_copy_message">نسخ الرسالة</string>
     <string name="chat_retry">إعادة المحاولة</string>
     <string name="chat_date_today">اليوم</string>

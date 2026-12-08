@@ -46,9 +46,41 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleShareIntent(intent)
         setContent {
             AlbaTheme {
                 AlbaNavShell()
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShareIntent(intent)
+    }
+
+    /**
+     * The share sheet lands here: text he shared becomes the
+     * chat draft, an image becomes the pending attachment —
+     * both through the graph's consume-once inbox, read by the
+     * chat screen when it appears.
+     */
+    private fun handleShareIntent(intent: android.content.Intent?) {
+        if (intent?.action != android.content.Intent.ACTION_SEND) return
+        val graph = AppGraph.get(this)
+        when {
+            intent.type?.startsWith("image/") == true -> {
+                @Suppress("DEPRECATION")
+                val uri = intent.getParcelableExtra<android.net.Uri>(
+                    android.content.Intent.EXTRA_STREAM,
+                )
+                if (uri != null) graph.offerSharedImage(uri.toString())
+            }
+            intent.type == "text/plain" -> {
+                intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { graph.offerSharedText(it) }
             }
         }
     }

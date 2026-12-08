@@ -36,10 +36,38 @@ import kotlinx.coroutines.launch
  * the history list rebinds this screen to it at once.
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+/** A file he attached to a chat message, loaded and ready. */
+sealed interface PendingAttachment {
+    val name: String
+
+    /** A readable text file; rides as context for any engine. */
+    data class TextFile(
+        override val name: String,
+        val content: String,
+    ) : PendingAttachment
+
+    /** An image or PDF; goes to Gemini's eyes as inline data. */
+    data class BinaryFile(
+        override val name: String,
+        val mimeType: String,
+        val base64: String,
+    ) : PendingAttachment
+}
+
+/** The localized sentences the chat flow needs from the UI. */
+data class ChatStrings(
+    val notConnected: String,
+    val approval: String,
+    val rateLimited: String,
+    val searchNeedsGemini: String,
+    val visionNeedsGemini: String,
+)
+
 class ChatViewModel(
     private val sessionManager: SessionManager = SessionManager(),
     private val conversationStore: ConversationStore = InMemoryConversationStore(),
     private val replyProvider: ReplyProvider? = null,
+    private val attachmentProvider: (suspend (PendingAttachment) -> String)? = null,
     private val idGenerator: () -> String = { UUID.randomUUID().toString() },
     private val clock: () -> Long = { System.currentTimeMillis() },
     /** ALBA's approval boundary, surfaced as cards in this chat. */
@@ -110,11 +138,7 @@ class ChatViewModel(
      * his last message is answered again. If it fails again,
      * the new error bubble is itself retryable.
      */
-    fun retryFailed(
-        messageId: String,
-        engineNotConnectedReply: String,
-        rateLimitedReply: String,
-    ) {
+    fun retryFailed(messageId: String, strings: ChatStrings) {
         val provider = replyProvider ?: return
         val message = messages.value.firstOrNull { it.id == messageId } ?: return
         if (message.id !in _failedMessageIds.value) return
@@ -122,19 +146,7 @@ class ChatViewModel(
         conversationStore.removeMessage(sessionId, messageId)
         _failedMessageIds.value = _failedMessageIds.value - messageId
         viewModelScope.launch {
-            var failed = false
-            val reply = try {
-                provider.replyTo("")
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failed = true
-                when (e.message) {
-                    AppGraph.NO_ENGINE_CONNECTED -> engineNotConnectedReply
-                    com.alba.ai.RateLimits.RATE_LIMITED -> rateLimitedReply
-                    else -> e.message ?: engineNotConnectedReply
-                }
-            }
+            val (reply, failed) = answerOrFailure(strings) { provider.replyTo("") }
             val appended = append(sessionId, MessageAuthor.ALBA, reply)
             if (failed) {
                 _failedMessageIds.value = _failedMessageIds.value + appended.id
@@ -158,51 +170,71 @@ class ChatViewModel(
         }
     }
 
-    fun send(
-        text: String,
-        engineNotConnectedReply: String,
-        toolApprovalReply: String,
-        rateLimitedReply: String,
-    ) {
+    fun send(text: String, strings: ChatStrings) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         val sessionId = sessionManager.requireCurrentSession().id
         append(sessionId, MessageAuthor.USER, trimmed)
         val provider = replyProvider
         if (provider == null) {
-            append(sessionId, MessageAuthor.ALBA, engineNotConnectedReply)
+            append(sessionId, MessageAuthor.ALBA, strings.notConnected)
             return
         }
         viewModelScope.launch {
-            var failed = false
-            val reply = try {
-                provider.replyTo(trimmed)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                // A cancelled turn (leaving the screen mid-reply)
-                // is not an answer — never write it into the
-                // conversation as one.
-                throw e
-            } catch (e: Exception) {
-                when (e.message) {
-                    AppGraph.TOOL_APPROVAL_REQUIRED -> toolApprovalReply
-                    AppGraph.NO_ENGINE_CONNECTED -> {
-                        failed = true
-                        engineNotConnectedReply
-                    }
-                    com.alba.ai.RateLimits.RATE_LIMITED -> {
-                        failed = true
-                        rateLimitedReply
-                    }
-                    else -> {
-                        failed = true
-                        e.message ?: engineNotConnectedReply
-                    }
-                }
-            }
+            val (reply, failed) = answerOrFailure(strings) { provider.replyTo(trimmed) }
             val appended = append(sessionId, MessageAuthor.ALBA, reply)
             if (failed) {
                 _failedMessageIds.value = _failedMessageIds.value + appended.id
             }
+        }
+    }
+
+    /**
+     * Sends his words with a file attached. His stored message
+     * shows the attachment's name, so the conversation reads
+     * honestly later; the file itself rides to the provider.
+     */
+    fun sendWithAttachment(text: String, attachment: PendingAttachment, strings: ChatStrings) {
+        val provider = attachmentProvider ?: return
+        val sessionId = sessionManager.requireCurrentSession().id
+        val trimmed = text.trim()
+        val shown = if (trimmed.isEmpty()) {
+            "📎 ${attachment.name}"
+        } else {
+            "$trimmed\n📎 ${attachment.name}"
+        }
+        append(sessionId, MessageAuthor.USER, shown)
+        viewModelScope.launch {
+            val (reply, failed) = answerOrFailure(strings) { provider(attachment) }
+            val appended = append(sessionId, MessageAuthor.ALBA, reply)
+            if (failed) {
+                _failedMessageIds.value = _failedMessageIds.value + appended.id
+            }
+        }
+    }
+
+    /**
+     * Runs one answer call and maps its failure to the honest
+     * localized sentence — a parked approval is a state, not
+     * a failure; everything else is retryable.
+     */
+    private suspend fun answerOrFailure(
+        strings: ChatStrings,
+        call: suspend () -> String,
+    ): Pair<String, Boolean> = try {
+        call() to false
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        // A cancelled turn (leaving the screen mid-reply) is
+        // not an answer — never write it into the conversation.
+        throw e
+    } catch (e: Exception) {
+        when (e.message) {
+            AppGraph.TOOL_APPROVAL_REQUIRED -> strings.approval to false
+            AppGraph.NO_ENGINE_CONNECTED -> strings.notConnected to true
+            AppGraph.SEARCH_NEEDS_GEMINI -> strings.searchNeedsGemini to true
+            AppGraph.VISION_NEEDS_GEMINI -> strings.visionNeedsGemini to true
+            com.alba.ai.RateLimits.RATE_LIMITED -> strings.rateLimited to true
+            else -> (e.message ?: strings.notConnected) to true
         }
     }
 

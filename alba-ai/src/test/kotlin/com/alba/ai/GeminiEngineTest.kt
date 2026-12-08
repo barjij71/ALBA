@@ -60,6 +60,56 @@ class GeminiEngineTest {
     }
 
     @Test
+    fun `grounded chat sends the search tool and parses its sources`() = runBlocking {
+        val groundedJson = """{"candidates":[{"content":{"role":"model","parts":[{"text":"Found it"}]},""" +
+            """"groundingMetadata":{"groundingChunks":[""" +
+            """{"web":{"uri":"https://example.com/a","title":"Example A"}},""" +
+            """{"web":{"uri":"https://example.com/a","title":"Duplicate"}},""" +
+            """{"web":{"uri":"https://example.com/b","title":"Example B"}}]}}]}"""
+        val transport = FakeTransport(HttpResult(200, groundedJson))
+        val engine = GeminiEngine(apiKeyProvider = { "gm-test" }, transport = transport)
+
+        val reply = engine.chatGrounded(listOf(ChatTurn(ChatRole.USER, "search this")))
+
+        assertEquals("Found it", reply.text)
+        assertEquals(2, reply.sources.size)
+        assertEquals("Example A", reply.sources[0].title)
+        assertEquals("https://example.com/b", reply.sources[1].url)
+        val body = transport.requests.single().third
+        val parsed = MiniJson.parse(body) as Map<*, *>
+        val tools = parsed["tools"] as List<*>
+        assertTrue((tools[0] as Map<*, *>).containsKey("google_search"))
+        Unit
+    }
+
+    @Test
+    fun `attachment chat adds inline data to the last user turn`() = runBlocking {
+        val transport = FakeTransport(HttpResult(200, replyJson))
+        val engine = GeminiEngine(apiKeyProvider = { "gm-test" }, transport = transport)
+
+        val reply = engine.chatWithAttachment(
+            listOf(
+                ChatTurn(ChatRole.USER, "what is this?"),
+                ChatTurn(ChatRole.ASSISTANT, "tell me more"),
+                ChatTurn(ChatRole.USER, "look now"),
+            ),
+            mimeType = "image/png",
+            base64Data = "QUJD",
+        )
+
+        assertEquals("Hello from Gemini", reply)
+        val body = transport.requests.single().third
+        val parsed = MiniJson.parse(body) as Map<*, *>
+        val contents = parsed["contents"] as List<*>
+        val lastParts = (contents.last() as Map<*, *>)["parts"] as List<*>
+        assertEquals(2, lastParts.size)
+        val inline = (lastParts[1] as Map<*, *>)["inline_data"] as Map<*, *>
+        assertEquals("image/png", inline["mime_type"])
+        assertEquals("QUJD", inline["data"])
+        Unit
+    }
+
+    @Test
     fun `an empty candidate is an error, never a fabricated reply`() = runBlocking {
         val engine = GeminiEngine({ "k" }, FakeTransport(HttpResult(200, """{"candidates":[]}""")))
         try {

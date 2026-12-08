@@ -31,14 +31,72 @@ class GeminiEngine(
         false
     }
 
-    override suspend fun chat(turns: List<ChatTurn>): String {
-        val key = apiKeyProvider()?.takeIf { it.isNotBlank() }
-            ?: throw EngineException("Gemini API key is not configured")
+    override suspend fun chat(turns: List<ChatTurn>): String =
+        replyText(callGemini(buildPayload(turns)))
+
+    /** One web source behind a grounded answer. */
+    data class Source(val title: String, val url: String)
+
+    /** A grounded answer: her words plus where they came from. */
+    data class GroundedReply(val text: String, val sources: List<Source>)
+
+    /**
+     * Conversation with Google Search grounding — «ابحث لي عن
+     * معلومة», the founding idea's first acceptance case. The
+     * reply text is hers; the sources are Google's own
+     * grounding chunks, so what she claims can be checked.
+     */
+    suspend fun chatGrounded(turns: List<ChatTurn>): GroundedReply {
+        val payload = buildPayload(turns)
+        payload["tools"] = listOf(mapOf("google_search" to emptyMap<String, Any>()))
+        val root = callGemini(payload)
+        val text = replyText(root)
+        val candidate = (root["candidates"] as? List<*>)?.firstOrNull() as? Map<*, *>
+        val metadata = candidate?.get("groundingMetadata") as? Map<*, *>
+        val chunks = metadata?.get("groundingChunks") as? List<*> ?: emptyList<Any>()
+        val sources = chunks.mapNotNull { chunk ->
+            val web = (chunk as? Map<*, *>)?.get("web") as? Map<*, *> ?: return@mapNotNull null
+            val uri = web["uri"] as? String ?: return@mapNotNull null
+            Source(title = (web["title"] as? String) ?: uri, url = uri)
+        }.distinctBy { it.url }
+        return GroundedReply(text, sources)
+    }
+
+    /**
+     * Conversation where his last message carries an attached
+     * file (image or PDF) as inline data — «حللي هذا الملف».
+     * Gemini is the vision engine of this house.
+     */
+    suspend fun chatWithAttachment(
+        turns: List<ChatTurn>,
+        mimeType: String,
+        base64Data: String,
+    ): String {
+        val payload = buildPayload(turns)
+        @Suppress("UNCHECKED_CAST")
+        val contents = payload["contents"] as MutableList<MutableMap<String, Any?>>
+        val lastUser = contents.lastOrNull { it["role"] == "user" }
+            ?: throw EngineException("Gemini conversation has no user message to answer")
+        @Suppress("UNCHECKED_CAST")
+        val parts = lastUser["parts"] as MutableList<Any?>
+        parts.add(
+            mapOf(
+                "inline_data" to mapOf(
+                    "mime_type" to mimeType,
+                    "data" to base64Data,
+                ),
+            ),
+        )
+        return replyText(callGemini(payload))
+    }
+
+    /** Builds the request body: system instruction + trimmed contents. */
+    private fun buildPayload(turns: List<ChatTurn>): MutableMap<String, Any?> {
         val systemText = turns.firstOrNull { it.role == ChatRole.SYSTEM }?.text
         val contents = turns.filter { it.role != ChatRole.SYSTEM }.map { turn ->
-            mapOf(
+            mutableMapOf<String, Any?>(
                 "role" to if (turn.role == ChatRole.ASSISTANT) "model" else "user",
-                "parts" to listOf(mapOf("text" to turn.text)),
+                "parts" to mutableListOf<Any?>(mapOf("text" to turn.text)),
             )
         }.toMutableList()
         // Gemini rejects a conversation ending on a model turn
@@ -61,6 +119,13 @@ class GeminiEngine(
                 "parts" to listOf(mapOf("text" to systemText)),
             )
         }
+        return payload
+    }
+
+    /** Sends one generateContent call; returns the parsed root. */
+    private suspend fun callGemini(payload: Map<String, Any?>): Map<*, *> {
+        val key = apiKeyProvider()?.takeIf { it.isNotBlank() }
+            ?: throw EngineException("Gemini API key is not configured")
         val result = RateLimits.postWithRetry(
             transport = transport,
             url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
@@ -70,8 +135,12 @@ class GeminiEngine(
         if (result.status !in 200..299) {
             throw EngineException("Gemini request failed (HTTP ${result.status})${errorHint(result.body)}")
         }
-        val root = MiniJson.parse(result.body) as? Map<*, *>
+        return MiniJson.parse(result.body) as? Map<*, *>
             ?: throw EngineException("Gemini returned an unreadable response")
+    }
+
+    /** The reply text of a generateContent response root. */
+    private fun replyText(root: Map<*, *>): String {
         val candidates = root["candidates"] as? List<*>
         val content = (candidates?.firstOrNull() as? Map<*, *>)?.get("content") as? Map<*, *>
         val parts = content?.get("parts") as? List<*>

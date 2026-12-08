@@ -22,7 +22,9 @@ import androidx.compose.material3.Button
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.History
@@ -86,6 +88,12 @@ fun ChatScreen(
             replyProvider = ReplyProvider {
                 graph.answerLastUserMessage(graph.sessionManager.requireCurrentSession().id)
             },
+            attachmentProvider = { attachment ->
+                graph.attachmentReply(
+                    graph.sessionManager.requireCurrentSession().id,
+                    attachment,
+                )
+            },
             pendingApprovals = graph.approvalBroker.pending,
             onApprovalDecision = { approvalId, approved ->
                 // decide() suspends on the broker's mutex — it
@@ -112,14 +120,38 @@ fun ChatScreen(
     var showHistory by remember { mutableStateOf(false) }
     // Summaries re-derive whenever the conversation grows.
     val historyTick = messages.size
-    val notConnectedReply = stringResource(R.string.chat_engine_not_connected_reply)
-    val toolApprovalReply = stringResource(R.string.chat_tool_needs_approval)
-    val rateLimitedReply = stringResource(R.string.chat_rate_limited)
+    val chatStrings = ChatStrings(
+        notConnected = stringResource(R.string.chat_engine_not_connected_reply),
+        approval = stringResource(R.string.chat_tool_needs_approval),
+        rateLimited = stringResource(R.string.chat_rate_limited),
+        searchNeedsGemini = stringResource(R.string.chat_search_needs_gemini),
+        visionNeedsGemini = stringResource(R.string.chat_vision_needs_gemini),
+    )
+
+    // Attachments: picked from his files or arrived through
+    // the share sheet — one pending file rides the next send.
+    var pendingAttachment by remember { mutableStateOf<PendingAttachment?>(null) }
+    val attachLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            screenScope.launch {
+                pendingAttachment = loadAttachment(context, uri)
+            }
+        }
+    }
 
     // The header status is probed live when the screen appears —
     // it says "connected" only when an engine truly answers.
     LaunchedEffect(Unit) {
         chatViewModel.refreshEngineStatus { graph.router.status() }
+        // Content shared INTO Alba (share sheet): his shared
+        // text becomes the draft, his shared image the pending
+        // attachment — consumed once, never replayed.
+        graph.consumeSharedText()?.let { shared -> input = shared }
+        graph.consumeSharedImage()?.let { uriString ->
+            pendingAttachment = loadAttachment(context, android.net.Uri.parse(uriString))
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -288,11 +320,7 @@ fun ChatScreen(
                         failed = row.message.id in failedIds,
                         modifier = Modifier.animateItem(),
                         onRetry = {
-                            chatViewModel.retryFailed(
-                                row.message.id,
-                                notConnectedReply,
-                                rateLimitedReply,
-                            )
+                            chatViewModel.retryFailed(row.message.id, chatStrings)
                         },
                     )
                 }
@@ -333,13 +361,49 @@ fun ChatScreen(
             }
         }
 
-        // Input bar: text field + real send.
+        // The pending attachment chip: what will ride his next
+        // message, removable before it ever leaves the phone.
+        pendingAttachment?.let { attachment ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "📎 ${attachment.name}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                )
+                IconButton(onClick = { pendingAttachment = null }) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.chat_remove_attachment),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+
+        // Input bar: attach + text field + real send.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconButton(
+                onClick = {
+                    attachLauncher.launch(arrayOf("image/*", "application/pdf", "text/plain"))
+                },
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.AttachFile,
+                    contentDescription = stringResource(R.string.chat_attach_file),
+                )
+            }
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
@@ -357,10 +421,16 @@ fun ChatScreen(
             Spacer(Modifier.width(8.dp))
             Button(
                 onClick = {
-                    chatViewModel.send(input, notConnectedReply, toolApprovalReply, rateLimitedReply)
+                    val attachment = pendingAttachment
+                    if (attachment != null) {
+                        chatViewModel.sendWithAttachment(input, attachment, chatStrings)
+                        pendingAttachment = null
+                    } else {
+                        chatViewModel.send(input, chatStrings)
+                    }
                     input = ""
                 },
-                enabled = input.isNotBlank(),
+                enabled = input.isNotBlank() || pendingAttachment != null,
             ) {
                 Text(stringResource(R.string.chat_send))
             }
@@ -582,4 +652,72 @@ private fun linkifiedText(raw: String): androidx.compose.ui.text.AnnotatedString
         }
         append(raw.substring(cursor))
     }
+}
+
+/**
+ * Loads a picked or shared file into a [PendingAttachment].
+ * Text files are read as text (capped); everything else is
+ * base64 for Gemini's eyes (8 MB cap — an honest null beyond
+ * it rather than a truncated file she would misread).
+ */
+private suspend fun loadAttachment(
+    context: android.content.Context,
+    uri: android.net.Uri,
+): PendingAttachment? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    try {
+        val resolver = context.contentResolver
+        val name = queryDisplayName(resolver, uri) ?: "file"
+        val mime = resolver.getType(uri) ?: ""
+        val isText = mime.startsWith("text/") ||
+            name.endsWith(".txt") || name.endsWith(".md") ||
+            name.endsWith(".csv") || name.endsWith(".json") ||
+            name.endsWith(".log")
+        val bytes = resolver.openInputStream(uri)?.use { stream ->
+            val buffer = java.io.ByteArrayOutputStream()
+            val chunk = ByteArray(64 * 1024)
+            var total = 0
+            while (true) {
+                val read = stream.read(chunk)
+                if (read < 0) break
+                total += read
+                if (total > 8 * 1024 * 1024) return@withContext null
+                buffer.write(chunk, 0, read)
+            }
+            buffer.toByteArray()
+        } ?: return@withContext null
+        if (isText) {
+            PendingAttachment.TextFile(
+                name = name,
+                content = bytes.decodeToString().take(20_000),
+            )
+        } else {
+            PendingAttachment.BinaryFile(
+                name = name,
+                mimeType = mime.ifBlank { "application/octet-stream" },
+                base64 = android.util.Base64.encodeToString(
+                    bytes,
+                    android.util.Base64.NO_WRAP,
+                ),
+            )
+        }
+    } catch (e: Exception) {
+        null
+    }
+}
+
+private fun queryDisplayName(
+    resolver: android.content.ContentResolver,
+    uri: android.net.Uri,
+): String? = try {
+    resolver.query(
+        uri,
+        arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+        null,
+        null,
+        null,
+    )?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+} catch (e: Exception) {
+    null
 }

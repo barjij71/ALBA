@@ -14,6 +14,16 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModelTest {
 
+    private companion object {
+        val STRINGS = ChatStrings(
+            notConnected = "engine not connected",
+            approval = "needs approval",
+            rateLimited = "rate limited",
+            searchNeedsGemini = "search needs gemini",
+            visionNeedsGemini = "vision needs gemini",
+        )
+    }
+
     // The view model shares its messages through viewModelScope
     // (Dispatchers.Main); the test JVM has no Android Main, so
     // it runs unconfined here instead.
@@ -30,7 +40,7 @@ class ChatViewModelTest {
     @Test
     fun `sending a message appends the user message and the honest reply`() {
         val viewModel = ChatViewModel()
-        viewModel.send("hello", "engine not connected", "needs approval", "rate limited")
+        viewModel.send("hello", STRINGS)
         val messages = viewModel.messages.value
         assertEquals(2, messages.size)
         assertEquals(MessageAuthor.USER, messages[0].author)
@@ -42,7 +52,7 @@ class ChatViewModelTest {
     @Test
     fun `blank messages are ignored`() {
         val viewModel = ChatViewModel()
-        viewModel.send("   ", "engine not connected", "needs approval", "rate limited")
+        viewModel.send("   ", STRINGS)
         assertTrue(viewModel.messages.value.isEmpty())
     }
 
@@ -53,7 +63,7 @@ class ChatViewModelTest {
                 throw com.alba.ai.EngineException(com.alba.ai.RateLimits.RATE_LIMITED)
             },
         )
-        viewModel.send("hello", "engine not connected", "needs approval", "rate limited")
+        viewModel.send("hello", STRINGS)
         val messages = viewModel.messages.value
         assertEquals(2, messages.size)
         assertEquals("rate limited", messages[1].text)
@@ -71,13 +81,13 @@ class ChatViewModelTest {
                 "real answer"
             },
         )
-        viewModel.send("question", "engine not connected", "needs approval", "rate limited")
+        viewModel.send("question", STRINGS)
         var messages = viewModel.messages.value
         assertEquals(2, messages.size)
         assertEquals("network is unreachable", messages[1].text)
         assertEquals(setOf(messages[1].id), viewModel.failedMessageIds.value)
 
-        viewModel.retryFailed(messages[1].id, "engine not connected", "rate limited")
+        viewModel.retryFailed(messages[1].id, STRINGS)
 
         messages = viewModel.messages.value
         assertEquals(2, messages.size)
@@ -88,10 +98,39 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `an attachment send shows the file name and returns the provider answer`() {
+        val sessionManager = SessionManager()
+        val store = InMemoryConversationStore()
+        var seen: PendingAttachment? = null
+        val viewModel = ChatViewModel(
+            sessionManager = sessionManager,
+            conversationStore = store,
+            replyProvider = ReplyProvider { "unused" },
+            attachmentProvider = { attachment ->
+                seen = attachment
+                "I see a cat"
+            },
+        )
+        sessionManager.startSession("s1")
+
+        viewModel.sendWithAttachment(
+            "شنو هذا؟",
+            PendingAttachment.BinaryFile("cat.png", "image/png", "QUJD"),
+            STRINGS,
+        )
+
+        val messages = store.messages("s1")
+        assertEquals(2, messages.size)
+        assertEquals("شنو هذا؟\n📎 cat.png", messages[0].text)
+        assertEquals("I see a cat", messages[1].text)
+        assertEquals("cat.png", seen?.name)
+    }
+
+    @Test
     fun `conversation accumulates in order`() {
         val viewModel = ChatViewModel()
-        viewModel.send("one", "reply", "needs approval", "rate limited")
-        viewModel.send("two", "reply", "needs approval", "rate limited")
+        viewModel.send("one", STRINGS.copy(notConnected = "reply"))
+        viewModel.send("two", STRINGS.copy(notConnected = "reply"))
         assertEquals(
             listOf("one", "reply", "two", "reply"),
             viewModel.messages.value.map { it.text },
