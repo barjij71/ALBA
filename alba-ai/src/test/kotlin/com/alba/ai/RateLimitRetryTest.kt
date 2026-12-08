@@ -54,6 +54,36 @@ class RateLimitRetryTest {
     }
 
     @Test
+    fun `a 503 high demand spike is retried once and then succeeds`() = runTest {
+        val transport = FakeTransport(
+            HttpResult(503, """{"error":{"message":"This model is currently experiencing high demand"}}"""),
+            HttpResult(200, replyJson),
+        )
+        val engine = GeminiEngine(apiKeyProvider = { "k" }, transport = transport)
+
+        val reply = engine.chat(listOf(ChatTurn(ChatRole.USER, "hi")))
+
+        assertEquals("Hello from Gemini", reply)
+        assertEquals(2, transport.requests.size)
+    }
+
+    @Test
+    fun `a multi part reply is joined whole not cut to its first letter`() = runTest {
+        val multiPart = """
+            {"candidates":[{"content":{"role":"model","parts":[
+              {"text":"أ"},
+              {"text":"هلاً بك! كيف يمكنني مساعدتك؟"}
+            ]}}]}
+        """.trimIndent()
+        val transport = FakeTransport(HttpResult(200, multiPart))
+        val engine = GeminiEngine(apiKeyProvider = { "k" }, transport = transport)
+
+        val reply = engine.chat(listOf(ChatTurn(ChatRole.USER, "مرحبا")))
+
+        assertEquals("أهلاً بك! كيف يمكنني مساعدتك؟", reply)
+    }
+
+    @Test
     fun `retry delay parses both provider shapes and stays bounded`() {
         assertEquals(
             12_331L,

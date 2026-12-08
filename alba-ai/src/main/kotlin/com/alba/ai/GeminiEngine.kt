@@ -62,7 +62,12 @@ class GeminiEngine(
         val candidates = root["candidates"] as? List<*>
         val content = (candidates?.firstOrNull() as? Map<*, *>)?.get("content") as? Map<*, *>
         val parts = content?.get("parts") as? List<*>
-        val text = (parts?.firstOrNull() as? Map<*, *>)?.get("text") as? String
+        // ALL text parts are the reply — taking only the first
+        // once cut a real answer down to a single letter on
+        // Hassan's phone (2026-12-08).
+        val text = parts
+            ?.mapNotNull { (it as? Map<*, *>)?.get("text") as? String }
+            ?.joinToString("")
         return text?.takeIf { it.isNotBlank() }
             ?: throw EngineException("Gemini returned an empty reply")
     }

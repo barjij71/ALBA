@@ -81,6 +81,7 @@ class GeminiTranscriber(
         }
         return "Transcribe the speech in this audio exactly as spoken, word for word, " +
             "in its original language and script. The speaker is speaking $language. " +
+            "The speaker may address the assistant by name: Alba (written ألبا in Arabic). " +
             "Return ONLY the transcription — no translation, no commentary, no quotation marks. " +
             "If the audio contains no speech, return an empty string."
     }

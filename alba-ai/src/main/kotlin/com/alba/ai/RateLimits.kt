@@ -41,10 +41,17 @@ object RateLimits {
         return DEFAULT_WAIT_MS
     }
 
+    /** Fixed pause before retrying a transient server error (500/502/503). */
+    private const val TRANSIENT_WAIT_MS = 2_000L
+
     /**
-     * POSTs, and on a 429 waits the provider's suggested pause
-     * and retries exactly once. A second 429 throws
-     * EngineException([RATE_LIMITED]).
+     * POSTs, and on a transient failure waits and retries
+     * exactly once: a 429 waits the provider's own suggested
+     * pause; a 500/502/503 (Google's "high demand" spikes —
+     * seen live on Hassan's phone minutes after the 429 fix)
+     * waits a short fixed pause. A second 429 throws
+     * EngineException([RATE_LIMITED]); any other second
+     * failure returns as-is for the caller's honest handling.
      */
     suspend fun postWithRetry(
         transport: HttpTransport,
@@ -53,11 +60,16 @@ object RateLimits {
         body: String,
     ): HttpResult {
         var result = transport.postJson(url, headers, body)
-        if (result.status == 429) {
-            delay(retryDelayMs(result.body) + 300L)
+        if (result.status == 429 || result.status in TRANSIENT_STATUSES) {
+            delay(
+                if (result.status == 429) retryDelayMs(result.body) + 300L
+                else TRANSIENT_WAIT_MS,
+            )
             result = transport.postJson(url, headers, body)
             if (result.status == 429) throw EngineException(RATE_LIMITED)
         }
         return result
     }
+
+    private val TRANSIENT_STATUSES = setOf(500, 502, 503)
 }
