@@ -54,6 +54,29 @@ class MicLevelRecorder : PcmCapture {
             record.release()
             return
         }
+        // Best-effort acoustic echo cancellation + noise
+        // suppression on the capture session: when ALBA speaks
+        // through the speaker while the watch microphone is
+        // open, her own voice must not come back as a fake
+        // interruption (the self-answering loop Hassan hit on
+        // his phone, 2026-12-08). Availability is the device's
+        // call — absent effects change nothing.
+        val echoCanceler = if (
+            android.media.audiofx.AcousticEchoCanceler.isAvailable()
+        ) {
+            android.media.audiofx.AcousticEchoCanceler.create(record.audioSessionId)
+                ?.apply { enabled = true }
+        } else {
+            null
+        }
+        val noiseSuppressor = if (
+            android.media.audiofx.NoiseSuppressor.isAvailable()
+        ) {
+            android.media.audiofx.NoiseSuppressor.create(record.audioSessionId)
+                ?.apply { enabled = true }
+        } else {
+            null
+        }
         recording = true
         record.startRecording()
         thread(name = "alba-mic-level") {
@@ -70,6 +93,8 @@ class MicLevelRecorder : PcmCapture {
                 }
             } finally {
                 runCatching { record.stop() }
+                echoCanceler?.release()
+                noiseSuppressor?.release()
                 record.release()
             }
         }

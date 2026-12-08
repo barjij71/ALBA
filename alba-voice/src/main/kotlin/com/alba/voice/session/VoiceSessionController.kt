@@ -181,20 +181,37 @@ class VoiceSessionController(
     }
 
     /**
-     * True when [heard] is just [spoken] coming back: same
-     * words, or one containing the other, after trimming case
-     * and punctuation. Short fragments (under 4 chars) never
-     * count as echo — a real "stop" must always land.
+     * True when [heard] is just [spoken] coming back through
+     * the speaker. Exact containment is not enough on a real
+     * phone (proven 2026-12-08): the transcriber garbles a
+     * word here and there, so her own sentence returns with
+     * substitutions and slips past an exact match — then she
+     * answers herself, in a loop. The second layer is word
+     * overlap: when at least 60% of the heard words appear in
+     * the spoken reply (and at least 3 words were heard), it
+     * is her voice, however imperfectly transcribed. A real
+     * interruption brings its own words and passes.
      */
     private fun isEchoOf(heard: String, spoken: String): Boolean {
         fun normalize(s: String): String = s.lowercase()
+            // Arabic orthography folds: the transcriber writes
+            // the same word with different hamza/ة/ى forms than
+            // the reply carried — they are the same words.
+            .replace(Regex("[\u064B-\u0652]"), "")
+            .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
+            .replace('ة', 'ه').replace('ى', 'ي')
             .replace(Regex("[\\p{Punct}،؛؟]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
         val h = normalize(heard)
         val s = normalize(spoken)
         if (h.length < 4 || s.length < 4) return false
-        return h == s || s.contains(h) || h.contains(s)
+        if (h == s || s.contains(h) || h.contains(s)) return true
+        val heardWords = h.split(" ").filter { it.isNotBlank() }
+        if (heardWords.size < 3) return false
+        val spokenWords = s.split(" ").filter { it.isNotBlank() }.toSet()
+        val shared = heardWords.count { it in spokenWords }
+        return shared.toFloat() / heardWords.size >= 0.6f
     }
 
     private fun setPhase(phase: VoicePhase, caption: String? = null) {

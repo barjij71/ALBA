@@ -119,7 +119,7 @@ class CloudSpeechToText(
         const val SPEECH_LEVEL = 0.12f
 
         /** Silence after speech that ends a live-mode utterance. */
-        const val SILENCE_MS = 1_200L
+        const val SILENCE_MS = 1_000L
 
         /** Hard cap on one utterance. */
         const val MAX_CAPTURE_MS = 30_000L

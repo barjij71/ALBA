@@ -181,6 +181,37 @@ class VoiceSessionControllerTest {
     }
 
     @Test
+    fun `a garbled transcription of her own reply is still echo not a barge-in`() = runTest {
+        // The real-phone failure (2026-12-08): the cloud
+        // transcriber returns her spoken Darija with word
+        // substitutions and different hamza forms — exact
+        // matching misses it and she answers herself in a
+        // loop. Word overlap must catch it.
+        val darijaReply = "أنا لاباس الحمد لله، شكراً لسؤالك! شنو نقدر نعاونك بيه اليوم؟"
+        val garbledEcho = "انا لاباس الحمد لله شكرا لسوالك شنو نقدر نعاونك"
+        val stt = FakeStt(
+            listOf(SttEvent.Final("مرحبا ألبا")),
+            listOf(SttEvent.Final(garbledEcho)),
+        )
+        val tts = FakeTts(hangFirstUntilStopped = true)
+        val replies = object : ReplyProvider {
+            val inputs = mutableListOf<String>()
+            override suspend fun replyTo(userText: String): String {
+                inputs += userText
+                return darijaReply
+            }
+        }
+        val controller = VoiceSessionController(stt, tts, replies, backgroundScope)
+
+        controller.pushToTalk()
+        repeat(50) { delay(10) }
+
+        assertEquals(0, tts.stopCalls)
+        assertEquals(listOf("مرحبا ألبا"), replies.inputs)
+        controller.stop()
+    }
+
+    @Test
     fun `push to talk while a turn is running is ignored`() = runTest {
         val stt = FakeStt(listOf(SttEvent.Final("one")), emptyList())
         val tts = FakeTts()
