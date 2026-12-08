@@ -66,16 +66,19 @@ class OpenAiEngineTest {
 
     @Test
     fun `an HTTP failure surfaces its status and the provider hint`() = runBlocking {
+        // A 400 stands in for non-retryable failures; the 429
+        // path (wait, retry once, then the RATE_LIMITED marker)
+        // is covered by RateLimitRetryTest.
         val engine = OpenAiEngine(
             { "k" },
-            FakeTransport(HttpResult(429, """{"error":{"message":"quota exhausted"}}""")),
+            FakeTransport(HttpResult(400, """{"error":{"message":"bad request shape"}}""")),
         )
         try {
             engine.chat(listOf(ChatTurn(ChatRole.USER, "hi")))
-            fail("chat must throw on HTTP 429")
+            fail("chat must throw on HTTP 400")
         } catch (e: EngineException) {
-            assertTrue(e.message!!.contains("429"))
-            assertTrue(e.message!!.contains("quota exhausted"))
+            assertTrue(e.message!!.contains("400"))
+            assertTrue(e.message!!.contains("bad request shape"))
         }
         Unit
     }
