@@ -22,14 +22,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,65 +47,51 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.alba.assistant.AppGraph
 import com.alba.assistant.R
 import com.alba.assistant.theme.NebulaAccent
 import com.alba.assistant.theme.NebulaGlow
 import com.alba.assistant.theme.NebulaPrimary
-import com.alba.voice.audio.MicLevelRecorder
-import kotlin.math.PI
-import kotlin.math.cos
+import com.alba.voice.session.VoicePhase
+import kotlin.math.abs
 import kotlin.math.sin
 
-private enum class VoicePhase { IDLE, LISTENING, DONE, PERMISSION_HINT, PERMISSION_DENIED }
-
 /**
- * Voice screen (approved v5 design): ALBA's portrait inside a glowing
- * nebula ring, with a Push-to-Talk control that really captures the
- * microphone via [MicLevelRecorder] — the ring and waveform bars are
- * driven by the measured amplitude, not by a canned animation.
- *
- * Phase 0 honesty: no speech recognition yet. After a capture, the screen
- * says exactly that instead of pretending it understood.
+ * Voice screen (approved v5 design): ALBA's portrait inside a
+ * glowing nebula ring, driven end-to-end by the real voice
+ * session — the ring follows the recognizer's live level, the
+ * caption shows what she hears and says, Push-to-Talk runs a
+ * full turn (listen → engine → speech), Live runs turns until
+ * stopped, and talking over her interrupts her (barge-in).
+ * Errors appear as themselves; nothing is staged.
  */
 @Composable
 fun VoiceScreen(onClose: () -> Unit) {
     val context = LocalContext.current
-    val recorder = remember { MicLevelRecorder() }
-    var phase by remember { mutableStateOf(VoicePhase.IDLE) }
-    var amplitude by remember { mutableFloatStateOf(0f) }
+    val graph = remember { AppGraph.get(context) }
+    val voiceViewModel: VoiceViewModel = viewModel { VoiceViewModel(context, graph) }
+    val state by voiceViewModel.state.collectAsState()
+    val amplitude = state.amplitude
+
     var hasPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED,
         )
     }
-
+    var permissionDenied by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         hasPermission = granted
-        phase = if (granted) VoicePhase.PERMISSION_HINT else VoicePhase.PERMISSION_DENIED
+        permissionDenied = !granted
     }
 
-    fun startCapture() {
-        if (!hasPermission) {
-            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-            return
-        }
-        phase = VoicePhase.LISTENING
-        recorder.start { level -> amplitude = level }
-    }
-
-    fun stopCapture() {
-        if (phase == VoicePhase.LISTENING) {
-            recorder.stop()
-            amplitude = 0f
-            phase = VoicePhase.DONE
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose { recorder.stop() }
+    fun ensurePermission(): Boolean {
+        if (hasPermission) return true
+        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        return false
     }
 
     Column(
@@ -114,7 +101,10 @@ fun VoiceScreen(onClose: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            IconButton(onClick = onClose) {
+            IconButton(onClick = {
+                voiceViewModel.stopAll()
+                onClose()
+            }) {
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = stringResource(R.string.voice_close),
@@ -129,8 +119,8 @@ fun VoiceScreen(onClose: () -> Unit) {
 
         Spacer(Modifier.height(32.dp))
 
-        // Her portrait inside the nebula ring; glow and arcs scale with the
-        // real measured microphone level while listening.
+        // Her portrait inside the nebula ring; glow, arcs and bars
+        // scale with the recognizer's real measured level.
         Box(
             modifier = Modifier.size(280.dp),
             contentAlignment = Alignment.Center,
@@ -150,7 +140,6 @@ fun VoiceScreen(onClose: () -> Unit) {
                     radius = baseRadius * 1.45f * pulse,
                     center = center,
                 )
-                // Nebula arcs around the portrait.
                 for (i in 0 until 3) {
                     val r = baseRadius * (1.08f + i * 0.09f) * pulse
                     val start = (i * 47f) + amplitude * 120f
@@ -165,13 +154,12 @@ fun VoiceScreen(onClose: () -> Unit) {
                         style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f),
                     )
                 }
-                // Waveform bars under the portrait, heights from real amplitude.
                 val bars = 24
                 val barAreaWidth = size.width * 0.72f
                 val barWidth = barAreaWidth / bars
                 val baseline = center.y + baseRadius * 1.28f
                 for (i in 0 until bars) {
-                    val wave = kotlin.math.abs(sin(i * 0.7 + amplitude * 9.0)).toFloat()
+                    val wave = abs(sin(i * 0.7 + amplitude * 9.0)).toFloat()
                     val h = 4f + amplitude * 46f * wave
                     val x = center.x - barAreaWidth / 2f + i * barWidth + barWidth / 2f
                     drawLine(
@@ -181,13 +169,12 @@ fun VoiceScreen(onClose: () -> Unit) {
                         strokeWidth = barWidth * 0.45f,
                     )
                 }
-                // Keep cos/PI referenced so the geometry helpers stay honest.
-                check(cos(0.0) == 1.0 && PI > 3.0)
             }
             Image(
                 painter = painterResource(R.drawable.alba_portrait),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
                 modifier = Modifier
                     .size(190.dp)
                     .clip(CircleShape),
@@ -197,32 +184,55 @@ fun VoiceScreen(onClose: () -> Unit) {
         Spacer(Modifier.height(24.dp))
 
         Text(
-            text = when (phase) {
-                VoicePhase.LISTENING -> stringResource(R.string.voice_listening)
-                VoicePhase.DONE -> stringResource(R.string.voice_stt_coming)
-                VoicePhase.PERMISSION_HINT -> stringResource(R.string.voice_permission_needed)
-                VoicePhase.PERMISSION_DENIED -> stringResource(R.string.voice_permission_denied)
-                VoicePhase.IDLE -> stringResource(R.string.voice_hold_to_talk)
+            text = when {
+                permissionDenied && state.phase == VoicePhase.IDLE ->
+                    stringResource(R.string.voice_permission_denied)
+                else -> when (state.phase) {
+                    VoicePhase.LISTENING -> stringResource(R.string.voice_listening)
+                    VoicePhase.THINKING -> stringResource(R.string.voice_thinking)
+                    VoicePhase.SPEAKING -> stringResource(R.string.voice_speaking)
+                    VoicePhase.IDLE -> stringResource(R.string.voice_hold_to_talk)
+                }
             },
             style = MaterialTheme.typography.bodyLarge,
         )
 
+        if (state.caption.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = state.caption,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+            )
+        }
+
+        state.error?.let { error ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
         Spacer(Modifier.height(28.dp))
 
-        // Push-to-Talk: press-and-hold captures, release stops.
+        // Push-to-Talk: press starts a turn, release finalizes it.
         Box(
             modifier = Modifier
                 .size(96.dp)
                 .clip(CircleShape)
                 .background(
-                    if (phase == VoicePhase.LISTENING) NebulaAccent else NebulaPrimary,
+                    if (state.phase == VoicePhase.LISTENING) NebulaAccent else NebulaPrimary,
                 )
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onPress = {
-                            startCapture()
-                            tryAwaitRelease()
-                            stopCapture()
+                            if (ensurePermission()) {
+                                voiceViewModel.pushToTalk()
+                                tryAwaitRelease()
+                                voiceViewModel.finishListening()
+                            }
                         },
                     )
                 },
@@ -242,5 +252,18 @@ fun VoiceScreen(onClose: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
         )
+
+        Spacer(Modifier.height(16.dp))
+
+        // Live conversation: turns repeat until stopped.
+        if (state.phase == VoicePhase.IDLE) {
+            Button(onClick = { if (ensurePermission()) voiceViewModel.startLive() }) {
+                Text(stringResource(R.string.voice_live_start))
+            }
+        } else {
+            OutlinedButton(onClick = { voiceViewModel.stopAll() }) {
+                Text(stringResource(R.string.voice_live_stop))
+            }
+        }
     }
 }

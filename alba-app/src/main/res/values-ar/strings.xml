@@ -7,13 +7,12 @@
     <string name="chat_status_no_engine">محرك الذكاء الاصطناعي ماشي متصل دابا</string>
     <string name="chat_input_hint">كتب رسالتك…</string>
     <string name="chat_send">صيفط</string>
-    <string name="chat_engine_not_connected_reply">أنا هنا، ولكن محرك الذكاء الاصطناعي ديالي مازال ما تصلش، فما نقدرش نجاوب بصح ولا ننفذ المهام دابا. هاد الشي غادي يجي مع مرحلة محرك الذكاء الاصطناعي — وكلشي آخر كتشوفو فهاد التطبيق خدام بصح من دابا.</string>
+    <string name="chat_engine_not_connected_reply">أنا هنا، ولكن حتى محرك ذكاء اصطناعي ما متصل دابا: زيد مفتاح Gemini ولا OpenAI ديالك في الإعدادات، وغادي نجاوبك بصح. حتى لتم، ما كنخترع حتى جواب.</string>
     <string name="chat_voice_call">مكالمة صوتية مع ALBA</string>
     <string name="voice_title">هضر مع ALBA</string>
     <string name="voice_hold_to_talk">بقى ضاغط وهضر</string>
     <string name="voice_listening">كنسمعك…</string>
     <string name="voice_release_hint">طلق باش تحبس</string>
-    <string name="voice_stt_coming">سمعت مستوى صوتك بصح — أما التعرف على الكلام نفسه غادي يجي مع مرحلة محرك الذكاء الاصطناعي.</string>
     <string name="voice_permission_needed">خاصني إذن الميكروفون باش نسمعك. عطي الإذن وبقى ضاغط مرة أخرى.</string>
     <string name="voice_permission_denied">ترفض إذن الميكروفون، فما نقدرش نسمع دابا.</string>
     <string name="voice_close">سد</string>
@@ -22,4 +21,10 @@
     <string name="language_en">English</string>
     <string name="language_ar">العربية (الدارجة)</string>
     <string name="language_fr">Français</string>
+
+    <string name="voice_thinking">كنفكر…</string>
+    <string name="voice_speaking">كنهضر…</string>
+    <string name="voice_live_start">محادثة حية</string>
+    <string name="voice_live_stop">حبس</string>
+    <string name="chat_status_connected">كنجاوب بـ%1$s</string>
 </resources>

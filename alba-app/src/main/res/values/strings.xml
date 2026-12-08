@@ -7,13 +7,12 @@
     <string name="chat_status_no_engine">AI engine not connected yet</string>
     <string name="chat_input_hint">Type your message…</string>
     <string name="chat_send">Send</string>
-    <string name="chat_engine_not_connected_reply">I\'m here, but my AI engine is not connected yet, so I can\'t really answer or run tasks yet. That arrives with the AI engine phase — everything else you see in this app already works for real.</string>
+    <string name="chat_engine_not_connected_reply">I\'m here, but no AI engine is connected yet: add your Gemini or OpenAI key in Settings and I\'ll answer for real. Until then I don\'t invent answers.</string>
     <string name="chat_voice_call">Voice call with ALBA</string>
     <string name="voice_title">Talk to ALBA</string>
     <string name="voice_hold_to_talk">Hold to talk</string>
     <string name="voice_listening">Listening…</string>
     <string name="voice_release_hint">Release to stop</string>
-    <string name="voice_stt_coming">I heard your voice level for real — speech recognition itself arrives with the AI engine phase.</string>
     <string name="voice_permission_needed">Microphone permission is needed to hear you. Tap and hold again after granting it.</string>
     <string name="voice_permission_denied">Microphone permission was denied, so I can\'t listen yet.</string>
     <string name="voice_close">Close</string>
@@ -22,4 +21,10 @@
     <string name="language_en">English</string>
     <string name="language_ar">العربية (Darija)</string>
     <string name="language_fr">Français</string>
+
+    <string name="voice_thinking">Thinking…</string>
+    <string name="voice_speaking">Speaking…</string>
+    <string name="voice_live_start">Live conversation</string>
+    <string name="voice_live_stop">Stop</string>
+    <string name="chat_status_connected">Answering with %1$s</string>
 </resources>

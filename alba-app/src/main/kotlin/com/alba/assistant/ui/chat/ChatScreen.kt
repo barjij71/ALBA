@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,13 +35,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.alba.ai.EngineStatus
+import com.alba.assistant.AppGraph
 import com.alba.assistant.R
 import com.alba.memory.MessageAuthor
+import com.alba.voice.speech.ReplyProvider
 
 /**
  * Chat screen: ALBA's portrait header with her (truthful) status, the real
@@ -51,11 +56,30 @@ import com.alba.memory.MessageAuthor
 @Composable
 fun ChatScreen(
     onVoiceCall: () -> Unit,
-    chatViewModel: ChatViewModel = viewModel(),
 ) {
+    val context = LocalContext.current
+    val graph = remember { AppGraph.get(context) }
+    val chatViewModel: ChatViewModel = viewModel {
+        ChatViewModel(
+            sessionManager = graph.sessionManager,
+            conversationStore = graph.conversationStore,
+            // ChatViewModel appends the user message before asking,
+            // so the graph answers the stored last user message.
+            replyProvider = ReplyProvider {
+                graph.answerLastUserMessage(graph.sessionManager.requireCurrentSession().id)
+            },
+        )
+    }
     val messages by chatViewModel.messages.collectAsState()
+    val engineStatus by chatViewModel.engineStatus.collectAsState()
     var input by remember { mutableStateOf("") }
     val notConnectedReply = stringResource(R.string.chat_engine_not_connected_reply)
+
+    // The header status is probed live when the screen appears —
+    // it says "connected" only when an engine truly answers.
+    LaunchedEffect(Unit) {
+        chatViewModel.refreshEngineStatus { graph.router.status() }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Header: her face, her name, her honest status, voice-call button.
@@ -82,7 +106,16 @@ fun ChatScreen(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = stringResource(R.string.chat_status_no_engine),
+                    text = when (val status = engineStatus) {
+                        is EngineStatus.Connected -> stringResource(
+                            R.string.chat_status_connected,
+                            graph.registry.registeredEngines()
+                                .firstOrNull { it.id == status.engineId }?.displayName
+                                ?: status.engineId,
+                        )
+                        EngineStatus.NoEngineConnected ->
+                            stringResource(R.string.chat_status_no_engine)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 )
