@@ -68,6 +68,7 @@ object ToolCommandParser {
             }
         }
 
+        parseYouTubeSearch(text, lower)?.let { return it }
         parseRememberCommand(text, lower)?.let { return it }
         if (isRecallCommand(lower)) {
             return ToolCall(TOOL_RECALL, emptyMap())
@@ -134,6 +135,46 @@ object ToolCommandParser {
         } else {
             null
         }
+    }
+
+    /**
+     * «شغلي الموعود في يوتيوب» / "search youtube for lofi" —
+     * opens the YouTube RESULTS page for his words. This is
+     * her honest path to a song or video: a search URL is
+     * built from his query, never a video link recalled from
+     * memory (those are always wrong — she served him a
+     * famous rickroll ID for «الموعود», 2026-12-08).
+     */
+    private fun parseYouTubeSearch(text: String, lower: String): ToolCall? {
+        val mentionsYouTube = lower.contains("يوتيوب") || lower.contains("اليوتيوب") ||
+            lower.contains("youtube")
+        if (!mentionsYouTube) return null
+        val verbs = listOf(
+            "ابحث", "شغلي", "شغل", "قلب", "search", "play", "cherche", "joue",
+        )
+        if (verbs.none { lower.contains(it) }) return null
+        var query = text
+        val strips = listOf(
+            "ابحث في يوتيوب عن", "ابحث في اليوتيوب عن", "ابحث على يوتيوب عن",
+            "ابحث في يوتوب عن", "ابحث عن", "ابحث",
+            "search youtube for", "search on youtube for",
+            "play on youtube", "play", "search", "cherche",
+            "شغلي", "شغل", "قلب على", "قلب",
+            "في يوتيوب", "في اليوتيوب", "على يوتيوب", "على اليوتيوب",
+            "youtube", "يوتيوب", "اليوتيوب",
+            "عن", "في", "على",
+        )
+        for (strip in strips) {
+            query = query.replace(strip, " ", ignoreCase = true)
+        }
+        query = query.replace(Regex("\\s+"), " ").trim().trim('?', '؟', '.', '!', '،', ',')
+        if (query.length < 2) return null
+        val url = "https://www.youtube.com/results?search_query=" +
+            java.net.URLEncoder.encode(query, "UTF-8")
+        return ToolCall(
+            TOOL_OPEN_URL,
+            mapOf("url" to url, "detail" to "Search YouTube for $query"),
+        )
     }
 
     /**

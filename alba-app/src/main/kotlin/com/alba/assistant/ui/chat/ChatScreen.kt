@@ -276,11 +276,17 @@ fun ChatScreen(
                         .animateItem(),
                     contentAlignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart,
                 ) {
-                    Text(
-                        text = message.text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
+                    // Links inside a message are tappable and
+                    // every word is selectable — Hassan found
+                    // he could neither tap nor copy a link she
+                    // sent (2026-12-08), which made her whole
+                    // link feature useless in practice.
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(
+                            text = linkifiedText(message.text),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
                             .background(
                                 color = if (isUser) {
                                     MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
@@ -298,8 +304,9 @@ fun ChatScreen(
                                 },
                                 shape = RoundedCornerShape(18.dp),
                             )
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                    )
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                        )
+                    }
                 }
             }
         }
@@ -370,5 +377,41 @@ fun ChatScreen(
                 Text(stringResource(R.string.chat_send))
             }
         }
+    }
+}
+
+private val URL_PATTERN = Regex("""https?://[^\s]+""")
+
+/**
+ * Renders a message with its URLs as real tappable links
+ * (teal, underlined, opened by the platform's link handling)
+ * and everything else as plain text. Trailing sentence
+ * punctuation is not part of the link, so «…watch?v=x.» still
+ * opens the clean address.
+ */
+private fun linkifiedText(raw: String): androidx.compose.ui.text.AnnotatedString {
+    val matches = URL_PATTERN.findAll(raw).toList()
+    if (matches.isEmpty()) return androidx.compose.ui.text.AnnotatedString(raw)
+    return androidx.compose.ui.text.buildAnnotatedString {
+        var cursor = 0
+        for (match in matches) {
+            val url = match.value.trimEnd(
+                '.', ',', '،', '؛', ':', ')', '(', '"', '\'', '؟', '?', '!', '»',
+            )
+            if (url.length < 8) continue
+            append(raw.substring(cursor, match.range.first))
+            val link = androidx.compose.ui.text.LinkAnnotation.Url(
+                url = url,
+                styles = androidx.compose.ui.text.TextLinkStyles(
+                    style = androidx.compose.ui.text.SpanStyle(
+                        color = com.alba.assistant.theme.NebulaPrimary,
+                        textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                    ),
+                ),
+            )
+            androidx.compose.ui.text.withLink(link) { append(url) }
+            cursor = match.range.first + url.length
+        }
+        append(raw.substring(cursor))
     }
 }

@@ -74,6 +74,23 @@ class ToolCommandParserTest {
     }
 
     @Test
+    fun `youtube search opens the results page for his words`() {
+        val darija = ToolCommandParser.parse("شغلي الموعود في يوتيوب")
+        assertEquals("device.open_url", darija?.toolId)
+        assertEquals(
+            "https://www.youtube.com/results?search_query=%D8%A7%D9%84%D9%85%D9%88%D8%B9%D9%88%D8%AF",
+            darija?.arguments?.get("url"),
+        )
+        val english = ToolCommandParser.parse("search youtube for lofi beats")
+        assertEquals(
+            "https://www.youtube.com/results?search_query=lofi+beats",
+            english?.arguments?.get("url"),
+        )
+        // Merely mentioning YouTube is conversation, not a search.
+        assertNull(ToolCommandParser.parse("شفت فيديو زوين في يوتيوب البارح"))
+    }
+
+    @Test
     fun `remember commands carry the fact and statements do not fire`() {
         val call = ToolCommandParser.parse("تذكري أن عيد ميلادي في مارس")
         assertEquals("memory.remember", call?.toolId)

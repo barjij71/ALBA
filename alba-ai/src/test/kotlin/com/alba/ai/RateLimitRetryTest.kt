@@ -84,6 +84,30 @@ class RateLimitRetryTest {
     }
 
     @Test
+    fun `a conversation ending on a model turn is trimmed to end with the user`() = runTest {
+        // Gemini's HTTP 400 from Hassan's phone: a stored reply
+        // landed after his last message, so the history handed
+        // over ended on "model". The request must end with him.
+        val transport = FakeTransport(HttpResult(200, replyJson))
+        val engine = GeminiEngine(apiKeyProvider = { "k" }, transport = transport)
+
+        engine.chat(
+            listOf(
+                ChatTurn(ChatRole.USER, "اعطني رابط الأغنية"),
+                ChatTurn(ChatRole.ASSISTANT, "ها هو الرابط"),
+                ChatTurn(ChatRole.ASSISTANT, "بغيت شي حاجة أخرى؟"),
+            ),
+        )
+
+        val body = transport.requests.single().third
+        assertTrue(body.contains("اعطني رابط الأغنية"))
+        assertTrue(
+            "trailing model turns must be trimmed: $body",
+            !body.contains("بغيت شي حاجة أخرى؟"),
+        )
+    }
+
+    @Test
     fun `retry delay parses both provider shapes and stays bounded`() {
         assertEquals(
             12_331L,

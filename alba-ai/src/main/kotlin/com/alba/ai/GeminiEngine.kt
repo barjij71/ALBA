@@ -35,14 +35,27 @@ class GeminiEngine(
         val key = apiKeyProvider()?.takeIf { it.isNotBlank() }
             ?: throw EngineException("Gemini API key is not configured")
         val systemText = turns.firstOrNull { it.role == ChatRole.SYSTEM }?.text
-        val payload = mutableMapOf<String, Any?>(
-            "contents" to turns.filter { it.role != ChatRole.SYSTEM }.map { turn ->
-                mapOf(
-                    "role" to if (turn.role == ChatRole.ASSISTANT) "model" else "user",
-                    "parts" to listOf(mapOf("text" to turn.text)),
-                )
-            },
-        )
+        val contents = turns.filter { it.role != ChatRole.SYSTEM }.map { turn ->
+            mapOf(
+                "role" to if (turn.role == ChatRole.ASSISTANT) "model" else "user",
+                "parts" to listOf(mapOf("text" to turn.text)),
+            )
+        }.toMutableList()
+        // Gemini rejects a conversation ending on a model turn
+        // (HTTP 400 "Requests ending with a model turn are not
+        // supported" — hit live on Hassan's phone 2026-12-08
+        // when a stored reply landed after his last message,
+        // e.g. two sends in quick succession). The dialogue
+        // must end with him: trailing model turns stay in the
+        // stored conversation and rejoin the context once he
+        // speaks again, but they cannot close this request.
+        while (contents.isNotEmpty() && contents.last()["role"] == "model") {
+            contents.removeAt(contents.lastIndex)
+        }
+        if (contents.isEmpty()) {
+            throw EngineException("Gemini conversation has no user message to answer")
+        }
+        val payload = mutableMapOf<String, Any?>("contents" to contents)
         if (!systemText.isNullOrBlank()) {
             payload["systemInstruction"] = mapOf(
                 "parts" to listOf(mapOf("text" to systemText)),
