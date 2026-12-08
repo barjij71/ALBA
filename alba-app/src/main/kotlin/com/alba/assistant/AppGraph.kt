@@ -174,9 +174,16 @@ class AppGraph private constructor(context: Context) {
      * Answers the session's last stored user message. Callers
      * that already appended the user's message (chat, voice)
      * use this, so the utterance reaches the engine exactly once.
+     *
+     * [replyLanguageTag] pins the reply language when the caller
+     * knows it — the voice screen passes its recognition
+     * language, so a Darija call is answered in Arabic alone and
+     * never drifts into a mix (Hassan's report, 2026-12-08).
      */
-    suspend fun answerLastUserMessage(sessionId: String): String =
-        chat(sessionId, extraUserText = null)
+    suspend fun answerLastUserMessage(
+        sessionId: String,
+        replyLanguageTag: String? = null,
+    ): String = chat(sessionId, extraUserText = null, replyLanguageTag = replyLanguageTag)
 
     /**
      * Earlier conversations for the history list: one summary
@@ -258,7 +265,11 @@ class AppGraph private constructor(context: Context) {
         }
     }
 
-    private suspend fun chat(sessionId: String, extraUserText: String?): String {
+    private suspend fun chat(
+        sessionId: String,
+        extraUserText: String?,
+        replyLanguageTag: String? = null,
+    ): String {
         // Tool commands execute before any engine is consulted:
         // «احسبي 6×7» is a task, not a conversation topic. This
         // single funnel serves both chat and voice.
@@ -291,7 +302,21 @@ class AppGraph private constructor(context: Context) {
                     text = message.text,
                 )
             }
-        val turns = listOf(ChatTurn(ChatRole.SYSTEM, SYSTEM_PROMPT)) + history +
+        val languagePin = replyLanguageTag?.let { tag ->
+            val languageName = when {
+                tag.startsWith("ar") -> "Arabic (Moroccan Darija)"
+                tag.startsWith("fr") -> "French"
+                tag.startsWith("en") -> "English"
+                else -> tag
+            }
+            ChatTurn(
+                ChatRole.SYSTEM,
+                "For THIS reply: use $languageName only, completely — " +
+                    "no words or sentences from any other language.",
+            )
+        }
+        val turns = listOf(ChatTurn(ChatRole.SYSTEM, SYSTEM_PROMPT)) +
+            listOfNotNull(languagePin) + history +
             listOfNotNull(extraUserText?.let { ChatTurn(ChatRole.USER, it) })
         return try {
             engine.chat(turns)
@@ -318,8 +343,14 @@ class AppGraph private constructor(context: Context) {
 
         private const val SYSTEM_PROMPT =
             "You are ALBA, a personal voice and chat assistant. " +
-                "Answer in the language the user writes or speaks, including " +
-                "Moroccan Darija when they use it. Be warm, direct and concise."
+                "Be warm, direct and concise. " +
+                "LANGUAGE RULE — absolute: reply in ONE language only, the " +
+                "language of the user's last message. If the user speaks or " +
+                "writes Moroccan Darija or Arabic, your ENTIRE reply is in " +
+                "Arabic (natural Darija where it fits) — never mix in English " +
+                "sentences, phrases or filler words. If the user uses English, " +
+                "your entire reply is in English. Never blend two languages " +
+                "in one reply; only a proper name may keep its original form."
 
         @Volatile
         private var instance: AppGraph? = null

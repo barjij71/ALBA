@@ -58,7 +58,10 @@ class VoiceViewModel(
         val sessionId = graph.sessionManager.requireCurrentSession().id
         appendToConversation(sessionId, MessageAuthor.USER, userText)
         val reply = try {
-            graph.answerLastUserMessage(sessionId)
+            // The reply language is pinned to the recognition
+            // language: a Darija call is answered in Arabic
+            // alone, never in a mix.
+            graph.answerLastUserMessage(sessionId, replyLanguageTag = recognitionTag)
         } catch (e: com.alba.ai.EngineException) {
             if (e.message == AppGraph.TOOL_APPROVAL_REQUIRED) {
                 // Said aloud, in his language: the gate is real

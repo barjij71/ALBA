@@ -3,7 +3,6 @@ package com.alba.assistant.ui.chat
 import com.alba.memory.MessageAuthor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.Unconfined
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -20,7 +19,7 @@ class ChatViewModelTest {
     // it runs unconfined here instead.
     @Before
     fun setMain() {
-        Dispatchers.setMain(Unconfined)
+        Dispatchers.setMain(Dispatchers.Unconfined)
     }
 
     @After
