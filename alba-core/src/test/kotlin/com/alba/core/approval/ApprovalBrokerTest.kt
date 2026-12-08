@@ -62,7 +62,7 @@ class ApprovalBrokerTest {
         val ids = broker.pending.value.map { it.id }
         assertEquals(2, ids.toSet().size)
         ids.forEach { broker.decide(it, ApprovalDecision.APPROVED) }
-        first.await()
-        second.await()
+        assertEquals(ApprovalDecision.APPROVED, first.await())
+        assertEquals(ApprovalDecision.APPROVED, second.await())
     }
 }
