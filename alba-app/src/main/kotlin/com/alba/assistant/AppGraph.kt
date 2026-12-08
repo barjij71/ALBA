@@ -119,6 +119,33 @@ class AppGraph private constructor(context: Context) {
                 ToolResult.Success("Battery is at $level%")
             }
         }
+        // Opening a website leaves the app and goes wherever the
+        // address leads — SENSITIVE, so it parks at ALBA's own
+        // approval card before anything opens (Hassan's gate).
+        registerTool(
+            ToolDescriptor(
+                "device.open_url",
+                "Open a website",
+                com.alba.core.task.TaskRisk.SENSITIVE,
+            ),
+        ) { args ->
+            val url = args["url"]?.takeIf { it.startsWith("https://") }
+            if (url == null) {
+                ToolResult.Failure("no valid address to open")
+            } else {
+                try {
+                    appContext.startActivity(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(url),
+                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                    ToolResult.Success("Opened $url")
+                } catch (e: Exception) {
+                    ToolResult.Failure("could not open $url: ${e.message}")
+                }
+            }
+        }
     }
 
     /** The management engine: sole execution authority for tool tasks. */
@@ -150,6 +177,34 @@ class AppGraph private constructor(context: Context) {
      */
     suspend fun answerLastUserMessage(sessionId: String): String =
         chat(sessionId, extraUserText = null)
+
+    /**
+     * Earlier conversations for the history list: one summary
+     * per stored session, newest activity first. The preview is
+     * his first words in that conversation — how he will
+     * recognize it.
+     */
+    fun conversationSummaries(): List<ConversationSummary> {
+        val store = conversationStore as? FileConversationStore ?: return emptyList()
+        return store.listSessions()
+            .mapNotNull { sessionId ->
+                val messages = store.messages(sessionId)
+                if (messages.isEmpty()) {
+                    null
+                } else {
+                    ConversationSummary(
+                        sessionId = sessionId,
+                        preview = messages.firstOrNull { it.author == MessageAuthor.USER }?.text
+                            ?: messages.first().text,
+                        messageCount = messages.size,
+                        lastTimestampEpochMs = messages.last().timestampEpochMs,
+                        isCurrent = sessionId ==
+                            sessionManager.currentSession.value?.id,
+                    )
+                }
+            }
+            .sortedByDescending { it.lastTimestampEpochMs }
+    }
 
     /**
      * Runs a recognized tool command through the management
@@ -187,6 +242,22 @@ class AppGraph private constructor(context: Context) {
         }
     }
 
+    /** The engine a switch command names, or null when the words are not a switch. */
+    private fun engineSwitchTarget(text: String): String? {
+        val lower = text.lowercase()
+        val switchWords = listOf(
+            "انتقل", "بدّل", "بدل", "switch to", "passe à", "passer à", "استخدم", "use ",
+        )
+        if (switchWords.none { lower.contains(it) }) return null
+        return when {
+            lower.contains("gemini") || lower.contains("جيميناي") -> "gemini"
+            lower.contains("openai") || lower.contains("gpt") -> "openai"
+            lower.contains("groq") -> "groq"
+            lower.contains("nvidia") -> "nvidia"
+            else -> null
+        }
+    }
+
     private suspend fun chat(sessionId: String, extraUserText: String?): String {
         // Tool commands execute before any engine is consulted:
         // «احسبي 6×7» is a task, not a conversation topic. This
@@ -195,6 +266,15 @@ class AppGraph private constructor(context: Context) {
             ?: conversationStore.messages(sessionId)
                 .lastOrNull { it.author == MessageAuthor.USER }?.text
         if (lastUserText != null) {
+            // «انتقل إلى Gemini» — his founding acceptance case:
+            // the switch is real (router) and confirmed in words.
+            engineSwitchTarget(lastUserText)?.let { target ->
+                if (router.switchTo(target)) {
+                    val name = registry.registeredEngines()
+                        .firstOrNull { it.id == target }?.displayName ?: target
+                    return appContext.getString(R.string.chat_engine_switched, name)
+                }
+            }
             toolReplyFor(sessionId, lastUserText)?.let { return it }
         }
         val engine = router.activeEngine()
@@ -213,7 +293,14 @@ class AppGraph private constructor(context: Context) {
             }
         val turns = listOf(ChatTurn(ChatRole.SYSTEM, SYSTEM_PROMPT)) + history +
             listOfNotNull(extraUserText?.let { ChatTurn(ChatRole.USER, it) })
-        return engine.chat(turns)
+        return try {
+            engine.chat(turns)
+        } catch (e: EngineException) {
+            // A cached engine that just failed must not be
+            // trusted again — the next turn re-probes honestly.
+            router.invalidateCache()
+            throw e
+        }
     }
 
     companion object {
@@ -243,3 +330,12 @@ class AppGraph private constructor(context: Context) {
             }
     }
 }
+
+/** One earlier conversation, as the history list shows it. */
+data class ConversationSummary(
+    val sessionId: String,
+    val preview: String,
+    val messageCount: Int,
+    val lastTimestampEpochMs: Long,
+    val isCurrent: Boolean,
+)

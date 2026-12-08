@@ -28,6 +28,23 @@ object ToolCommandParser {
         "احسبي", "احسب", "حساب", "calculate", "calc", "calcule", "compute",
     )
 
+    private val openPrefixes = listOf(
+        "افتحي", "افتح", "open", "ouvre",
+    )
+
+    private val knownSites = mapOf(
+        "فيسبوك" to "facebook.com", "facebook" to "facebook.com",
+        "يوتيوب" to "youtube.com", "youtube" to "youtube.com",
+        "غوغل" to "google.com", "جوجل" to "google.com", "google" to "google.com",
+        "انستغرام" to "instagram.com", "instagram" to "instagram.com",
+        "تيك توك" to "tiktok.com", "tiktok" to "tiktok.com",
+        "تويتر" to "twitter.com", "twitter" to "twitter.com",
+        "واتساب" to "web.whatsapp.com", "whatsapp" to "web.whatsapp.com",
+        "جيميل" to "mail.google.com", "gmail" to "mail.google.com",
+        "غيتهاب" to "github.com", "github" to "github.com",
+        "ويكيبيديا" to "wikipedia.org", "wikipedia" to "wikipedia.org",
+    )
+
     fun parse(rawText: String): ToolCall? {
         val text = rawText.trim()
         if (text.isEmpty()) return null
@@ -38,6 +55,17 @@ object ToolCommandParser {
         }
         if (timeWords.any { lower.contains(it) }) {
             return ToolCall(TOOL_TIME, emptyMap())
+        }
+
+        for (prefix in openPrefixes) {
+            if (lower.startsWith(prefix)) {
+                val target = text.substring(prefix.length).trim().trimEnd('.', '!', '؟', '?')
+                val domain = knownSites[target.lowercase()] ?: domainOf(target)
+                if (domain != null) {
+                    val url = "https://$domain"
+                    return ToolCall(TOOL_OPEN_URL, mapOf("url" to url, "detail" to "Open $url"))
+                }
+            }
         }
 
         for (prefix in calcPrefixes) {
@@ -83,7 +111,27 @@ object ToolCommandParser {
         return translated
     }
 
+    /**
+     * A target the user named after «افتحي»: a full domain as
+     * typed, or one Latin word that names a site ("spotify" →
+     * spotify.com). An unknown Arabic word is NOT a site —
+     * «افتح الباب» is conversation, not a command.
+     */
+    private fun domainOf(target: String): String? {
+        val candidate = target.lowercase()
+        if (candidate.isEmpty() || candidate.contains(' ')) return null
+        if (candidate.contains('.')) {
+            return candidate.takeIf { it.all { c -> c.isLetterOrDigit() || c in ".-" } }
+        }
+        return if (candidate.all { it in 'a'..'z' || it.isDigit() || it == '-' }) {
+            "$candidate.com"
+        } else {
+            null
+        }
+    }
+
     const val TOOL_CALCULATOR = "calc.evaluate"
     const val TOOL_TIME = "device.time"
     const val TOOL_BATTERY = "device.battery"
+    const val TOOL_OPEN_URL = "device.open_url"
 }

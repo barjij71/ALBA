@@ -50,4 +50,14 @@
     <string name="voice_lang_darija">Moroccan Darija</string>
     <string name="chat_tool_needs_approval">That action needs your approval first — approval cards are coming to this conversation soon.</string>
     <string name="chat_tool_failed">The tool could not do that.</string>
+    <string name="approval_needed">Approval needed</string>
+    <string name="approval_approve">Approve</string>
+    <string name="approval_deny">Deny</string>
+    <string name="chat_approval_denied">Okay, I did not do it.</string>
+    <string name="chat_engine_switched">Switched to %1$s.</string>
+    <string name="chat_history">Conversation history</string>
+    <string name="chat_new_conversation">New conversation</string>
+    <string name="chat_history_empty">No earlier conversations yet.</string>
+    <string name="chat_history_messages">%1$d messages</string>
+    <string name="chat_history_current">Current</string>
 </resources>

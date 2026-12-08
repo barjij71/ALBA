@@ -50,4 +50,14 @@
     <string name="voice_lang_darija">Darija marocaine</string>
     <string name="chat_tool_needs_approval">Cette action nécessite d\'abord votre approbation — les cartes d\'approbation arrivent bientôt dans cette conversation.</string>
     <string name="chat_tool_failed">L\'outil n\'a pas pu le faire.</string>
+    <string name="approval_needed">Approbation requise</string>
+    <string name="approval_approve">Approuver</string>
+    <string name="approval_deny">Refuser</string>
+    <string name="chat_approval_denied">D\'accord, je ne l\'ai pas fait.</string>
+    <string name="chat_engine_switched">Basculé vers %1$s.</string>
+    <string name="chat_history">Historique des conversations</string>
+    <string name="chat_new_conversation">Nouvelle conversation</string>
+    <string name="chat_history_empty">Aucune conversation précédente pour le moment.</string>
+    <string name="chat_history_messages">%1$d messages</string>
+    <string name="chat_history_current">Actuelle</string>
 </resources>

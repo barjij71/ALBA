@@ -49,4 +49,13 @@ class SessionManagerTest {
         manager.endCurrentSession()
         assertNull(manager.currentSession.value)
     }
+
+    @Test
+    fun `resuming an earlier session makes it current with its own id`() {
+        val manager = SessionManager(idGenerator = { "generated" }, clock = { 99L })
+        val resumed = manager.resumeSession("earlier-id")
+        assertEquals("earlier-id", resumed.id)
+        assertEquals("earlier-id", manager.requireCurrentSession().id)
+        assertEquals("earlier-id", manager.currentSession.value?.id)
+    }
 }

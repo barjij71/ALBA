@@ -17,11 +17,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.alba.ai.EngineStatus
@@ -59,6 +64,7 @@ fun ChatScreen(
 ) {
     val context = LocalContext.current
     val graph = remember { AppGraph.get(context) }
+    val approvalDeniedText = stringResource(R.string.chat_approval_denied)
     val chatViewModel: ChatViewModel = viewModel {
         ChatViewModel(
             sessionManager = graph.sessionManager,
@@ -68,11 +74,28 @@ fun ChatScreen(
             replyProvider = ReplyProvider {
                 graph.answerLastUserMessage(graph.sessionManager.requireCurrentSession().id)
             },
+            pendingApprovals = graph.approvalBroker.pending,
+            onApprovalDecision = { approvalId, approved ->
+                graph.approvalBroker.decide(
+                    approvalId,
+                    if (approved) {
+                        com.alba.core.approval.ApprovalDecision.APPROVED
+                    } else {
+                        com.alba.core.approval.ApprovalDecision.DENIED
+                    },
+                )
+            },
+            taskStates = graph.taskEngine.tasks,
+            approvalDeniedReply = approvalDeniedText,
         )
     }
     val messages by chatViewModel.messages.collectAsState()
+    val pendingApprovals by chatViewModel.pendingApprovals.collectAsState()
     val engineStatus by chatViewModel.engineStatus.collectAsState()
     var input by remember { mutableStateOf("") }
+    var showHistory by remember { mutableStateOf(false) }
+    // Summaries re-derive whenever the conversation grows.
+    val historyTick = messages.size
     val notConnectedReply = stringResource(R.string.chat_engine_not_connected_reply)
     val toolApprovalReply = stringResource(R.string.chat_tool_needs_approval)
 
@@ -121,11 +144,88 @@ fun ChatScreen(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 )
             }
+            IconButton(onClick = { showHistory = !showHistory }) {
+                Icon(
+                    imageVector = Icons.Filled.History,
+                    contentDescription = stringResource(R.string.chat_history),
+                )
+            }
+            IconButton(
+                onClick = {
+                    graph.sessionManager.startNewSession()
+                    showHistory = false
+                },
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = stringResource(R.string.chat_new_conversation),
+                )
+            }
             IconButton(onClick = onVoiceCall) {
                 Icon(
                     imageVector = Icons.Filled.Call,
                     contentDescription = stringResource(R.string.chat_voice_call),
                 )
+            }
+        }
+
+        // History panel: earlier conversations, resumable with
+        // one tap — his founding acceptance case («ارجع لكلامنا»).
+        if (showHistory) {
+            val summaries = remember(historyTick) { graph.conversationSummaries() }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.chat_history),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (summaries.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.chat_history_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+                summaries.forEach { summary ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                graph.sessionManager.resumeSession(summary.sessionId)
+                                showHistory = false
+                            }
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = summary.preview,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.chat_history_messages,
+                                    summary.messageCount,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            )
+                        }
+                        if (summary.isCurrent) {
+                            Text(
+                                text = stringResource(R.string.chat_history_current),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -158,6 +258,43 @@ fun ChatScreen(
                             )
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                     )
+                }
+            }
+        }
+
+        // Approval cards: a sensitive task is parked at ALBA's
+        // own gate and runs only on his tap here — nowhere else.
+        pendingApprovals.forEach { approval ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.approval_needed),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = approval.detail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Row(modifier = Modifier.padding(top = 8.dp)) {
+                    Button(onClick = { chatViewModel.decideApproval(approval.id, true) }) {
+                        Text(text = stringResource(R.string.approval_approve))
+                    }
+                    OutlinedButton(
+                        onClick = { chatViewModel.decideApproval(approval.id, false) },
+                        modifier = Modifier.padding(start = 8.dp),
+                    ) {
+                        Text(text = stringResource(R.string.approval_deny))
+                    }
                 }
             }
         }

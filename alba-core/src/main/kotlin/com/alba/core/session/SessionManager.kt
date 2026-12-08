@@ -35,6 +35,17 @@ class SessionManager(
     /** Returns the active session, creating one if none exists yet. */
     fun requireCurrentSession(): Session = _currentSession.value ?: startNewSession()
 
+    /**
+     * Makes an earlier session the current one again — the
+     * history list's resume. The id is the identity; the stored
+     * conversation under it is untouched.
+     */
+    fun resumeSession(id: String): Session {
+        val session = Session(id = id, startedAtEpochMs = clock())
+        _currentSession.value = session
+        return session
+    }
+
     /** Ends the active session, if any. */
     fun endCurrentSession() {
         _currentSession.value = null

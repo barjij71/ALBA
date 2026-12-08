@@ -50,4 +50,14 @@
     <string name="voice_lang_darija">الدارجة المغربية</string>
     <string name="chat_tool_needs_approval">هاد العملية خاصها موافقتك أولًا — بطاقات الموافقة جاية لهاد المحادثة قريبًا.</string>
     <string name="chat_tool_failed">الأداة ما قدراتش تدير هادشي.</string>
+    <string name="approval_needed">خاصها موافقتك</string>
+    <string name="approval_approve">وافق</string>
+    <string name="approval_deny">ارفض</string>
+    <string name="chat_approval_denied">صافي، ما درتهاش.</string>
+    <string name="chat_engine_switched">بدّلت لـ %1$s.</string>
+    <string name="chat_history">سجل المحادثات</string>
+    <string name="chat_new_conversation">محادثة جديدة</string>
+    <string name="chat_history_empty">ما كاينة حتى محادثة قديمة بعد.</string>
+    <string name="chat_history_messages">%1$d رسالة</string>
+    <string name="chat_history_current">الحالية</string>
 </resources>

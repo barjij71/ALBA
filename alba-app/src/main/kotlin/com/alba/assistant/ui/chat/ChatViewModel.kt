@@ -12,8 +12,11 @@ import com.alba.memory.MessageAuthor
 import com.alba.voice.speech.ReplyProvider
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 
 /**
@@ -26,18 +29,71 @@ import kotlinx.coroutines.launch
  * when no engine truly answers, the provider's own error
  * otherwise. With no provider wired, the honest not-connected
  * reply is appended synchronously, exactly as Phase 0 behaved.
+ *
+ * The visible conversation follows the SessionManager's
+ * current session, so resuming an earlier conversation from
+ * the history list rebinds this screen to it at once.
  */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ChatViewModel(
     private val sessionManager: SessionManager = SessionManager(),
     private val conversationStore: ConversationStore = InMemoryConversationStore(),
     private val replyProvider: ReplyProvider? = null,
     private val idGenerator: () -> String = { UUID.randomUUID().toString() },
     private val clock: () -> Long = { System.currentTimeMillis() },
+    /** ALBA's approval boundary, surfaced as cards in this chat. */
+    val pendingApprovals: StateFlow<List<com.alba.core.approval.PendingApproval>> =
+        MutableStateFlow(emptyList()),
+    private val onApprovalDecision: (String, Boolean) -> Unit = { _, _ -> },
+    /** The management engine's tasks, watched for approved results. */
+    private val taskStates: StateFlow<List<com.alba.core.task.AlbaTask>> =
+        MutableStateFlow(emptyList()),
+    private val approvalDeniedReply: String = "approval denied",
 ) : ViewModel() {
 
-    private val sessionId: String = sessionManager.requireCurrentSession().id
+    /** The current session's messages; rebinds on session switches. */
+    val messages: StateFlow<List<ChatMessage>> = sessionManager.currentSession
+        .filterNotNull()
+        .flatMapLatest { session -> conversationStore.observe(session.id) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val messages: StateFlow<List<ChatMessage>> = conversationStore.observe(sessionId)
+    init {
+        // A task that parked at the approval gate and then ran
+        // (or was denied) reports its outcome INTO the
+        // conversation it was asked in — even if he has since
+        // switched to another one.
+        viewModelScope.launch {
+            val awaiting = mutableSetOf<String>()
+            val reported = mutableSetOf<String>()
+            taskStates.collect { tasks ->
+                for (task in tasks) {
+                    if (task.state == com.alba.core.task.TaskState.WAITING_APPROVAL) {
+                        awaiting.add(task.id)
+                    }
+                    if (task.id in awaiting && task.id !in reported) {
+                        when (task.state) {
+                            com.alba.core.task.TaskState.COMPLETED -> {
+                                reported.add(task.id)
+                                task.resultText?.let {
+                                    append(task.sessionId, MessageAuthor.ALBA, it)
+                                }
+                            }
+                            com.alba.core.task.TaskState.CANCELLED -> {
+                                reported.add(task.id)
+                                append(task.sessionId, MessageAuthor.ALBA, approvalDeniedReply)
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** The user's decision on one approval card. */
+    fun decideApproval(approvalId: String, approved: Boolean) {
+        onApprovalDecision(approvalId, approved)
+    }
 
     private val _engineStatus = MutableStateFlow<EngineStatus>(EngineStatus.NoEngineConnected)
 
@@ -58,10 +114,11 @@ class ChatViewModel(
     fun send(text: String, engineNotConnectedReply: String, toolApprovalReply: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
-        append(MessageAuthor.USER, trimmed)
+        val sessionId = sessionManager.requireCurrentSession().id
+        append(sessionId, MessageAuthor.USER, trimmed)
         val provider = replyProvider
         if (provider == null) {
-            append(MessageAuthor.ALBA, engineNotConnectedReply)
+            append(sessionId, MessageAuthor.ALBA, engineNotConnectedReply)
             return
         }
         viewModelScope.launch {
@@ -74,11 +131,11 @@ class ChatViewModel(
                     else -> e.message ?: engineNotConnectedReply
                 }
             }
-            append(MessageAuthor.ALBA, reply)
+            append(sessionId, MessageAuthor.ALBA, reply)
         }
     }
 
-    private fun append(author: MessageAuthor, text: String) {
+    private fun append(sessionId: String, author: MessageAuthor, text: String) {
         conversationStore.append(
             ChatMessage(
                 id = idGenerator(),

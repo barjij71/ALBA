@@ -46,4 +46,30 @@ class ToolCommandParserTest {
         assertNull(ToolCommandParser.parse("2026-12-08"))
         assertNull(ToolCommandParser.parse("شكرا بزاف"))
     }
+
+    @Test
+    fun `open a known site in darija and english`() {
+        val darija = ToolCommandParser.parse("افتحي فيسبوك")
+        assertEquals("device.open_url", darija?.toolId)
+        assertEquals("https://facebook.com", darija?.arguments?.get("url"))
+        val english = ToolCommandParser.parse("open youtube")
+        assertEquals("https://youtube.com", english?.arguments?.get("url"))
+    }
+
+    @Test
+    fun `open a named latin site or a raw domain`() {
+        assertEquals(
+            "https://spotify.com",
+            ToolCommandParser.parse("open spotify")?.arguments?.get("url"),
+        )
+        assertEquals(
+            "https://example.org",
+            ToolCommandParser.parse("افتح example.org")?.arguments?.get("url"),
+        )
+    }
+
+    @Test
+    fun `opening a door is conversation, not a command`() {
+        assertNull(ToolCommandParser.parse("افتح الباب"))
+    }
 }
