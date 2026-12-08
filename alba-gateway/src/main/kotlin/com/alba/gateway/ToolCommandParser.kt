@@ -68,6 +68,12 @@ object ToolCommandParser {
             }
         }
 
+        parseRememberCommand(text, lower)?.let { return it }
+        if (isRecallCommand(lower)) {
+            return ToolCall(TOOL_RECALL, emptyMap())
+        }
+        parseWeatherCommand(text, lower)?.let { return it }
+
         for (prefix in calcPrefixes) {
             if (lower.startsWith(prefix)) {
                 val rest = text.substring(prefix.length).trim().trimStart(':', '：')
@@ -130,8 +136,79 @@ object ToolCommandParser {
         }
     }
 
+    /**
+     * «تذكري أن عيد ميلادي في مارس» / "remember that my
+     * birthday is in March" — a fact for her long-term memory.
+     * Careful shapes only: «تذكرت…» (a statement about the
+     * past) must NOT match, so the bare verb alone never fires.
+     */
+    private fun parseRememberCommand(text: String, lower: String): ToolCall? {
+        val prefixes = listOf(
+            "تذكري أن", "تذكري ان", "تذكري", "تذكر أن", "تذكر ان",
+            "احفظي عندك", "احفظي",
+            "remember that", "remember",
+            "souviens-toi que", "souviens toi que",
+        )
+        val prefix = prefixes.firstOrNull { lower.startsWith(it) } ?: return null
+        val fact = text.substring(prefix.length).trim()
+            .removePrefix("أن").removePrefix("ان").removePrefix(":").trim()
+        if (fact.length < 3) return null
+        return ToolCall(TOOL_REMEMBER, mapOf("fact" to fact))
+    }
+
+    /** «شنو كتذكري عليا؟» — asking her what she remembers. */
+    private fun isRecallCommand(lower: String): Boolean {
+        val hints = listOf(
+            "شنو كتذكري", "شنو كتذكر", "ماذا تذكر", "ما الذي تذكر",
+            "شنو كتعرفي عليا", "شنو عارفة عليا", "what do you remember",
+            "que sais-tu de moi", "qu'est-ce que tu retiens",
+        )
+        return hints.any { lower.contains(it) }
+    }
+
+    /**
+     * «الطقس في فاس» / «شنو الطقس اليوم» / "weather in Paris"
+     * — the city is whatever follows the keyword and a
+     * connector (في / in / à); no city means her default.
+     * Bare «الجو» is deliberately NOT a keyword: it would fire
+     * on «الجواب» and half of everyday Arabic.
+     */
+    private fun parseWeatherCommand(text: String, lower: String): ToolCall? {
+        val keywords = listOf(
+            "حالة الطقس", "شنو الطقس", "كيف الجو", "الطقس",
+            "weather", "météo", "meteo",
+        )
+        val keyword = keywords.firstOrNull { lower.contains(it) } ?: return null
+        var after = text.substring(lower.indexOf(keyword) + keyword.length).trim()
+        for (connector in listOf("في", "in", "à", "a")) {
+            if (after.startsWith(connector)) {
+                after = after.substring(connector.length).trim()
+                break
+            }
+        }
+        after = after.trim('?', '؟', '.', ' ')
+        // «الطقس اليوم» names a time, not a city — without a
+        // real city the tool uses its default place.
+        val notCities = setOf(
+            "اليوم", "غدا", "غداً", "الآن", "دابا",
+            "today", "tomorrow", "now", "aujourd'hui", "demain",
+        )
+        val args = if (
+            after.length in 2..40 && after.none { it.isDigit() } &&
+            after.lowercase() !in notCities
+        ) {
+            mapOf("city" to after)
+        } else {
+            emptyMap()
+        }
+        return ToolCall(TOOL_WEATHER, args)
+    }
+
     const val TOOL_CALCULATOR = "calc.evaluate"
     const val TOOL_TIME = "device.time"
     const val TOOL_BATTERY = "device.battery"
     const val TOOL_OPEN_URL = "device.open_url"
+    const val TOOL_WEATHER = "info.weather"
+    const val TOOL_REMEMBER = "memory.remember"
+    const val TOOL_RECALL = "memory.recall"
 }

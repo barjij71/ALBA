@@ -72,4 +72,46 @@ class ToolCommandParserTest {
     fun `opening a door is conversation, not a command`() {
         assertNull(ToolCommandParser.parse("افتح الباب"))
     }
+
+    @Test
+    fun `remember commands carry the fact and statements do not fire`() {
+        val call = ToolCommandParser.parse("تذكري أن عيد ميلادي في مارس")
+        assertEquals("memory.remember", call?.toolId)
+        assertEquals("عيد ميلادي في مارس", call?.arguments?.get("fact"))
+        assertEquals(
+            "my birthday is in March",
+            ToolCommandParser.parse("remember that my birthday is in March")
+                ?.arguments?.get("fact"),
+        )
+        // A statement about the past is conversation, not a command.
+        assertNull(ToolCommandParser.parse("تذكرت أنني نسيت المفتاح"))
+    }
+
+    @Test
+    fun `recall asks her what she remembers`() {
+        assertEquals(
+            "memory.recall",
+            ToolCommandParser.parse("شنو كتذكري عليا؟")?.toolId,
+        )
+        assertEquals(
+            "memory.recall",
+            ToolCommandParser.parse("what do you remember about me")?.toolId,
+        )
+    }
+
+    @Test
+    fun `weather with and without a city`() {
+        val withCity = ToolCommandParser.parse("الطقس في فاس")
+        assertEquals("info.weather", withCity?.toolId)
+        assertEquals("فاس", withCity?.arguments?.get("city"))
+        val today = ToolCommandParser.parse("شنو الطقس اليوم")
+        assertEquals("info.weather", today?.toolId)
+        assertNull(today?.arguments?.get("city"))
+        assertEquals(
+            "Paris",
+            ToolCommandParser.parse("weather in Paris")?.arguments?.get("city"),
+        )
+        // «الجواب» must never become a weather query.
+        assertNull(ToolCommandParser.parse("الجواب على سؤالي"))
+    }
 }

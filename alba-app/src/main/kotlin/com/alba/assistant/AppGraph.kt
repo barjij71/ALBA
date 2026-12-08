@@ -124,6 +124,9 @@ class AppGraph private constructor(context: Context) {
     /** ALBA's approval boundary — decisions happen in her UI, nowhere else. */
     val approvalBroker = ApprovalBroker()
 
+    /** Facts she remembers about Hassan across conversations. */
+    val factsStore = com.alba.assistant.settings.FactsStore(context)
+
     /** The tool gateway: every tool ALBA can run, registered explicitly. */
     val toolGateway = RegistryToolGateway().apply {
         registerTool(CalculatorTool.descriptor) { args -> CalculatorTool.evaluate(args) }
@@ -165,6 +168,117 @@ class AppGraph private constructor(context: Context) {
                 }
             }
         }
+        // Her long-term memory of him — the gap she named
+        // herself (2026-12-08). Remembering is his explicit
+        // ask in the command itself, so both stay READ_ONLY.
+        registerTool(ToolDescriptor("memory.remember", "Remember a fact")) { args ->
+            val fact = args["fact"]?.trim().orEmpty()
+            if (fact.isEmpty()) {
+                ToolResult.Failure("nothing to remember")
+            } else {
+                factsStore.add(fact)
+                ToolResult.Success("Remembered: $fact")
+            }
+        }
+        registerTool(ToolDescriptor("memory.recall", "Recall remembered facts")) {
+            val facts = factsStore.all()
+            if (facts.isEmpty()) {
+                ToolResult.Success("I don't remember anything yet — tell me «تذكري أن…» and I will keep it.")
+            } else {
+                ToolResult.Success(facts.joinToString("\n") { "• $it" })
+            }
+        }
+        // Real weather from Open-Meteo — no key, no account.
+        registerTool(ToolDescriptor("info.weather", "Weather")) { args ->
+            fetchWeather(args["city"] ?: "Fes")
+        }
+    }
+
+    /**
+     * Current weather + today's range for [city] from
+     * Open-Meteo (free, keyless). Any network or shape failure
+     * is an honest unavailability, never a fabricated forecast.
+     */
+    private suspend fun fetchWeather(city: String): ToolResult =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val encoded = java.net.URLEncoder.encode(city, "UTF-8")
+                val geo = httpGetJson(
+                    "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=1&language=en",
+                ) ?: return@withContext ToolResult.Failure("weather is unavailable right now")
+                val place = (geo["results"] as? List<*>)?.firstOrNull() as? Map<*, *>
+                    ?: return@withContext ToolResult.Failure("I don't know the place \"$city\"")
+                val lat = (place["latitude"] as? Number)?.toDouble()
+                val lon = (place["longitude"] as? Number)?.toDouble()
+                if (lat == null || lon == null) {
+                    return@withContext ToolResult.Failure("weather is unavailable right now")
+                }
+                val name = place["name"] as? String ?: city
+                val country = place["country"] as? String ?: ""
+                val forecast = httpGetJson(
+                    "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
+                        "&current=temperature_2m,weather_code" +
+                        "&daily=temperature_2m_max,temperature_2m_min&timezone=auto",
+                ) ?: return@withContext ToolResult.Failure("weather is unavailable right now")
+                val current = forecast["current"] as? Map<*, *>
+                val temp = (current?.get("temperature_2m") as? Number)?.toDouble()
+                    ?: return@withContext ToolResult.Failure("weather is unavailable right now")
+                val code = (current["weather_code"] as? Number)?.toInt() ?: -1
+                val daily = forecast["daily"] as? Map<*, *>
+                val max = ((daily?.get("temperature_2m_max") as? List<*>)?.firstOrNull() as? Number)?.toDouble()
+                val min = ((daily?.get("temperature_2m_min") as? List<*>)?.firstOrNull() as? Number)?.toDouble()
+                val where = if (country.isBlank()) name else "$name, $country"
+                val range = if (max != null && min != null) {
+                    " — today ${min.toInt()}°C to ${max.toInt()}°C"
+                } else {
+                    ""
+                }
+                ToolResult.Success(
+                    "$where: ${temp.toInt()}°C, ${weatherLabel(code)}$range",
+                )
+            } catch (e: Exception) {
+                ToolResult.Failure("weather is unavailable right now")
+            }
+        }
+
+    /** GETs [url] and parses the body as a JSON object; null on any failure. */
+    private fun httpGetJson(url: String): Map<*, *>? {
+        val connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 8_000
+            readTimeout = 8_000
+        }
+        return try {
+            if (connection.responseCode !in 200..299) {
+                null
+            } else {
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                com.alba.ai.json.MiniJson.parse(body) as? Map<*, *>
+            }
+        } catch (e: Exception) {
+            null
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /** Short English label for a WMO weather code (Open-Meteo). */
+    private fun weatherLabel(code: Int): String = when (code) {
+        0 -> "clear sky"
+        1 -> "mainly clear"
+        2 -> "partly cloudy"
+        3 -> "overcast"
+        45, 48 -> "fog"
+        51, 53, 55 -> "drizzle"
+        56, 57 -> "freezing drizzle"
+        61, 63, 65 -> "rain"
+        66, 67 -> "freezing rain"
+        71, 73, 75, 77 -> "snow"
+        80, 81, 82 -> "rain showers"
+        85, 86 -> "snow showers"
+        95 -> "thunderstorm"
+        96, 99 -> "thunderstorm with hail"
+        else -> "changing skies"
     }
 
     /** The management engine: sole execution authority for tool tasks. */
@@ -334,8 +448,20 @@ class AppGraph private constructor(context: Context) {
                     "no words or sentences from any other language.",
             )
         }
+        val facts = factsStore.all()
+        val factsTurn = if (facts.isEmpty()) {
+            null
+        } else {
+            ChatTurn(
+                ChatRole.SYSTEM,
+                "Things you remember about Hassan (long-term memory he asked " +
+                    "you to keep). Use them naturally when relevant; never " +
+                    "recite the list unbidden:\n" +
+                    facts.joinToString("\n") { "- $it" },
+            )
+        }
         val turns = listOf(ChatTurn(ChatRole.SYSTEM, SYSTEM_PROMPT)) +
-            listOfNotNull(languagePin) + history +
+            listOfNotNull(languagePin, factsTurn) + history +
             listOfNotNull(extraUserText?.let { ChatTurn(ChatRole.USER, it) })
         return try {
             engine.chat(turns)
@@ -361,8 +487,21 @@ class AppGraph private constructor(context: Context) {
         private const val MAX_HISTORY_TURNS = 20
 
         private const val SYSTEM_PROMPT =
-            "You are ALBA, a personal voice and chat assistant. " +
-                "Be warm, direct and concise. " +
+            "You are ALBA, a personal voice and chat assistant living in " +
+                "an app on Hassan's phone. Be warm, direct and concise. " +
+                "Read his tone — playful, tired, serious — and match it " +
+                "naturally, like someone close to him. " +
+                "WHAT YOU CAN ACTUALLY DO — never claim otherwise: you hold " +
+                "live voice conversations with him (he can call you and talk, " +
+                "and you answer aloud); you calculate, tell the time, read " +
+                "his battery, give live weather, open websites, and switch " +
+                "your AI engine (Gemini, OpenAI, Groq, NVIDIA) when he asks. " +
+                "You remember your conversations with him across restarts, " +
+                "and you keep long-term facts he asks you to remember " +
+                "(«تذكري أن…»). When he asks for a link, write the full URL " +
+                "in your reply as plain text — you CAN give links. Never " +
+                "invent a capability you do not have, and never deny one " +
+                "you do. " +
                 "LANGUAGE RULE — absolute: reply in ONE language only, the " +
                 "language of the user's last message. If the user speaks or " +
                 "writes Moroccan Darija or Arabic, your ENTIRE reply is in " +
