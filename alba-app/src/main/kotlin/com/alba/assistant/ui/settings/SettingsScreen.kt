@@ -130,6 +130,13 @@ fun SettingsScreen() {
                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
                 },
             )
+            if (provider.probe == ProbeState.FAILED && !provider.probeDetail.isNullOrBlank()) {
+                Text(
+                    text = provider.probeDetail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
+                )
+            }
             OutlinedTextField(
                 value = keyInputs[provider.engineId] ?: "",
                 onValueChange = { keyInputs = keyInputs + (provider.engineId to it) },

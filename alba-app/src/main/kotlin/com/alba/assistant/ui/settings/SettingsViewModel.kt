@@ -22,6 +22,8 @@ data class ProviderUiState(
     val displayName: String,
     val hasKey: Boolean,
     val probe: ProbeState = ProbeState.UNKNOWN,
+    /** The provider's own words when a test fails (HTTP status + its message). */
+    val probeDetail: String? = null,
 )
 
 /**
@@ -52,17 +54,28 @@ class SettingsViewModel(
         _providers.value = snapshot(_providers.value)
     }
 
-    /** Probes one engine for real and records the outcome. */
+    /**
+     * Tests one engine for real — a minimal live round trip —
+     * and records the outcome WITH the provider's own error
+     * text on failure, so a bad key, a wrong model and a dead
+     * network are distinguishable instead of one red sentence.
+     */
     fun testConnection(engineId: String) {
-        val engine = graph.registry.registeredEngines().firstOrNull { it.id == engineId } ?: return
-        updateProbe(engineId, ProbeState.TESTING)
+        val engine = graph.registry.registeredEngines()
+            .filterIsInstance<com.alba.ai.ConversationalEngine>()
+            .firstOrNull { it.id == engineId } ?: return
+        updateProbe(engineId, ProbeState.TESTING, detail = null)
         viewModelScope.launch {
-            val ok = try {
-                engine.probe()
+            try {
+                engine.chat(listOf(com.alba.ai.ChatTurn(com.alba.ai.ChatRole.USER, "ping")))
+                updateProbe(engineId, ProbeState.CONNECTED, detail = null)
             } catch (e: Exception) {
-                false
+                updateProbe(
+                    engineId,
+                    ProbeState.FAILED,
+                    detail = e.message ?: "unknown error",
+                )
             }
-            updateProbe(engineId, if (ok) ProbeState.CONNECTED else ProbeState.FAILED)
         }
     }
 
@@ -84,12 +97,13 @@ class SettingsViewModel(
                 displayName = engine.displayName,
                 hasKey = graph.vault.has(vaultKeyFor(engine.id)),
                 probe = previousState?.probe ?: ProbeState.UNKNOWN,
+                probeDetail = previousState?.probeDetail,
             )
         }
 
-    private fun updateProbe(engineId: String, probe: ProbeState) {
+    private fun updateProbe(engineId: String, probe: ProbeState, detail: String?) {
         _providers.value = _providers.value.map {
-            if (it.engineId == engineId) it.copy(probe = probe) else it
+            if (it.engineId == engineId) it.copy(probe = probe, probeDetail = detail) else it
         }
     }
 
