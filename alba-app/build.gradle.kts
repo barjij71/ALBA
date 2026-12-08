@@ -39,7 +39,6 @@ dependencies {
     implementation(project(":alba-ai"))
     implementation(project(":alba-gateway"))
     implementation(project(":alba-memory"))
-    implementation(project(":alba-integrations"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

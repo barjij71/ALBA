@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "alba-new"
-include(":alba-app", ":alba-core", ":alba-voice", ":alba-ai", ":alba-gateway", ":alba-memory", ":alba-integrations")
+include(":alba-app", ":alba-core", ":alba-voice", ":alba-ai", ":alba-gateway", ":alba-memory")
