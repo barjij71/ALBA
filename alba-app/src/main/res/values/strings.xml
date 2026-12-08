@@ -46,4 +46,6 @@
     <string name="settings_models_loading">Loading the model list…</string>
     <string name="settings_models_failed">Could not load the model list — save a key first, then try again.</string>
     <string name="settings_back">Back</string>
+    <string name="settings_voice_language">Voice recognition language</string>
+    <string name="voice_lang_darija">Moroccan Darija</string>
 </resources>

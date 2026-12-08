@@ -46,4 +46,6 @@
     <string name="settings_models_loading">كنجيب لائحة النماذج…</string>
     <string name="settings_models_failed">ما قدرناش نجيبو لائحة النماذج — خزن المفتاح أولًا وعاود المحاولة.</string>
     <string name="settings_back">رجوع</string>
+    <string name="settings_voice_language">لغة التعرف الصوتي</string>
+    <string name="voice_lang_darija">الدارجة المغربية</string>
 </resources>

@@ -97,6 +97,33 @@ fun SettingsScreen() {
             }
         }
 
+        Text(
+            text = stringResource(R.string.settings_voice_language),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 28.dp, bottom = 8.dp),
+        )
+        val voiceStore = remember { com.alba.assistant.settings.VoiceStore(context) }
+        var voiceTag by remember { mutableStateOf(voiceStore.recognitionTag()) }
+        listOf(
+            com.alba.assistant.settings.VoiceStore.TAG_DARIJA to stringResource(R.string.voice_lang_darija),
+            com.alba.assistant.settings.VoiceStore.TAG_ENGLISH to stringResource(R.string.language_en),
+            com.alba.assistant.settings.VoiceStore.TAG_FRENCH to stringResource(R.string.language_fr),
+        ).forEach { (tag, label) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        voiceTag = tag
+                        voiceStore.saveRecognitionTag(tag)
+                    }
+                    .padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = voiceTag == tag, onClick = null)
+                Text(text = label, modifier = Modifier.padding(start = 12.dp))
+            }
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()

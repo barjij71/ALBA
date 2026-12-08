@@ -46,6 +46,12 @@ class AppGraph private constructor(context: Context) {
     /** The user's model choices; engines consult it on every call. */
     val modelStore = com.alba.assistant.settings.ModelStore(context)
 
+    /** ALBA's real voice: Gemini speech synthesis behind the vault key. */
+    val geminiSpeech = com.alba.ai.GeminiSpeechSynthesizer(
+        apiKeyProvider = { vault.get(KeystoreVault.KEY_GEMINI) },
+        transport = transport,
+    )
+
     val registry = EngineRegistry().apply {
         register(
             OpenAiEngine(

@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.alba.assistant.AppGraph
-import com.alba.assistant.settings.LanguageStore
 import com.alba.memory.ChatMessage
 import com.alba.memory.MessageAuthor
 import com.alba.voice.session.VoiceSessionController
@@ -29,17 +28,31 @@ class VoiceViewModel(
     private val graph: AppGraph,
 ) : ViewModel() {
 
-    private val languageTag = LanguageStore.current(context).tag
+    // Recognition follows his VOICE, not his menus: Darija by
+    // default, changeable in Settings (VoiceStore).
+    private val recognitionTag = com.alba.assistant.settings.VoiceStore(context).recognitionTag()
 
     private val speechToText = AndroidSpeechToText(
         context.applicationContext,
-        languageTag = languageTag,
+        languageTag = recognitionTag,
     )
 
-    private val textToSpeech = AndroidTextToSpeech(
-        context.applicationContext,
-        language = Locale.forLanguageTag(languageTag),
-    )
+    // Her real voice when a Gemini key exists — the provider's
+    // synthesized speech, not the phone's built-in engine. The
+    // device engine remains only as the honest fallback.
+    private val textToSpeech: com.alba.voice.speech.TextToSpeech =
+        if (graph.vault.has(com.alba.assistant.data.KeystoreVault.KEY_GEMINI)) {
+            com.alba.voice.speech.CloudTextToSpeech(
+                synthesizer = { text -> graph.geminiSpeech.synthesize(text) },
+                player = com.alba.voice.speech.AndroidPcmPlayer(),
+                sampleRate = com.alba.ai.GeminiSpeechSynthesizer.SAMPLE_RATE,
+            )
+        } else {
+            AndroidTextToSpeech(
+                context.applicationContext,
+                language = Locale.forLanguageTag(recognitionTag),
+            )
+        }
 
     private val replyProvider = ReplyProvider { userText ->
         val sessionId = graph.sessionManager.requireCurrentSession().id
