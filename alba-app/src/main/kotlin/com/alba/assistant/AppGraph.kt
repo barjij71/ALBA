@@ -70,9 +70,6 @@ class AppGraph private constructor(context: Context) {
                 apiKeyProvider = { vault.get(KeystoreVault.KEY_GROQ) },
                 transport = transport,
                 modelOverride = { modelStore.modelFor("groq") },
-                modelFilter = { id ->
-                    !id.contains("whisper") && !id.contains("tts")
-                },
             ),
         )
         register(
@@ -84,9 +81,6 @@ class AppGraph private constructor(context: Context) {
                 apiKeyProvider = { vault.get(KeystoreVault.KEY_NVIDIA) },
                 transport = transport,
                 modelOverride = { modelStore.modelFor("nvidia") },
-                modelFilter = { id ->
-                    !id.contains("embed") && !id.contains("rerank")
-                },
             ),
         )
     }

@@ -21,6 +21,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +78,13 @@ fun ProvidersScreen(
         )
 
         providers.forEach { provider ->
+            // The full catalog loads itself as soon as a key
+            // exists — the list is simply THERE (Hassan's order).
+            LaunchedEffect(provider.engineId, provider.hasKey) {
+                if (provider.hasKey && provider.modelsState == ModelsState.NOT_LOADED) {
+                    settingsViewModel.loadModels(provider.engineId)
+                }
+            }
             Spacer(Modifier.height(20.dp))
             Text(
                 text = provider.displayName,

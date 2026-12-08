@@ -67,10 +67,9 @@ class GeminiEngine(
     }
 
     /**
-     * The account's live model catalog: only models that can
-     * actually generate content. Proven necessary 2026-12-08 —
-     * Google gates whole model generations away from new
-     * projects, so a hard-coded list would lie.
+     * The account's live model catalog. Proven necessary
+     * 2026-12-08 — Google gates whole model generations away
+     * from new projects, so a hard-coded list would lie.
      */
     override suspend fun listModels(): List<String> {
         val key = apiKeyProvider()?.takeIf { it.isNotBlank() } ?: return emptyList()
@@ -83,10 +82,12 @@ class GeminiEngine(
         }
         val root = MiniJson.parse(result.body) as? Map<*, *> ?: return emptyList()
         val models = root["models"] as? List<*> ?: return emptyList()
+        // Hassan's order (2026-12-08): ALL models the key can
+        // see appear in the picker — no silent filtering. A
+        // model that cannot chat fails honestly at test time,
+        // with the provider's own words.
         return models.mapNotNull { entry ->
             val map = entry as? Map<*, *> ?: return@mapNotNull null
-            val methods = map["supportedGenerationMethods"] as? List<*>
-            if (methods == null || "generateContent" !in methods) return@mapNotNull null
             (map["name"] as? String)?.removePrefix("models/")
         }
     }

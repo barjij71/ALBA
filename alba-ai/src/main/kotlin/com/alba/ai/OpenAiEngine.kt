@@ -65,7 +65,7 @@ class OpenAiEngine(
             ?: throw EngineException("OpenAI returned an empty reply")
     }
 
-    /** The account's live model catalog (chat families only). */
+    /** The account's live model catalog — every model, unfiltered. */
     override suspend fun listModels(): List<String> {
         val key = apiKeyProvider()?.takeIf { it.isNotBlank() } ?: return emptyList()
         val result = transport.getJson(
@@ -78,7 +78,7 @@ class OpenAiEngine(
         val root = MiniJson.parse(result.body) as? Map<*, *> ?: return emptyList()
         val data = root["data"] as? List<*> ?: return emptyList()
         return data.mapNotNull { entry ->
-            ((entry as? Map<*, *>)?.get("id") as? String)?.takeIf { it.contains("gpt") }
+            (entry as? Map<*, *>)?.get("id") as? String
         }.sorted()
     }
 

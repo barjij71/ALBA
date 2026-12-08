@@ -18,10 +18,10 @@ class ModelCatalogTest {
     """.trimIndent()
 
     @Test
-    fun `gemini lists only content-generating models, names unprefixed`() = runBlocking {
+    fun `gemini lists every model the key can see, names unprefixed`() = runBlocking {
         val engine = GeminiEngine({ "k" }, FakeTransport(HttpResult(200, geminiModelsJson)))
         assertEquals(
-            listOf("gemini-3.5-flash-lite", "gemini-2.5-flash"),
+            listOf("gemini-3.5-flash-lite", "gemini-2.5-flash", "text-embedding-004"),
             engine.listModels(),
         )
     }
@@ -35,10 +35,10 @@ class ModelCatalogTest {
     }
 
     @Test
-    fun `openai lists gpt models sorted`() = runBlocking {
+    fun `openai lists every model sorted`() = runBlocking {
         val json = """{"data":[{"id":"gpt-4o"},{"id":"dall-e-3"},{"id":"gpt-4o-mini"}]}"""
         val engine = OpenAiEngine({ "k" }, FakeTransport(HttpResult(200, json)))
-        assertEquals(listOf("gpt-4o", "gpt-4o-mini"), engine.listModels())
+        assertEquals(listOf("dall-e-3", "gpt-4o", "gpt-4o-mini"), engine.listModels())
     }
 
     @Test
