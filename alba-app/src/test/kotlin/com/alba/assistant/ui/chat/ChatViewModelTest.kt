@@ -60,6 +60,34 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `a failed reply is retryable and the retry replaces it`() {
+        var attempts = 0
+        val viewModel = ChatViewModel(
+            replyProvider = com.alba.voice.speech.ReplyProvider {
+                attempts++
+                if (attempts == 1) {
+                    throw com.alba.ai.EngineException("network is unreachable")
+                }
+                "real answer"
+            },
+        )
+        viewModel.send("question", "engine not connected", "needs approval", "rate limited")
+        var messages = viewModel.messages.value
+        assertEquals(2, messages.size)
+        assertEquals("network is unreachable", messages[1].text)
+        assertEquals(setOf(messages[1].id), viewModel.failedMessageIds.value)
+
+        viewModel.retryFailed(messages[1].id, "engine not connected", "rate limited")
+
+        messages = viewModel.messages.value
+        assertEquals(2, messages.size)
+        assertEquals("question", messages[0].text)
+        assertEquals("real answer", messages[1].text)
+        assertTrue(viewModel.failedMessageIds.value.isEmpty())
+        assertEquals(2, attempts)
+    }
+
+    @Test
     fun `conversation accumulates in order`() {
         val viewModel = ChatViewModel()
         viewModel.send("one", "reply", "needs approval", "rate limited")

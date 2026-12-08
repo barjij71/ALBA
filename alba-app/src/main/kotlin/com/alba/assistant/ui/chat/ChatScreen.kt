@@ -23,7 +23,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +59,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.alba.ai.EngineStatus
 import com.alba.assistant.AppGraph
 import com.alba.assistant.R
+import com.alba.memory.ChatMessage
 import com.alba.memory.MessageAuthor
 import com.alba.voice.speech.ReplyProvider
 
@@ -258,7 +264,15 @@ fun ChatScreen(
             }
         }
 
-        // Conversation.
+        // Conversation: day dividers (his ask — a line with
+        // the date where a new day begins), then bubbles that
+        // carry their send time and a small copy button.
+        val failedIds by chatViewModel.failedMessageIds.collectAsState()
+        val todayLabel = stringResource(R.string.chat_date_today)
+        val yesterdayLabel = stringResource(R.string.chat_date_yesterday)
+        val rows = remember(messages, todayLabel, yesterdayLabel) {
+            buildChatRows(messages, todayLabel, yesterdayLabel)
+        }
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -266,48 +280,21 @@ fun ChatScreen(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(messages, key = { it.id }) { message ->
-                val isUser = message.author == MessageAuthor.USER
-                Box(
-                    // New messages fade and settle in — the
-                    // built-in item animation runs on the
-                    // compositor, costing the phone nothing.
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateItem(),
-                    contentAlignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart,
-                ) {
-                    // Links inside a message are tappable and
-                    // every word is selectable — Hassan found
-                    // he could neither tap nor copy a link she
-                    // sent (2026-12-08), which made her whole
-                    // link feature useless in practice.
-                    androidx.compose.foundation.text.selection.SelectionContainer {
-                        Text(
-                            text = linkifiedText(message.text),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                            .background(
-                                color = if (isUser) {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                },
-                                shape = RoundedCornerShape(18.dp),
+            items(rows, key = { it.key }) { row ->
+                when (row) {
+                    is ChatRow.DateHeader -> DateDivider(label = row.label)
+                    is ChatRow.MessageRow -> MessageBubble(
+                        message = row.message,
+                        failed = row.message.id in failedIds,
+                        modifier = Modifier.animateItem(),
+                        onRetry = {
+                            chatViewModel.retryFailed(
+                                row.message.id,
+                                notConnectedReply,
+                                rateLimitedReply,
                             )
-                            .border(
-                                width = 1.dp,
-                                color = if (isUser) {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                } else {
-                                    com.alba.assistant.theme.HoloBorder
-                                },
-                                shape = RoundedCornerShape(18.dp),
-                            )
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                        )
-                    }
+                        },
+                    )
                 }
             }
         }
@@ -376,6 +363,186 @@ fun ChatScreen(
                 enabled = input.isNotBlank(),
             ) {
                 Text(stringResource(R.string.chat_send))
+            }
+        }
+    }
+}
+
+/** One row of the conversation list: a day divider or a message. */
+private sealed interface ChatRow {
+    val key: String
+
+    data class DateHeader(val label: String, val day: java.time.LocalDate) : ChatRow {
+        override val key: String get() = "date-$day"
+    }
+
+    data class MessageRow(val message: ChatMessage) : ChatRow {
+        override val key: String get() = message.id
+    }
+}
+
+/**
+ * Groups messages under a divider per local day — «اليوم»,
+ * «الأمس», or the full date — exactly the separation Hassan
+ * asked for when a conversation spans days.
+ */
+private fun buildChatRows(
+    messages: List<ChatMessage>,
+    todayLabel: String,
+    yesterdayLabel: String,
+): List<ChatRow> {
+    val zone = java.time.ZoneId.systemDefault()
+    val today = java.time.LocalDate.now(zone)
+    val rows = mutableListOf<ChatRow>()
+    var lastDay: java.time.LocalDate? = null
+    for (message in messages) {
+        val day = java.time.Instant.ofEpochMilli(message.timestampEpochMs)
+            .atZone(zone).toLocalDate()
+        if (day != lastDay) {
+            val label = when (day) {
+                today -> todayLabel
+                today.minusDays(1) -> yesterdayLabel
+                else -> java.time.format.DateTimeFormatter.ofPattern(
+                    if (day.year == today.year) "EEEE d MMMM" else "EEEE d MMMM yyyy",
+                    java.util.Locale.getDefault(),
+                ).format(day)
+            }
+            rows += ChatRow.DateHeader(label, day)
+            lastDay = day
+        }
+        rows += ChatRow.MessageRow(message)
+    }
+    return rows
+}
+
+/** A hairline — date — hairline separator between days. */
+@Composable
+private fun DateDivider(label: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HorizontalDivider(
+            modifier = Modifier.weight(1f),
+            color = com.alba.assistant.theme.HoloBorder,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+            modifier = Modifier.padding(horizontal = 10.dp),
+        )
+        HorizontalDivider(
+            modifier = Modifier.weight(1f),
+            color = com.alba.assistant.theme.HoloBorder,
+        )
+    }
+}
+
+/**
+ * One chat bubble: selectable, link-tappable text over a
+ * footer carrying the send time, a small copy button (his
+ * explicit ask — an icon, on his messages and hers alike),
+ * and a retry button when this reply landed as a failure.
+ */
+@Composable
+private fun MessageBubble(
+    message: ChatMessage,
+    failed: Boolean,
+    modifier: Modifier = Modifier,
+    onRetry: () -> Unit,
+) {
+    val isUser = message.author == MessageAuthor.USER
+    val clipboard = LocalClipboardManager.current
+    var copied by remember(message.id) { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            kotlinx.coroutines.delay(1_200)
+            copied = false
+        }
+    }
+    val timeText = remember(message.timestampEpochMs) {
+        java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+            .format(
+                java.time.Instant.ofEpochMilli(message.timestampEpochMs)
+                    .atZone(java.time.ZoneId.systemDefault()),
+            )
+    }
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Column(
+            modifier = Modifier
+                .background(
+                    color = if (isUser) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    },
+                    shape = RoundedCornerShape(18.dp),
+                )
+                .border(
+                    width = 1.dp,
+                    color = if (isUser) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                    } else {
+                        com.alba.assistant.theme.HoloBorder
+                    },
+                    shape = RoundedCornerShape(18.dp),
+                )
+                .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
+        ) {
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(
+                    text = linkifiedText(message.text),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(end = 6.dp),
+                )
+            }
+            Row(
+                modifier = Modifier.align(Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = timeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                )
+                IconButton(
+                    onClick = {
+                        clipboard.setText(
+                            androidx.compose.ui.text.AnnotatedString(message.text),
+                        )
+                        copied = true
+                    },
+                    modifier = Modifier.size(26.dp),
+                ) {
+                    Icon(
+                        imageVector = if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy,
+                        contentDescription = stringResource(R.string.chat_copy_message),
+                        modifier = Modifier.size(14.dp),
+                        tint = if (copied) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                        },
+                    )
+                }
+                if (failed) {
+                    IconButton(
+                        onClick = onRetry,
+                        modifier = Modifier.size(26.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = stringResource(R.string.chat_retry),
+                            modifier = Modifier.size(15.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
             }
         }
     }

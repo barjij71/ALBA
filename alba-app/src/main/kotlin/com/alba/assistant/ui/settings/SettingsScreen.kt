@@ -132,6 +132,71 @@ fun SettingsScreen() {
             }
         }
 
+        // Reply style: same segmented pill — how full her
+        // answers are, his standing choice (Phase 1 polish).
+        val styleStore = remember { com.alba.assistant.settings.StyleStore(context) }
+        var replyStyle by remember { mutableStateOf(styleStore.style()) }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_reply_style),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                    .background(com.alba.assistant.theme.NebulaSurfaceVariant)
+                    .padding(4.dp),
+            ) {
+                com.alba.assistant.settings.ReplyStyle.entries.forEach { style ->
+                    val label = when (style) {
+                        com.alba.assistant.settings.ReplyStyle.CONCISE ->
+                            stringResource(R.string.settings_style_concise)
+                        com.alba.assistant.settings.ReplyStyle.BALANCED ->
+                            stringResource(R.string.settings_style_balanced)
+                        com.alba.assistant.settings.ReplyStyle.DETAILED ->
+                            stringResource(R.string.settings_style_detailed)
+                    }
+                    val isSelected = style == replyStyle
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                            .background(
+                                if (isSelected) {
+                                    com.alba.assistant.theme.NebulaPrimary.copy(alpha = 0.25f)
+                                } else {
+                                    androidx.compose.ui.graphics.Color.Transparent
+                                },
+                            )
+                            .clickable {
+                                if (style != replyStyle) {
+                                    replyStyle = style
+                                    styleStore.setStyle(style)
+                                }
+                            }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = MaterialTheme.colorScheme.onSurface.copy(
+                                alpha = if (isSelected) 1f else 0.65f,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
         // Voice language: its own matte card, radios kept for
         // the longer Darija label.
         Column(

@@ -20,4 +20,7 @@ interface ConversationStore {
 
     /** Removes all messages of the session. */
     fun clear(sessionId: String)
+
+    /** Removes one message by id (a failed reply being retried). */
+    fun removeMessage(sessionId: String, messageId: String)
 }

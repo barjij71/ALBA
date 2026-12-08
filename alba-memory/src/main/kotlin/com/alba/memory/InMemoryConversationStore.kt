@@ -32,4 +32,11 @@ class InMemoryConversationStore : ConversationStore {
             flow.value = emptyList()
         }
     }
+
+    override fun removeMessage(sessionId: String, messageId: String) {
+        val flow = flowFor(sessionId)
+        synchronized(flow) {
+            flow.value = flow.value.filterNot { it.id == messageId }
+        }
+    }
 }

@@ -56,6 +56,14 @@
     <string name="approval_deny">Deny</string>
     <string name="chat_approval_denied">Okay, I did not do it.</string>
     <string name="chat_engine_switched">Switched to %1$s.</string>
+    <string name="chat_copy_message">Copy message</string>
+    <string name="chat_retry">Retry</string>
+    <string name="chat_date_today">Today</string>
+    <string name="chat_date_yesterday">Yesterday</string>
+    <string name="settings_reply_style">Reply style</string>
+    <string name="settings_style_concise">Concise</string>
+    <string name="settings_style_balanced">Balanced</string>
+    <string name="settings_style_detailed">Detailed</string>
     <string name="chat_history">Conversation history</string>
     <string name="chat_new_conversation">New conversation</string>
     <string name="chat_history_empty">No earlier conversations yet.</string>

@@ -56,6 +56,14 @@
     <string name="approval_deny">ارفض</string>
     <string name="chat_approval_denied">صافي، ما درتهاش.</string>
     <string name="chat_engine_switched">بدّلت لـ %1$s.</string>
+    <string name="chat_copy_message">نسخ الرسالة</string>
+    <string name="chat_retry">إعادة المحاولة</string>
+    <string name="chat_date_today">اليوم</string>
+    <string name="chat_date_yesterday">الأمس</string>
+    <string name="settings_reply_style">أسلوب الردّ</string>
+    <string name="settings_style_concise">مختصرة</string>
+    <string name="settings_style_balanced">متوازنة</string>
+    <string name="settings_style_detailed">مفصّلة</string>
     <string name="chat_history">سجل المحادثات</string>
     <string name="chat_new_conversation">محادثة جديدة</string>
     <string name="chat_history_empty">ما كاينة حتى محادثة قديمة بعد.</string>

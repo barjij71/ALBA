@@ -96,6 +96,52 @@ class ChatViewModel(
         onApprovalDecision(approvalId, approved)
     }
 
+    private val _failedMessageIds = MutableStateFlow<Set<String>>(emptySet())
+
+    /**
+     * Replies that landed as failures (no engine, rate limit,
+     * provider error) — the UI offers a retry on exactly these.
+     * A parked-for-approval reply is NOT a failure.
+     */
+    val failedMessageIds: StateFlow<Set<String>> = _failedMessageIds.asStateFlow()
+
+    /**
+     * Retries a failed reply: the error bubble is removed and
+     * his last message is answered again. If it fails again,
+     * the new error bubble is itself retryable.
+     */
+    fun retryFailed(
+        messageId: String,
+        engineNotConnectedReply: String,
+        rateLimitedReply: String,
+    ) {
+        val provider = replyProvider ?: return
+        val message = messages.value.firstOrNull { it.id == messageId } ?: return
+        if (message.id !in _failedMessageIds.value) return
+        val sessionId = message.sessionId
+        conversationStore.removeMessage(sessionId, messageId)
+        _failedMessageIds.value = _failedMessageIds.value - messageId
+        viewModelScope.launch {
+            var failed = false
+            val reply = try {
+                provider.replyTo("")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failed = true
+                when (e.message) {
+                    AppGraph.NO_ENGINE_CONNECTED -> engineNotConnectedReply
+                    com.alba.ai.RateLimits.RATE_LIMITED -> rateLimitedReply
+                    else -> e.message ?: engineNotConnectedReply
+                }
+            }
+            val appended = append(sessionId, MessageAuthor.ALBA, reply)
+            if (failed) {
+                _failedMessageIds.value = _failedMessageIds.value + appended.id
+            }
+        }
+    }
+
     private val _engineStatus = MutableStateFlow<EngineStatus>(EngineStatus.NoEngineConnected)
 
     /** Last probed engine status; the header shows this, not a claim. */
@@ -128,6 +174,7 @@ class ChatViewModel(
             return
         }
         viewModelScope.launch {
+            var failed = false
             val reply = try {
                 provider.replyTo(trimmed)
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -137,25 +184,37 @@ class ChatViewModel(
                 throw e
             } catch (e: Exception) {
                 when (e.message) {
-                    AppGraph.NO_ENGINE_CONNECTED -> engineNotConnectedReply
                     AppGraph.TOOL_APPROVAL_REQUIRED -> toolApprovalReply
-                    com.alba.ai.RateLimits.RATE_LIMITED -> rateLimitedReply
-                    else -> e.message ?: engineNotConnectedReply
+                    AppGraph.NO_ENGINE_CONNECTED -> {
+                        failed = true
+                        engineNotConnectedReply
+                    }
+                    com.alba.ai.RateLimits.RATE_LIMITED -> {
+                        failed = true
+                        rateLimitedReply
+                    }
+                    else -> {
+                        failed = true
+                        e.message ?: engineNotConnectedReply
+                    }
                 }
             }
-            append(sessionId, MessageAuthor.ALBA, reply)
+            val appended = append(sessionId, MessageAuthor.ALBA, reply)
+            if (failed) {
+                _failedMessageIds.value = _failedMessageIds.value + appended.id
+            }
         }
     }
 
-    private fun append(sessionId: String, author: MessageAuthor, text: String) {
-        conversationStore.append(
-            ChatMessage(
-                id = idGenerator(),
-                sessionId = sessionId,
-                author = author,
-                text = text,
-                timestampEpochMs = clock(),
-            ),
+    private fun append(sessionId: String, author: MessageAuthor, text: String): ChatMessage {
+        val message = ChatMessage(
+            id = idGenerator(),
+            sessionId = sessionId,
+            author = author,
+            text = text,
+            timestampEpochMs = clock(),
         )
+        conversationStore.append(message)
+        return message
     }
 }

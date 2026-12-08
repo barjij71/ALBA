@@ -448,6 +448,21 @@ class AppGraph private constructor(context: Context) {
                     "no words or sentences from any other language.",
             )
         }
+        val styleTurn = when (
+            com.alba.assistant.settings.StyleStore(appContext).style()
+        ) {
+            com.alba.assistant.settings.ReplyStyle.CONCISE -> ChatTurn(
+                ChatRole.SYSTEM,
+                "Reply style: keep answers short and to the point — a few " +
+                    "sentences at most, unless he explicitly asks for detail.",
+            )
+            com.alba.assistant.settings.ReplyStyle.DETAILED -> ChatTurn(
+                ChatRole.SYSTEM,
+                "Reply style: be thorough — fuller explanations, with " +
+                    "structure when the topic deserves it.",
+            )
+            com.alba.assistant.settings.ReplyStyle.BALANCED -> null
+        }
         val facts = factsStore.all()
         val factsTurn = if (facts.isEmpty()) {
             null
@@ -461,7 +476,7 @@ class AppGraph private constructor(context: Context) {
             )
         }
         val turns = listOf(ChatTurn(ChatRole.SYSTEM, SYSTEM_PROMPT)) +
-            listOfNotNull(languagePin, factsTurn) + history +
+            listOfNotNull(languagePin, factsTurn, styleTurn) + history +
             listOfNotNull(extraUserText?.let { ChatTurn(ChatRole.USER, it) })
         return try {
             engine.chat(turns)
@@ -504,7 +519,11 @@ class AppGraph private constructor(context: Context) {
                 "result — NEVER reconstruct a URL from memory, above all " +
                 "a video ID: from memory they are always wrong. For a " +
                 "song or video, the honest path is the YouTube search you " +
-                "can open for him. Never invent a capability you do not " +
+                "can open for him. Claim you opened, searched or did " +
+                "something only when a tool actually did it in this " +
+                "conversation — if you are handing him a link in your " +
+                "text, present it as a link, not as something you opened. " +
+                "Never invent a capability you do not " +
                 "have, and never deny one you do. " +
                 "LANGUAGE RULE — absolute: reply in ONE language only, the " +
                 "language of the user's last message. If the user speaks or " +

@@ -36,6 +36,25 @@ class FileConversationStoreTest {
     }
 
     @Test
+    fun `removeMessage deletes one message and the removal survives reload`() {
+        val dir = folder.newFolder("conversations")
+        val store = FileConversationStore(dir)
+        store.append(message("1", "s1", "question"))
+        store.append(message("2", "s1", "failed reply", MessageAuthor.ALBA))
+        store.append(message("3", "s1", "later", MessageAuthor.ALBA))
+
+        store.removeMessage("s1", "2")
+        assertEquals(listOf("1", "3"), store.messages("s1").map { it.id })
+
+        val reloaded = FileConversationStore(dir)
+        assertEquals(listOf("1", "3"), reloaded.messages("s1").map { it.id })
+
+        // Removing an unknown id changes nothing.
+        store.removeMessage("s1", "nope")
+        assertEquals(listOf("1", "3"), store.messages("s1").map { it.id })
+    }
+
+    @Test
     fun `tabs newlines and backslashes round-trip exactly`() {
         val dir = folder.newFolder("conversations")
         val tricky = "a\tb\nc\\d\r\ne"

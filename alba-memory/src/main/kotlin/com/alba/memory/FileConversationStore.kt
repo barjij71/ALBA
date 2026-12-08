@@ -45,6 +45,27 @@ class FileConversationStore(
         }
     }
 
+    override fun removeMessage(sessionId: String, messageId: String) {
+        val flow = flowFor(sessionId)
+        synchronized(flow) {
+            val remaining = flow.value.filterNot { it.id == messageId }
+            if (remaining.size == flow.value.size) return
+            // The log is append-only; a removal rewrites it from
+            // the surviving in-memory truth.
+            val file = fileFor(sessionId)
+            if (remaining.isEmpty()) {
+                file.delete()
+            } else {
+                directory.mkdirs()
+                file.writeText(
+                    remaining.joinToString("\n", postfix = "\n") { lineOf(it) },
+                    Charsets.UTF_8,
+                )
+            }
+            flow.value = remaining
+        }
+    }
+
     /** Ids of all sessions with a stored log, for a history list. */
     fun listSessions(): List<String> {
         val files = directory.listFiles { f -> f.name.endsWith(EXTENSION) } ?: return emptyList()
@@ -59,16 +80,17 @@ class FileConversationStore(
 
     private fun writeLine(message: ChatMessage) {
         directory.mkdirs()
-        val line = buildString {
-            append(message.timestampEpochMs)
-            append('\t')
-            append(message.author.name)
-            append('\t')
-            append(message.id)
-            append('\t')
-            append(escape(message.text))
-        }
-        fileFor(message.sessionId).appendText(line + "\n", Charsets.UTF_8)
+        fileFor(message.sessionId).appendText(lineOf(message) + "\n", Charsets.UTF_8)
+    }
+
+    private fun lineOf(message: ChatMessage): String = buildString {
+        append(message.timestampEpochMs)
+        append('\t')
+        append(message.author.name)
+        append('\t')
+        append(message.id)
+        append('\t')
+        append(escape(message.text))
     }
 
     private fun load(sessionId: String): List<ChatMessage> {
