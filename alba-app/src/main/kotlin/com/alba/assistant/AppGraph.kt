@@ -12,8 +12,9 @@ import com.alba.ai.transport.UrlConnectionTransport
 import com.alba.assistant.data.KeystoreVault
 import com.alba.core.session.SessionManager
 import com.alba.memory.ConversationStore
-import com.alba.memory.InMemoryConversationStore
+import com.alba.memory.FileConversationStore
 import com.alba.memory.MessageAuthor
+import java.io.File
 
 /**
  * The app's wiring in one place: vault → engines → router, and
@@ -40,7 +41,9 @@ class AppGraph private constructor(context: Context) {
 
     val sessionManager = SessionManager()
 
-    val conversationStore: ConversationStore = InMemoryConversationStore()
+    /** Conversations persist on disk (Phase 4): they survive restarts. */
+    val conversationStore: ConversationStore =
+        FileConversationStore(File(context.filesDir, "conversations"))
 
     init {
         sessionManager.startNewSession()
