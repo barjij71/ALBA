@@ -114,7 +114,7 @@
 
     <string name="common_back">Retour</string>
     <string name="settings_diag_title">Diagnostic et journal</string>
-    <string name="settings_diag_hint">Son registre d'erreurs et un bilan complet — copiez l'un ou l'autre et envoyez-le à Muse</string>
+    <string name="settings_diag_hint">Son registre d\'erreurs et un bilan complet — copiez l\'un ou l\'autre et envoyez-le à Muse</string>
     <string name="diag_title">Diagnostic</string>
     <string name="diag_tab_logs">Journal</string>
     <string name="diag_tab_doctor">Docteur</string>
@@ -122,8 +122,8 @@
     <string name="diag_share">Partager</string>
     <string name="diag_clear">Effacer</string>
     <string name="diag_copied">Copié — collez-le à Muse</string>
-    <string name="diag_logs_empty">Rien d'enregistré pour le moment. Ce que fait l'application et ce qui échoue apparaîtra ici.</string>
+    <string name="diag_logs_empty">Rien d\'enregistré pour le moment. Ce que fait l\'application et ce qui échoue apparaîtra ici.</string>
     <string name="diag_doctor_hint">Un examen en direct : appareil, autorisations, moteurs (un vrai test de chacun), voix et données — en un seul rapport.</string>
-    <string name="diag_run">Lancer l'examen</string>
+    <string name="diag_run">Lancer l\'examen</string>
     <string name="diag_running">Examen en cours…</string>
 </resources>
