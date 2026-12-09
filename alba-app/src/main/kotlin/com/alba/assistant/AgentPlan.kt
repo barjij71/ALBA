@@ -104,7 +104,7 @@ object AgentPlan {
             val toolId = entry["tool"] as? String ?: return null
             if (toolId !in KNOWN_TOOLS) return null
             val rawArgs = entry["args"] as? Map<*, *> ?: emptyMap<Any, Any>()
-            val args = rawArgs.entries.associate { (k, v) -> k.toString() to v.toString() }
+            val args = rawArgs.entries.associate { (k, v) -> k.toString() to argString(v) }
             steps += if (toolId == "calendar.remind") {
                 convertReminder(args, nowMs) ?: return null
             } else {
@@ -113,6 +113,25 @@ object AgentPlan {
             if (steps.size > MAX_STEPS) return null
         }
         return steps
+    }
+
+    /**
+     * JSON numbers arrive as doubles ("9.0"); tool arguments
+     * are strings, so integral numbers normalize to their
+     * plain integer form before any toIntOrNull sees them.
+     */
+    private fun argString(value: Any?): String = when (value) {
+        is Double -> if (value == value.toLong().toDouble()) {
+            value.toLong().toString()
+        } else {
+            value.toString()
+        }
+        is Float -> if (value == value.toLong().toFloat()) {
+            value.toLong().toString()
+        } else {
+            value.toString()
+        }
+        else -> value?.toString() ?: ""
     }
 
     private fun convertReminder(args: Map<String, String>, nowMs: Long): PlanStep? {
