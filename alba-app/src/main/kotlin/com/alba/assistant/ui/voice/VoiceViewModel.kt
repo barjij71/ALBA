@@ -14,7 +14,9 @@ import com.alba.voice.speech.AndroidTextToSpeech
 import com.alba.voice.speech.ReplyProvider
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Owns the voice session for the voice screen: the device's
@@ -179,7 +181,7 @@ class VoiceViewModel(
         }
     }
 
-    private class WakeListenFailed(reason: String) : Exception(reason)
+    private class WakeListenFailed(val reason: String) : Exception(reason)
 
     fun pushToTalk() = controller.pushToTalk()
 

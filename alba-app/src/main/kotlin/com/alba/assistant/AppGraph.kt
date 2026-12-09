@@ -799,11 +799,10 @@ class AppGraph private constructor(context: Context) {
 
     /** Speaks one chat reply aloud (the read-aloud toggle's voice). */
     suspend fun speakChatReply(text: String) {
-        val tag = com.alba.assistant.settings.VoiceStore(appContext).recognitionTag()
         if (vault.has(KeystoreVault.KEY_GEMINI)) {
-            chatCloudTts.speak(text, tag)
+            chatCloudTts.speak(text).collect { }
         } else {
-            chatDeviceTts.speak(text, tag)
+            chatDeviceTts.speak(text).collect { }
         }
     }
 
