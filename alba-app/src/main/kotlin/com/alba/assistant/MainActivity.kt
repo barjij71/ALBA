@@ -14,9 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
@@ -202,8 +205,11 @@ class MainActivity : ComponentActivity() {
 }
 
 private object Routes {
+    const val HOME = "home"
     const val CHAT = "chat"
     const val VOICE = "voice"
+    const val TASKS = "tasks"
+    const val AUTOMATIONS = "automations"
     const val SETTINGS = "settings"
 }
 
@@ -311,6 +317,16 @@ private fun AlbaNavShell() {
                     )
                 }
                 NavigationDrawerItem(
+                    selected = currentRoute == Routes.HOME,
+                    onClick = {
+                        navController.navigateTo(Routes.HOME)
+                        closeDrawer()
+                    },
+                    icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_home)) },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+                )
+                NavigationDrawerItem(
                     selected = currentRoute == Routes.CHAT,
                     onClick = {
                         navController.navigateTo(Routes.CHAT)
@@ -331,6 +347,26 @@ private fun AlbaNavShell() {
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                 )
                 NavigationDrawerItem(
+                    selected = currentRoute == Routes.TASKS,
+                    onClick = {
+                        navController.navigateTo(Routes.TASKS)
+                        closeDrawer()
+                    },
+                    icon = { Icon(Icons.Filled.Assignment, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_tasks)) },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+                )
+                NavigationDrawerItem(
+                    selected = currentRoute == Routes.AUTOMATIONS,
+                    onClick = {
+                        navController.navigateTo(Routes.AUTOMATIONS)
+                        closeDrawer()
+                    },
+                    icon = { Icon(Icons.Filled.Schedule, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_automations)) },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+                )
+                NavigationDrawerItem(
                     selected = currentRoute == Routes.SETTINGS,
                     onClick = {
                         navController.navigateTo(Routes.SETTINGS)
@@ -346,7 +382,7 @@ private fun AlbaNavShell() {
     Scaffold { padding ->
         NavHost(
             navController = navController,
-            startDestination = Routes.CHAT,
+            startDestination = Routes.HOME,
             // imePadding is the keyboard fix on his Android
             // 15+ phone (2026-12-09): at targetSdk 36 the
             // system draws edge-to-edge and no longer resizes
@@ -382,6 +418,16 @@ private fun AlbaNavShell() {
                 )
             },
         ) {
+            composable(Routes.HOME) {
+                com.alba.assistant.ui.home.HomeScreen(
+                    onOpenDrawer = { drawerScope.launch { drawerState.open() } },
+                    onOpenChat = { navController.navigateTo(Routes.CHAT) },
+                    onOpenVoice = { navController.navigateTo(Routes.VOICE) },
+                    onOpenTasks = { navController.navigateTo(Routes.TASKS) },
+                    onOpenAutomations = { navController.navigateTo(Routes.AUTOMATIONS) },
+                    onOpenSettings = { navController.navigateTo(Routes.SETTINGS) },
+                )
+            }
             composable(Routes.CHAT) {
                 ChatScreen(
                     onVoiceCall = { navController.navigateTo(Routes.VOICE) },
@@ -390,6 +436,16 @@ private fun AlbaNavShell() {
             }
             composable(Routes.VOICE) {
                 VoiceScreen(onClose = { navController.popBackStack() })
+            }
+            composable(Routes.TASKS) {
+                com.alba.assistant.ui.tasks.TasksScreen(
+                    onOpenDrawer = { drawerScope.launch { drawerState.open() } },
+                )
+            }
+            composable(Routes.AUTOMATIONS) {
+                com.alba.assistant.ui.automation.AutomationsScreen(
+                    onOpenDrawer = { drawerScope.launch { drawerState.open() } },
+                )
             }
             composable(Routes.SETTINGS) {
                 SettingsScreen()

@@ -1,0 +1,134 @@
+package com.alba.assistant.ui.automation
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.alba.assistant.R
+import com.alba.assistant.ui.common.matteCard
+
+/**
+ * The Automations destination (Phase 9 §7): her standing
+ * routines, separate from task history — what runs every
+ * day, when, and the power to stop it. Routines are created
+ * by asking her in chat; this screen is where they are
+ * governed.
+ */
+@Composable
+fun AutomationsScreen(onOpenDrawer: () -> Unit) {
+    val context = LocalContext.current
+    val routineStore = remember {
+        com.alba.assistant.settings.RoutineStore(context)
+    }
+    var weatherHour by remember { mutableStateOf(routineStore.dailyWeatherHour()) }
+    var agendaHour by remember { mutableStateOf(routineStore.dailyAgendaHour()) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onOpenDrawer) {
+                Icon(
+                    imageVector = Icons.Filled.Menu,
+                    contentDescription = stringResource(R.string.nav_automations),
+                )
+            }
+            Text(
+                text = stringResource(R.string.nav_automations),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Text(
+            text = stringResource(R.string.automations_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        if (weatherHour == null && agendaHour == null) {
+            Text(
+                text = stringResource(R.string.settings_routine_none),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 24.dp),
+            )
+        }
+        weatherHour?.let { hour ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp)
+                    .matteCard()
+                    .padding(16.dp),
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.settings_routine_daily_weather,
+                        "%02d:00".format(hour),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(
+                    onClick = {
+                        com.alba.assistant.RoutineScheduler.cancelDailyWeather(context)
+                        weatherHour = null
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_routine_cancel))
+                }
+            }
+        }
+        agendaHour?.let { hour ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp)
+                    .matteCard()
+                    .padding(16.dp),
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.settings_routine_daily_agenda,
+                        "%02d:00".format(hour),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(
+                    onClick = {
+                        com.alba.assistant.RoutineScheduler.cancelDailyAgenda(context)
+                        agendaHour = null
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_routine_cancel))
+                }
+            }
+        }
+    }
+}

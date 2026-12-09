@@ -182,4 +182,20 @@
     <string name="settings_automation_title">Centre d\'automatisation</string>
     <string name="settings_routine_daily_agenda">Agenda quotidien à %1$s</string>
     <string name="chat_routine_agenda_set">C\'est fait — je vous apporterai votre agenda chaque jour à %1$s.</string>
+    <string name="nav_home">Accueil</string>
+    <string name="nav_tasks">Tâches</string>
+    <string name="nav_automations">Automatisations</string>
+    <string name="home_greeting">Comment puis-je vous aider aujourd’hui ?</string>
+    <string name="home_today">Aujourd’hui</string>
+    <string name="home_active_tasks">Tâches actives</string>
+    <string name="home_none_active">Rien en cours pour le moment</string>
+    <string name="home_provider">Fournisseur IA</string>
+    <string name="home_automatic">Automatique</string>
+    <string name="tasks_group_active">Actives</string>
+    <string name="tasks_group_completed">Terminées</string>
+    <string name="tasks_group_failed">Échouées</string>
+    <string name="tasks_group_cancelled">Annulées</string>
+    <string name="tasks_cancel">Annuler</string>
+    <string name="tasks_retry">Réessayer</string>
+    <string name="automations_hint">Les routines se créent en les demandant à ALBA dans le chat — par exemple, la météo chaque matin à 7. Elles se gèrent ici.</string>
 </resources>

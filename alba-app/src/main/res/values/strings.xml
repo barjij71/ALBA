@@ -182,4 +182,20 @@
     <string name="settings_automation_title">Automation Center</string>
     <string name="settings_routine_daily_agenda">Daily agenda at %1$s</string>
     <string name="chat_routine_agenda_set">Done — I will bring you your agenda every day at %1$s.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_automations">Automations</string>
+    <string name="home_greeting">How can I help you today?</string>
+    <string name="home_today">Today</string>
+    <string name="home_active_tasks">Active tasks</string>
+    <string name="home_none_active">Nothing running right now</string>
+    <string name="home_provider">AI provider</string>
+    <string name="home_automatic">Automatic</string>
+    <string name="tasks_group_active">Active</string>
+    <string name="tasks_group_completed">Completed</string>
+    <string name="tasks_group_failed">Failed</string>
+    <string name="tasks_group_cancelled">Cancelled</string>
+    <string name="tasks_cancel">Cancel</string>
+    <string name="tasks_retry">Retry</string>
+    <string name="automations_hint">Routines are created by asking ALBA in chat — for example, the weather every morning at 7. They are governed here.</string>
 </resources>

@@ -1,0 +1,199 @@
+package com.alba.assistant.ui.tasks
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.alba.assistant.AppGraph
+import com.alba.assistant.R
+import com.alba.assistant.ui.common.matteCard
+import com.alba.core.task.AlbaTask
+import com.alba.core.task.TaskRisk
+import com.alba.core.task.TaskState
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.launch
+
+/**
+ * The Tasks destination (Phase 9 §7): the TaskEngine's work,
+ * grouped by state — active, completed, failed, cancelled —
+ * with the actions the engine truly supports: cancel what is
+ * still running, retry what failed. This session's live
+ * tasks come first; the durable store keeps the record of
+ * earlier sessions underneath.
+ */
+@Composable
+fun TasksScreen(onOpenDrawer: () -> Unit) {
+    val context = LocalContext.current
+    val graph = remember { AppGraph.get(context) }
+    val scope = rememberCoroutineScope()
+    val liveTasks by graph.taskEngine.tasks.collectAsState()
+    var tick by remember { mutableStateOf(0) }
+
+    val stored = remember(tick, liveTasks) {
+        val liveIds = liveTasks.map { it.id }.toSet()
+        graph.taskHistoryStore.all()
+            .filterNot { it.id in liveIds }
+            .map { entry ->
+                AlbaTask(
+                    id = entry.id,
+                    sessionId = "",
+                    title = entry.title,
+                    risk = TaskRisk.READ_ONLY,
+                    state = runCatching { TaskState.valueOf(entry.state) }
+                        .getOrDefault(TaskState.COMPLETED),
+                    attempt = 1,
+                    attemptId = entry.id,
+                    resultText = entry.resultText,
+                    createdAtEpochMs = entry.atEpochMs,
+                    updatedAtEpochMs = entry.atEpochMs,
+                )
+            }
+    }
+    val all = (liveTasks + stored).sortedByDescending { it.createdAtEpochMs }
+    val liveIds = liveTasks.map { it.id }.toSet()
+    val timeFormat = remember {
+        DateTimeFormatter.ofPattern("EEE d MMM HH:mm", Locale.ENGLISH)
+    }
+
+    fun stateLabel(state: TaskState): String = when (state) {
+        TaskState.CREATED -> stringResource(R.string.task_state_created)
+        TaskState.QUEUED -> stringResource(R.string.task_state_queued)
+        TaskState.RUNNING -> stringResource(R.string.task_state_running)
+        TaskState.WAITING_APPROVAL -> stringResource(R.string.task_state_waiting)
+        TaskState.COMPLETED -> stringResource(R.string.task_state_completed)
+        TaskState.FAILED -> stringResource(R.string.task_state_failed)
+        TaskState.CANCELLED -> stringResource(R.string.task_state_cancelled)
+    }
+
+    val groups: List<Pair<String, List<AlbaTask>>> = listOf(
+        stringResource(R.string.tasks_group_active) to all.filter { !it.isTerminal },
+        stringResource(R.string.tasks_group_completed) to
+            all.filter { it.state == TaskState.COMPLETED },
+        stringResource(R.string.tasks_group_failed) to
+            all.filter { it.state == TaskState.FAILED },
+        stringResource(R.string.tasks_group_cancelled) to
+            all.filter { it.state == TaskState.CANCELLED },
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onOpenDrawer) {
+                Icon(
+                    imageVector = Icons.Filled.Menu,
+                    contentDescription = stringResource(R.string.nav_tasks),
+                )
+            }
+            Text(
+                text = stringResource(R.string.nav_tasks),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        if (all.isEmpty()) {
+            Text(
+                text = stringResource(R.string.settings_tasks_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 24.dp),
+            )
+        }
+        groups.forEach { (label, tasks) ->
+            if (tasks.isEmpty()) return@forEach
+            Text(
+                text = "$label (${tasks.size})",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
+            )
+            tasks.forEach { task ->
+                val whenLabel = Instant.ofEpochMilli(task.createdAtEpochMs)
+                    .atZone(ZoneId.systemDefault())
+                    .format(timeFormat)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .matteCard()
+                        .padding(14.dp),
+                ) {
+                    Text(
+                        text = task.title,
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        text = "${stateLabel(task.state)} · $whenLabel",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                    val detail = task.resultText ?: task.detail
+                    if (!detail.isNullOrBlank()) {
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                    if (task.id in liveIds && !task.isTerminal) {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    graph.taskEngine.cancel(task.id)
+                                    tick++
+                                }
+                            },
+                            modifier = Modifier.padding(top = 8.dp),
+                        ) {
+                            Text(stringResource(R.string.tasks_cancel))
+                        }
+                    }
+                    if (task.id in liveIds &&
+                        (task.state == TaskState.FAILED || task.state == TaskState.CANCELLED)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    graph.taskEngine.retry(task.id)
+                                    graph.taskEngine.processQueue()
+                                    tick++
+                                }
+                            },
+                            modifier = Modifier.padding(top = 8.dp),
+                        ) {
+                            Text(stringResource(R.string.tasks_retry))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

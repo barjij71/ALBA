@@ -182,4 +182,20 @@
     <string name="settings_automation_title">مركز الأتمتة</string>
     <string name="settings_routine_daily_agenda">الأجندة اليومية على %1$s</string>
     <string name="chat_routine_agenda_set">صافي — غادي نجيب ليك أجندتك كل نهار على %1$s</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_tasks">المهام</string>
+    <string name="nav_automations">الأتمتة</string>
+    <string name="home_greeting">كيفاش نقدر نعاونك اليوم؟</string>
+    <string name="home_today">اليوم</string>
+    <string name="home_active_tasks">المهام النشطة</string>
+    <string name="home_none_active">لا شيء يعمل الآن</string>
+    <string name="home_provider">مزود الذكاء الاصطناعي</string>
+    <string name="home_automatic">تلقائي</string>
+    <string name="tasks_group_active">نشطة</string>
+    <string name="tasks_group_completed">مكتملة</string>
+    <string name="tasks_group_failed">فاشلة</string>
+    <string name="tasks_group_cancelled">ملغاة</string>
+    <string name="tasks_cancel">إلغاء</string>
+    <string name="tasks_retry">إعادة المحاولة</string>
+    <string name="automations_hint">الروتينات كتتنشأ بطلبها من ألبا في المحادثة — مثلًا: الطقس كل صباح على 7. ومن هنا كتتحكم فيهم.</string>
 </resources>
