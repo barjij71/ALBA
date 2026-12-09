@@ -1,5 +1,6 @@
 package com.alba.assistant.ui.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,11 +39,13 @@ import com.alba.assistant.R
 import com.alba.assistant.ui.common.matteCard
 
 /**
- * The providers' own page inside Settings (Hassan's layout
- * order, 2026-12-08): every provider's vault key entry, its
- * live connection test with the provider's own error text, its
- * live model picker, and the answering-engine choice — all in
- * one dedicated place, reached from the Settings hub.
+ * The providers' home (Phase 9 §4): an overview of provider
+ * cards — name, connection state, model count, current
+ * model — each opening its own dedicated page where the key,
+ * the test and that provider's models live. Routing (which
+ * engine answers, and what happens when it cannot) is a
+ * separate page with its own responsibility. The catalogs
+ * still load themselves as soon as a key exists.
  */
 @Composable
 fun ProvidersScreen(
@@ -50,7 +54,29 @@ fun ProvidersScreen(
 ) {
     val providers by settingsViewModel.providers.collectAsState()
     val preferredEngineId by settingsViewModel.preferredEngineId.collectAsState()
-    var keyInputs by remember { mutableStateOf(mapOf<String, String>()) }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var showRouting by remember { mutableStateOf(false) }
+
+    val selected = providers.firstOrNull { it.engineId == selectedId }
+    if (selected != null) {
+        BackHandler { selectedId = null }
+        ProviderDetailScreen(
+            settingsViewModel = settingsViewModel,
+            provider = selected,
+            onBack = { selectedId = null },
+        )
+        return
+    }
+    if (showRouting) {
+        BackHandler { showRouting = false }
+        RoutingScreen(
+            settingsViewModel = settingsViewModel,
+            providers = providers,
+            preferredEngineId = preferredEngineId,
+            onBack = { showRouting = false },
+        )
+        return
+    }
 
     Column(
         modifier = Modifier
@@ -79,37 +105,163 @@ fun ProvidersScreen(
         )
 
         providers.forEach { provider ->
-            // The full catalog loads itself as soon as a key
-            // exists — the list is simply THERE (Hassan's order).
             LaunchedEffect(provider.engineId, provider.hasKey) {
                 if (provider.hasKey && provider.modelsState == ModelsState.NOT_LOADED) {
                     settingsViewModel.loadModels(provider.engineId)
                 }
             }
             Spacer(Modifier.height(16.dp))
-            // Each provider lives on its own matte card.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .matteCard()
+                    .clickable { selectedId = provider.engineId }
                     .padding(16.dp),
             ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = provider.displayName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = providerStatusText(provider),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (provider.probe == ProbeState.FAILED) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                            },
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.settings_model_current,
+                                provider.model,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        if (provider.modelsState == ModelsState.LOADED) {
+                            Text(
+                                text = stringResource(
+                                    R.string.providers_models_count,
+                                    provider.availableModels.size,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            )
+                        }
+                        if (preferredEngineId == provider.engineId) {
+                            Text(
+                                text = stringResource(R.string.providers_answering),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                    )
+                }
+            }
+        }
+
+        // Routing: its own page, its own responsibility.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .clickable { showRouting = true }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.routing_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.routing_hint_short),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+            )
+        }
+
+        CustomProviderCard(settingsViewModel)
+    }
+}
+
+/** The status line every provider surface shares. */
+@Composable
+private fun providerStatusText(provider: ProviderUiState): String =
+    when (provider.probe) {
+        ProbeState.TESTING -> stringResource(R.string.settings_probe_testing)
+        ProbeState.CONNECTED -> stringResource(R.string.settings_probe_connected)
+        ProbeState.FAILED -> stringResource(R.string.settings_probe_failed)
+        ProbeState.UNKNOWN -> if (provider.hasKey) {
+            stringResource(R.string.settings_key_saved)
+        } else {
+            stringResource(R.string.settings_no_key)
+        }
+    }
+
+/**
+ * One provider's dedicated page: its key, its live test with
+ * the provider's own error text, and ITS models — searchable,
+ * never mixed with another provider's list.
+ */
+@Composable
+private fun ProviderDetailScreen(
+    settingsViewModel: SettingsViewModel,
+    provider: ProviderUiState,
+    onBack: () -> Unit,
+) {
+    var keyInput by remember(provider.engineId) { mutableStateOf("") }
+    var modelQuery by remember(provider.engineId) { mutableStateOf("") }
+
+    LaunchedEffect(provider.engineId, provider.hasKey) {
+        if (provider.hasKey && provider.modelsState == ModelsState.NOT_LOADED) {
+            settingsViewModel.loadModels(provider.engineId)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.settings_back),
+                )
+            }
             Text(
                 text = provider.displayName,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
             Text(
-                text = when (provider.probe) {
-                    ProbeState.TESTING -> stringResource(R.string.settings_probe_testing)
-                    ProbeState.CONNECTED -> stringResource(R.string.settings_probe_connected)
-                    ProbeState.FAILED -> stringResource(R.string.settings_probe_failed)
-                    ProbeState.UNKNOWN -> if (provider.hasKey) {
-                        stringResource(R.string.settings_key_saved)
-                    } else {
-                        stringResource(R.string.settings_no_key)
-                    }
-                },
+                text = providerStatusText(provider),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (provider.probe == ProbeState.FAILED) {
                     MaterialTheme.colorScheme.error
@@ -125,8 +277,8 @@ fun ProvidersScreen(
                 )
             }
             OutlinedTextField(
-                value = keyInputs[provider.engineId] ?: "",
-                onValueChange = { keyInputs = keyInputs + (provider.engineId to it) },
+                value = keyInput,
+                onValueChange = { keyInput = it },
                 label = { Text(stringResource(R.string.settings_api_key)) },
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true,
@@ -137,11 +289,8 @@ fun ProvidersScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = {
-                        settingsViewModel.saveKey(
-                            provider.engineId,
-                            keyInputs[provider.engineId] ?: "",
-                        )
-                        keyInputs = keyInputs + (provider.engineId to "")
+                        settingsViewModel.saveKey(provider.engineId, keyInput)
+                        keyInput = ""
                     },
                 ) {
                     Text(stringResource(R.string.settings_save_key))
@@ -173,24 +322,82 @@ fun ProvidersScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
-                ModelsState.LOADED -> provider.availableModels.forEach { modelName ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { settingsViewModel.chooseModel(provider.engineId, modelName) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = provider.model == modelName, onClick = null)
-                        Text(text = modelName, style = MaterialTheme.typography.bodyMedium)
+                ModelsState.LOADED -> {
+                    if (provider.availableModels.size > 8) {
+                        OutlinedTextField(
+                            value = modelQuery,
+                            onValueChange = { modelQuery = it },
+                            label = { Text(stringResource(R.string.providers_search_models)) },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                        )
                     }
+                    provider.availableModels
+                        .filter {
+                            modelQuery.isBlank() ||
+                                it.contains(modelQuery, ignoreCase = true)
+                        }
+                        .forEach { modelName ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        settingsViewModel.chooseModel(provider.engineId, modelName)
+                                    }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = provider.model == modelName, onClick = null)
+                                Text(text = modelName, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
                 }
                 ModelsState.NOT_LOADED -> Unit
             }
-            }
         }
+    }
+}
 
-        // The answering-engine choice: also a matte card.
+/**
+ * The AI Routing page: which engine answers — and the honest
+ * fallback rule, which is the router's real behavior: a
+ * chosen engine that fails its live probe yields to the
+ * first engine that passes.
+ */
+@Composable
+private fun RoutingScreen(
+    settingsViewModel: SettingsViewModel,
+    providers: List<ProviderUiState>,
+    preferredEngineId: String?,
+    onBack: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.settings_back),
+                )
+            }
+            Text(
+                text = stringResource(R.string.routing_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Text(
+            text = stringResource(R.string.routing_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            modifier = Modifier.padding(top = 4.dp),
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -198,41 +405,40 @@ fun ProvidersScreen(
                 .matteCard()
                 .padding(16.dp),
         ) {
-        Text(
-            text = stringResource(R.string.settings_engine_choice),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = 8.dp),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { settingsViewModel.chooseEngine(null) }
-                .padding(vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(selected = preferredEngineId == null, onClick = null)
             Text(
-                text = stringResource(R.string.settings_engine_auto),
-                modifier = Modifier.padding(start = 12.dp),
+                text = stringResource(R.string.settings_engine_choice),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
-        }
-        providers.forEach { provider ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { settingsViewModel.chooseEngine(provider.engineId) }
+                    .clickable { settingsViewModel.chooseEngine(null) }
                     .padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = preferredEngineId == provider.engineId, onClick = null)
+                RadioButton(selected = preferredEngineId == null, onClick = null)
                 Text(
-                    text = provider.displayName,
+                    text = stringResource(R.string.settings_engine_auto),
                     modifier = Modifier.padding(start = 12.dp),
                 )
             }
+            providers.forEach { provider ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { settingsViewModel.chooseEngine(provider.engineId) }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = preferredEngineId == provider.engineId, onClick = null)
+                    Text(
+                        text = provider.displayName,
+                        modifier = Modifier.padding(start = 12.dp),
+                    )
+                }
+            }
         }
-        }
-        CustomProviderCard(settingsViewModel)
     }
 }
 

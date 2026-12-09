@@ -220,4 +220,10 @@
     <string name="cat_about">حول ألبا</string>
     <string name="cat_about_hint">الإصدار والبناء</string>
     <string name="about_version">الإصدار %1$s</string>
+    <string name="providers_models_count">%1$d نموذجًا</string>
+    <string name="providers_answering">محرك الإجابة</string>
+    <string name="providers_search_models">ابحث في النماذج</string>
+    <string name="routing_title">توجيه الذكاء الاصطناعي</string>
+    <string name="routing_hint_short">أي محرك يجاوب، والبديل عند الفشل</string>
+    <string name="routing_hint">إذا لم يجتز المحرك المختار فحصه الحي، تجاوب ألبا تلقائيًا بأول محرك يجتازه. والوضع التلقائي يترك للموجّه اختيار أول محرك خدام.</string>
 </resources>

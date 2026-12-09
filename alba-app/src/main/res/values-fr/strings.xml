@@ -220,4 +220,10 @@
     <string name="cat_about">À propos d’ALBA</string>
     <string name="cat_about_hint">Version et build</string>
     <string name="about_version">Version %1$s</string>
+    <string name="providers_models_count">%1$d modèles</string>
+    <string name="providers_answering">Moteur de réponse</string>
+    <string name="providers_search_models">Rechercher un modèle</string>
+    <string name="routing_title">Routage IA</string>
+    <string name="routing_hint_short">Quel moteur répond, et le repli</string>
+    <string name="routing_hint">Si le moteur choisi ne réussit pas son test en direct, ALBA répond automatiquement avec le premier moteur qui le réussit. Le mode automatique laisse le routeur choisir le premier moteur fonctionnel.</string>
 </resources>

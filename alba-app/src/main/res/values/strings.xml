@@ -220,4 +220,10 @@
     <string name="cat_about">About ALBA</string>
     <string name="cat_about_hint">Version and build</string>
     <string name="about_version">Version %1$s</string>
+    <string name="providers_models_count">%1$d models</string>
+    <string name="providers_answering">Answering engine</string>
+    <string name="providers_search_models">Search models</string>
+    <string name="routing_title">AI Routing</string>
+    <string name="routing_hint_short">Which engine answers, and the fallback</string>
+    <string name="routing_hint">If the chosen engine does not pass its live check, ALBA automatically answers with the first engine that does. Automatic lets the router pick the first working engine.</string>
 </resources>
