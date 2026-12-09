@@ -273,7 +273,8 @@ fun SettingsScreen() {
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
-            var speechRate by remember { mutableStateOf(voiceStore.speechRate()) }
+            val speedStore = remember { com.alba.assistant.settings.VoiceStore(context) }
+            var speechRate by remember { mutableStateOf(speedStore.speechRate()) }
             Row(modifier = Modifier.fillMaxWidth()) {
                 listOf(0.75f to "0.75×", 1.0f to "1×", 1.25f to "1.25×", 1.5f to "1.5×")
                     .forEach { (rate, label) ->
@@ -286,7 +287,7 @@ fun SettingsScreen() {
                             OutlinedButton(
                                 onClick = {
                                     speechRate = rate
-                                    voiceStore.saveSpeechRate(rate)
+                                    speedStore.saveSpeechRate(rate)
                                 },
                                 modifier = Modifier.weight(1f).padding(end = 6.dp),
                             ) { Text(label) }

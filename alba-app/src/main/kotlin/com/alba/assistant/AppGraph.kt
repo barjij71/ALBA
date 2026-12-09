@@ -28,6 +28,7 @@ import com.alba.memory.FileConversationStore
 import com.alba.memory.MessageAuthor
 import java.io.File
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * The app's wiring in one place: vault → engines → router, and
