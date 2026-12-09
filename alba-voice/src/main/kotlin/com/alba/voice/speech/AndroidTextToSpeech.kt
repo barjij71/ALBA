@@ -95,7 +95,10 @@ class AndroidTextToSpeech(
                 }
             }
         }
-        awaitClose { }
+        // If the collector goes away (a stop, a watchdog
+        // timeout), the utterance must not keep playing on
+        // its own behind the next turn.
+        awaitClose { engine?.stop() }
     }
 
     override fun stopSpeaking() {

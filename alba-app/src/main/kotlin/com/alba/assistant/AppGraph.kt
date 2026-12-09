@@ -900,10 +900,16 @@ class AppGraph private constructor(context: Context) {
     }
 
     private val chatCloudTts by lazy {
-        com.alba.voice.speech.CloudTextToSpeech(
-            synthesizer = { text -> geminiSpeech.synthesize(text) },
-            player = com.alba.voice.speech.AndroidPcmPlayer(),
-            sampleRate = com.alba.ai.GeminiSpeechSynthesizer.SAMPLE_RATE,
+        // Same promise as the voice screen: the cloud voice
+        // first, the device voice behind it — a cloud failure
+        // never leaves a reply unspoken.
+        com.alba.voice.speech.FallbackTextToSpeech(
+            primary = com.alba.voice.speech.CloudTextToSpeech(
+                synthesizer = { text -> geminiSpeech.synthesize(text) },
+                player = com.alba.voice.speech.AndroidPcmPlayer(),
+                sampleRate = com.alba.ai.GeminiSpeechSynthesizer.SAMPLE_RATE,
+            ),
+            fallback = chatDeviceTts,
         )
     }
 

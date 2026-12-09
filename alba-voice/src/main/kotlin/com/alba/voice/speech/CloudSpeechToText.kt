@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
  * request per utterance, nothing streamed, nothing stored.
  */
 class CloudSpeechToText(
-    private val capture: PcmCapture,
+    private val captureFactory: () -> PcmCapture,
     private val transcriber: suspend (ByteArray, Int) -> String,
     private val sampleRate: Int = SAMPLE_RATE,
 ) : SpeechToText {
@@ -34,6 +34,13 @@ class CloudSpeechToText(
 
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     override fun listen(): Flow<SttEvent> = callbackFlow {
+        // A FRESH capture per session: sessions overlap in real
+        // life (the barge-in watch runs while a turn ends, the
+        // next listen starts as the old flow closes), and one
+        // shared recorder's stop() used to kill the NEXT
+        // session's microphone — she went deaf after the first
+        // answer and no turn ever completed again (2026-12-09).
+        val capture = captureFactory()
         val pcm = ByteArrayOutputStream()
         val lock = Any()
 
@@ -69,7 +76,13 @@ class CloudSpeechToText(
         )
 
         // Silence/cap watcher: live mode has no button release,
-        // so a finished utterance must end itself.
+        // so a finished utterance must end itself. The last
+        // condition is a WALL-CLOCK deadline: if the capture
+        // died silently (no chunks ever arrive), capturedMs
+        // never grows and the capture cap alone would leave
+        // this session — and the whole conversation — hanging
+        // forever. A turn must always end.
+        val startedAtMs = System.currentTimeMillis()
         val watcher = launch {
             while (!signal.isCompleted) {
                 delay(WATCH_INTERVAL_MS)
@@ -79,6 +92,9 @@ class CloudSpeechToText(
                     signal.complete(Unit)
                 }
                 if (capturedMs.get() >= MAX_CAPTURE_MS) {
+                    signal.complete(Unit)
+                }
+                if (System.currentTimeMillis() - startedAtMs >= MAX_CAPTURE_MS + 5_000L) {
                     signal.complete(Unit)
                 }
             }

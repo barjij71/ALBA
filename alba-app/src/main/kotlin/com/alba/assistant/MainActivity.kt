@@ -42,7 +42,7 @@ import com.alba.assistant.ui.voice.VoiceScreen
  * voice, settings); the chat header's voice-call button and the
  * bottom bar both lead to the same voice screen.
  */
-class MainActivity : androidx.fragment.app.FragmentActivity() {
+class MainActivity : ComponentActivity() {
 
     companion object {
         /** Widget taps carry this: open straight into her voice screen. */
@@ -102,32 +102,46 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         }
     }
 
-    /** The system biometric / device-credential prompt. */
+    /**
+     * The system biometric / device-credential prompt — the
+     * FRAMEWORK prompt (android.hardware.biometrics), on
+     * purpose: the androidx prompt forces the activity to be a
+     * FragmentActivity, and a FragmentActivity host breaks
+     * every ActivityResult launcher in the app ("Can only use
+     * lower 16 bits for requestCode" — the attach picker died
+     * on tap, proven on the rig 2026-12-09). The framework
+     * prompt needs no special activity at all.
+     */
     private fun promptUnlock(onSuccess: () -> Unit, onError: (String) -> Unit) {
-        val prompt = androidx.biometric.BiometricPrompt(
-            this,
-            androidx.core.content.ContextCompat.getMainExecutor(this),
-            object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+        val builder = android.hardware.biometrics.BiometricPrompt.Builder(this)
+            .setTitle(getString(R.string.lock_title))
+            .setSubtitle(getString(R.string.lock_subtitle))
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            builder.setAllowedAuthenticators(
+                android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            builder.setDeviceCredentialAllowed(true)
+        }
+        val prompt = builder.build()
+        val executor = java.util.concurrent.Executor { command -> runOnUiThread(command) }
+        prompt.authenticate(
+            android.os.CancellationSignal(),
+            executor,
+            object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(
-                    result: androidx.biometric.BiometricPrompt.AuthenticationResult,
+                    result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?,
                 ) {
                     onSuccess()
                 }
 
-                override fun onAuthenticationError(code: Int, message: CharSequence) {
-                    onError(message.toString())
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                    onError(errString?.toString() ?: getString(R.string.lock_failed))
                 }
             },
         )
-        val info = androidx.biometric.BiometricPrompt.PromptInfo.Builder()
-            .setTitle(getString(R.string.lock_title))
-            .setSubtitle(getString(R.string.lock_subtitle))
-            .setAllowedAuthenticators(
-                androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
-            )
-            .build()
-        prompt.authenticate(info)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

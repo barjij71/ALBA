@@ -49,7 +49,7 @@ class CloudSpeechToTextTest {
         val capture = FakeCapture()
         var transcribedBytes = -1
         val stt = CloudSpeechToText(
-            capture = capture,
+            captureFactory = { capture },
             transcriber = { pcm, rate ->
                 transcribedBytes = pcm.size
                 assertEquals(16_000, rate)
@@ -76,7 +76,7 @@ class CloudSpeechToTextTest {
     fun `silence after speech ends a live utterance by itself`() = runTest {
         val capture = FakeCapture()
         val stt = CloudSpeechToText(
-            capture = capture,
+            captureFactory = { capture },
             transcriber = { _, _ -> "live words" },
         )
 
@@ -98,7 +98,7 @@ class CloudSpeechToTextTest {
         val capture = FakeCapture()
         var transcriberCalled = false
         val stt = CloudSpeechToText(
-            capture = capture,
+            captureFactory = { capture },
             transcriber = { _, _ -> transcriberCalled = true; "unused" },
         )
 
@@ -117,7 +117,7 @@ class CloudSpeechToTextTest {
     fun `a transcriber failure surfaces its own message`() = runTest {
         val capture = FakeCapture()
         val stt = CloudSpeechToText(
-            capture = capture,
+            captureFactory = { capture },
             transcriber = { _, _ -> throw IllegalStateException("provider is down") },
         )
 

@@ -170,10 +170,27 @@ class VoiceSessionController(
                 }
             }
         }
-        textToSpeech.speak(reply).collect { event ->
-            if (event is TtsEvent.Error) {
-                _state.value = _state.value.copy(error = event.reason)
+        // A speech watchdog: synthesis or playback that hangs
+        // (a wedged audio track, an engine that never calls
+        // back) must not wedge the conversation in SPEAKING
+        // forever — after the budget the speech is stopped and
+        // the turn ends, so the next attempt can always listen
+        // again. The budget is generous: real-time playback of
+        // the whole reply plus synthesis slack.
+        val budgetMs = (30_000L + reply.length * 120L).coerceAtMost(240_000L)
+        val finished = kotlinx.coroutines.withTimeoutOrNull(budgetMs) {
+            textToSpeech.speak(reply).collect { event ->
+                if (event is TtsEvent.Error) {
+                    _state.value = _state.value.copy(error = event.reason)
+                }
             }
+            true
+        }
+        if (finished == null) {
+            textToSpeech.stopSpeaking()
+            _state.value = _state.value.copy(
+                error = "the voice took too long and was stopped",
+            )
         }
         watchJob.cancel()
         speechToText.stopListening()

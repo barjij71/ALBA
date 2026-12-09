@@ -102,6 +102,7 @@ class CloudTextToSpeech(
     override fun speak(text: String): Flow<TtsEvent> = flow {
         stopped = false
         emit(TtsEvent.Started)
+        var playedAny = false
         try {
             val chunks = splitIntoSentences(text)
             if (chunks.isEmpty()) {
@@ -112,15 +113,21 @@ class CloudTextToSpeech(
                 if (stopped) break
                 val pcm = synthesizer(chunk)
                 if (pcm.isEmpty()) {
-                    emit(TtsEvent.Error("The voice engine returned no audio"))
+                    emit(
+                        TtsEvent.Error(
+                            "The voice engine returned no audio",
+                            afterAudio = playedAny,
+                        ),
+                    )
                     return@flow
                 }
                 if (stopped) break
                 player.play(pcm, sampleRate)
+                playedAny = true
             }
             emit(TtsEvent.Done)
         } catch (e: Exception) {
-            emit(TtsEvent.Error(e.message ?: "The voice engine failed"))
+            emit(TtsEvent.Error(e.message ?: "The voice engine failed", afterAudio = playedAny))
         }
     }
 
@@ -177,5 +184,44 @@ class CloudTextToSpeech(
             if (rest.isNotEmpty()) parts.add(rest)
             return parts
         }
+    }
+}
+
+/**
+ * Two voices, one promise: she speaks. The primary (her cloud
+ * voice) goes first; when it fails BEFORE any audio was heard
+ * — a quota wall, a model the account cannot reach, a network
+ * cut — the fallback (the phone's own engine) says the same
+ * reply instead of leaving her mute, which is exactly the
+ * failure Hassan hit on 2026-12-09: the answer sat in chat,
+ * spoken by no one. A failure after some audio already played
+ * is NOT retried on the second voice (he would hear the first
+ * half twice); it surfaces as the error it is.
+ */
+class FallbackTextToSpeech(
+    private val primary: TextToSpeech,
+    private val fallback: TextToSpeech,
+) : TextToSpeech {
+
+    override fun speak(text: String): Flow<TtsEvent> = flow {
+        var failure: TtsEvent.Error? = null
+        primary.speak(text).collect { event ->
+            if (event is TtsEvent.Error) {
+                failure = event
+            } else {
+                emit(event)
+            }
+        }
+        val failed = failure ?: return@flow
+        if (failed.afterAudio) {
+            emit(failed)
+            return@flow
+        }
+        fallback.speak(text).collect { event -> emit(event) }
+    }
+
+    override fun stopSpeaking() {
+        primary.stopSpeaking()
+        fallback.stopSpeaking()
     }
 }

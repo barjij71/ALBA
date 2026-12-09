@@ -43,7 +43,7 @@ class VoiceViewModel(
     private val speechToText: com.alba.voice.speech.SpeechToText =
         if (graph.vault.has(com.alba.assistant.data.KeystoreVault.KEY_GEMINI)) {
             com.alba.voice.speech.CloudSpeechToText(
-                capture = com.alba.voice.audio.MicLevelRecorder(),
+                captureFactory = { com.alba.voice.audio.MicLevelRecorder() },
                 transcriber = { pcm, rate -> graph.geminiTranscriber.transcribe(pcm, rate) },
             )
         } else {
@@ -54,14 +54,23 @@ class VoiceViewModel(
         }
 
     // Her real voice when a Gemini key exists — the provider's
-    // synthesized speech, not the phone's built-in engine. The
-    // device engine remains only as the honest fallback.
+    // synthesized speech, not the phone's built-in engine. But
+    // a cloud failure must never leave her mute (2026-12-09:
+    // the reply sat in chat, spoken by no one): the device
+    // engine stands behind the cloud voice and speaks the same
+    // reply whenever the cloud fails before any audio played.
     private val textToSpeech: com.alba.voice.speech.TextToSpeech =
         if (graph.vault.has(com.alba.assistant.data.KeystoreVault.KEY_GEMINI)) {
-            com.alba.voice.speech.CloudTextToSpeech(
-                synthesizer = { text -> graph.geminiSpeech.synthesize(text) },
-                player = com.alba.voice.speech.AndroidPcmPlayer(),
-                sampleRate = com.alba.ai.GeminiSpeechSynthesizer.SAMPLE_RATE,
+            com.alba.voice.speech.FallbackTextToSpeech(
+                primary = com.alba.voice.speech.CloudTextToSpeech(
+                    synthesizer = { text -> graph.geminiSpeech.synthesize(text) },
+                    player = com.alba.voice.speech.AndroidPcmPlayer(),
+                    sampleRate = com.alba.ai.GeminiSpeechSynthesizer.SAMPLE_RATE,
+                ),
+                fallback = AndroidTextToSpeech(
+                    context.applicationContext,
+                    language = Locale.forLanguageTag(recognitionTag),
+                ),
             )
         } else {
             AndroidTextToSpeech(

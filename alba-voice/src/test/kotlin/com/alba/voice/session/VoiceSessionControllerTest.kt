@@ -211,6 +211,47 @@ class VoiceSessionControllerTest {
         controller.stop()
     }
 
+    /** A voice engine wedged hard: its flow never ends, and stop changes nothing. */
+    private class WedgedTts : TextToSpeech {
+        var stopCalls = 0
+
+        override fun speak(text: String): Flow<TtsEvent> = flow {
+            emit(TtsEvent.Started)
+            delay(Long.MAX_VALUE)
+        }
+
+        override fun stopSpeaking() {
+            stopCalls++
+        }
+    }
+
+    @Test
+    fun `a wedged voice engine cannot wedge the conversation`() = runTest {
+        // Hassan's phone, 2026-12-09: the first answer was
+        // written in chat but never spoken, and every later
+        // attempt was dead — the controller sat in SPEAKING
+        // forever. The watchdog must end the turn on its own.
+        val stt = FakeStt(listOf(SttEvent.Final("hello alba")), emptyList())
+        val tts = WedgedTts()
+        val replies = RecordingReplies()
+        val controller = VoiceSessionController(stt, tts, replies, backgroundScope)
+
+        controller.pushToTalk()
+        // The budget for this short reply is ~32 virtual seconds.
+        repeat(6_000) {
+            if (controller.state.value.phase == VoicePhase.IDLE &&
+                controller.state.value.error != null
+            ) {
+                return@repeat
+            }
+            delay(10)
+        }
+
+        assertEquals(VoicePhase.IDLE, controller.state.value.phase)
+        assertTrue(controller.state.value.error!!.contains("took too long"))
+        assertTrue(tts.stopCalls >= 1)
+    }
+
     @Test
     fun `push to talk while a turn is running is ignored`() = runTest {
         val stt = FakeStt(listOf(SttEvent.Final("one")), emptyList())

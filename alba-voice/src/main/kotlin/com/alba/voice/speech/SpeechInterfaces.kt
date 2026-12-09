@@ -30,7 +30,13 @@ interface SpeechToText {
 sealed interface TtsEvent {
     data object Started : TtsEvent
     data object Done : TtsEvent
-    data class Error(val reason: String) : TtsEvent
+
+    /**
+     * Speech failed. [afterAudio] is true when some of the
+     * reply was already heard before the failure — a fallback
+     * voice must not re-speak what he already heard.
+     */
+    data class Error(val reason: String, val afterAudio: Boolean = false) : TtsEvent
 }
 
 /** Text-to-speech seam. [speak] completes its flow with Done or Error. */
