@@ -515,25 +515,33 @@ fun ChatScreen(
                             ),
                         ),
                 )
+                // Greeting over the dark sky at the portrait's
+                // top, chips over her black shirt at the bottom
+                // — her face stays completely clear between
+                // them (the first proof shot had the text
+                // crossing her face; his reference keeps it
+                // above her).
                 Column(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
                         text = stringResource(R.string.hero_greeting),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 26.dp),
                     )
-                    Spacer(Modifier.height(14.dp))
                     val chipWeather = stringResource(R.string.hero_chip_weather)
                     val chipSearch = stringResource(R.string.hero_chip_search)
                     val chipMemory = stringResource(R.string.hero_chip_memory)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(bottom = 20.dp),
                     ) {
                         AssistChip(onClick = { input = chipWeather }, label = { Text(chipWeather) })
                         AssistChip(onClick = { input = chipSearch }, label = { Text(chipSearch) })
