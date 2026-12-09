@@ -115,7 +115,10 @@ class CalendarAccess(private val context: Context) {
                 arrayOf(
                     CalendarContract.Calendars._ID,
                     CalendarContract.Calendars.IS_PRIMARY,
-                    CalendarContract.CalendarColumns.CAL_ACCESS_LEVEL,
+                    // CalendarColumns.CAL_ACCESS_LEVEL — the
+                    // interface is protected in CalendarContract,
+                    // so the column travels by its real name.
+                    "access_level",
                 ),
                 null,
                 null,
