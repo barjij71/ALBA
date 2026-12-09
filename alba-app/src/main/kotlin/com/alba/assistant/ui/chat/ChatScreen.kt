@@ -492,11 +492,17 @@ fun ChatScreen(
                     .weight(1f)
                     .fillMaxWidth(),
             ) {
+                // Fit, never Crop: «صورة كاملة» means the
+                // WHOLE picture — every crop window sliced her
+                // face differently per screen size and the
+                // chips kept landing on it. Fit shows the
+                // entire portrait at any size; its own dark
+                // background melts into the app's.
                 Image(
                     painter = painterResource(R.drawable.alba_portrait),
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter,
+                    contentScale = ContentScale.Fit,
+                    alignment = Alignment.Center,
                     modifier = Modifier.fillMaxSize(),
                 )
                 // A soft scrim rising from the bottom so the
