@@ -122,6 +122,14 @@ class VoiceSessionController(
             setPhase(VoicePhase.THINKING, caption = userText)
             val reply = try {
                 replyProvider.replyTo(userText)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // stop() cancels the turn job; the cancelled
+                // coroutine must not then write its cancellation
+                // into state as an "error" AFTER stop() already
+                // reset it — that is exactly how
+                // "StandaloneCoroutine was cancelled" landed in
+                // Hassan's log as a phantom voice failure.
+                throw e
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     phase = VoicePhase.IDLE,

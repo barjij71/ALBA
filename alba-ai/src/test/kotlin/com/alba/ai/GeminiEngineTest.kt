@@ -60,6 +60,28 @@ class GeminiEngineTest {
     }
 
     @Test
+    fun `probe pings on the lite model, never the chosen chat model`() = runBlocking {
+        val transport = FakeTransport(HttpResult(200, replyJson))
+        val engine = GeminiEngine(
+            { "k" },
+            transport,
+            modelOverride = { "gemini-3.6-flash" },
+        )
+        assertTrue(engine.probe())
+        val url = transport.requests.single().first
+        assertTrue(url, url.contains("gemini-3.5-flash-lite"))
+    }
+
+    @Test
+    fun `probe counts a rate limit as alive — the provider answered`() =
+        kotlinx.coroutines.test.runTest {
+            // postWithRetry retries a 429 once; the second 429
+            // becomes the RATE_LIMITED marker — limited, not dead.
+            val transport = FakeTransport(HttpResult(429, "{}"), HttpResult(429, "{}"))
+            assertTrue(GeminiEngine({ "k" }, transport).probe())
+        }
+
+    @Test
     fun `grounded chat sends the search tool and parses its sources`() = runBlocking {
         val groundedJson = """{"candidates":[{"content":{"role":"model","parts":[{"text":"Found it"}]},""" +
             """"groundingMetadata":{"groundingChunks":[""" +

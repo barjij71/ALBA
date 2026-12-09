@@ -168,7 +168,23 @@ class ChatViewModel(
     fun refreshEngineStatus(probe: suspend () -> EngineStatus) {
         viewModelScope.launch {
             _engineStatus.value = try {
-                probe()
+                probe().also { status ->
+                    // Into her black box: the next log he sends
+                    // shows WHICH engine was answering, so a
+                    // silent fall to a slow engine is visible.
+                    when (status) {
+                        is EngineStatus.Connected ->
+                            com.alba.assistant.diag.AlbaLog.info(
+                                "Engine",
+                                "answering with ${status.engineId}",
+                            )
+                        EngineStatus.NoEngineConnected ->
+                            com.alba.assistant.diag.AlbaLog.warn(
+                                "Engine",
+                                "no engine connected",
+                            )
+                    }
+                }
             } catch (e: Exception) {
                 EngineStatus.NoEngineConnected
             }

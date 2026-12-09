@@ -116,6 +116,10 @@ class CloudSpeechToText(
                 } else {
                     trySend(SttEvent.Final(text))
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // The session ending on purpose is not an
+                // error — never report it as one.
+                throw e
             } catch (e: Exception) {
                 trySend(SttEvent.Error(e.message ?: "transcription failed"))
             }

@@ -50,6 +50,13 @@ class OpenAiEngineTest {
     }
 
     @Test
+    fun `probe counts a rate limit as alive — the provider answered`() =
+        kotlinx.coroutines.test.runTest {
+            val transport = FakeTransport(HttpResult(429, "{}"), HttpResult(429, "{}"))
+            assertTrue(OpenAiEngine({ "k" }, transport).probe())
+        }
+
+    @Test
     fun `without a key nothing is sent and chat refuses`() = runBlocking {
         val transport = FakeTransport(HttpResult(200, replyJson))
         val engine = OpenAiEngine(apiKeyProvider = { null }, transport = transport)

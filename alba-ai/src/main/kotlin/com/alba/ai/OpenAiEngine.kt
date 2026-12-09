@@ -26,10 +26,22 @@ class OpenAiEngine(
     override val model: String
         get() = modelOverride()?.takeIf { it.isNotBlank() } ?: defaultModel
 
-    override suspend fun probe(): Boolean = try {
-        chat(listOf(ChatTurn(ChatRole.USER, "ping"))).isNotBlank()
-    } catch (e: Exception) {
-        false
+    /**
+     * A rate-limit answer still proves the engine: the
+     * provider answered, the key is valid, the model exists —
+     * quota is a state, not a death. A real chat surfaces
+     * RATE_LIMITED honestly when it actually hits the wall.
+     */
+    override suspend fun probe(): Boolean {
+        return try {
+            chat(listOf(ChatTurn(ChatRole.USER, "ping"))).isNotBlank()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: EngineException) {
+            e.message == RateLimits.RATE_LIMITED
+        } catch (e: Exception) {
+            false
+        }
     }
 
     override suspend fun chat(turns: List<ChatTurn>): String {

@@ -102,7 +102,15 @@ class EngineRouterTest {
     }
 
     @Test
-    fun `status always probes fresh, never from cache`() = runBlocking {
+    fun `status respects the probe cache, then tells the truth after it`() = runBlocking {
+        // Changed 2026-12-09: status() used to invalidate the
+        // cache and re-probe on EVERY call — the chat header
+        // asks on every screen appearance, and each probe round
+        // burned the chat models' quotas (Gemini's 5/minute
+        // first), which then made the probe itself fail and
+        // handed his conversation to a slower engine. Within
+        // the TTL the cached winner stands; past it, status
+        // probes again and reports what it finds.
         var now = 0L
         val registry = EngineRegistry()
         val engine = CountingEngine("gemini", true)
@@ -110,6 +118,9 @@ class EngineRouterTest {
         val router = EngineRouter(registry) { now }
         router.activeEngine()
         engine.probeResult = false
+        assertEquals(EngineStatus.Connected("gemini"), router.status())
+        assertEquals(1, engine.probeCalls)
+        now = EngineRouter.PROBE_CACHE_TTL_MS + 1
         assertEquals(EngineStatus.NoEngineConnected, router.status())
         assertTrue(engine.probeCalls >= 2)
     }

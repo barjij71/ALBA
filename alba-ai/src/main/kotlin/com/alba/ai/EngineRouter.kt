@@ -14,7 +14,7 @@ package com.alba.ai
  * every reply pay for two trips. A probe winner is therefore
  * cached for [PROBE_CACHE_TTL_MS]; within the window the cached
  * engine serves immediately. The cache never manufactures
- * truth: [status] always probes fresh, a chat failure
+ * truth: [status] reports the cached probe winner, a chat failure
  * invalidates the cache via [invalidateCache], and switching
  * engines clears it at once.
  */
@@ -83,9 +83,17 @@ class EngineRouter(
         return winner
     }
 
-    /** Truthful status: Connected only when an engine probes true RIGHT NOW. */
+    /**
+     * Truthful status, cache-respecting: Connected only for an
+     * engine that probes true, with the probe at most
+     * [PROBE_CACHE_TTL_MS] old. (This used to invalidate the
+     * cache and re-probe on EVERY call — the chat header asks
+     * on every screen appearance, and each probe round burned
+     * the chat models' quotas, Gemini's tiny one first. The
+     * Doctor's per-engine probes remain the fresh, deep
+     * examination; this is the everyday status.)
+     */
     suspend fun status(): EngineStatus {
-        invalidateCache()
         val active = activeEngine() ?: return EngineStatus.NoEngineConnected
         return EngineStatus.Connected(active.id)
     }

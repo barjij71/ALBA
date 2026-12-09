@@ -26,10 +26,34 @@ class GeminiEngine(
     override val model: String
         get() = modelOverride()?.takeIf { it.isNotBlank() } ?: defaultModel
 
-    override suspend fun probe(): Boolean = try {
-        chat(listOf(ChatTurn(ChatRole.USER, "ping"))).isNotBlank()
-    } catch (e: Exception) {
-        false
+    /**
+     * The probe pings on the pinned lite model, never on the
+     * chat model: the chat model may sit behind a tiny free
+     * quota (his gemini-3.6-flash: 5 requests/minute), and a
+     * probe that burns that quota — then reports the engine
+     * dead when the quota bites — hands his whole conversation
+     * to a slower engine (proven on his phone 2026-12-09:
+     * "Answering with NVIDIA" while Gemini was merely limited).
+     * A rate-limit answer still proves the engine: the provider
+     * answered, the key is valid, the model exists — quota is a
+     * state, not a death, and a real chat surfaces RATE_LIMITED
+     * honestly when it actually hits the wall.
+     */
+    override suspend fun probe(): Boolean {
+        return try {
+            replyText(
+                callGemini(
+                    buildPayload(listOf(ChatTurn(ChatRole.USER, "ping"))),
+                    modelId = PROBE_MODEL,
+                ),
+            ).isNotBlank()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: EngineException) {
+            e.message == RateLimits.RATE_LIMITED
+        } catch (e: Exception) {
+            false
+        }
     }
 
     override suspend fun chat(turns: List<ChatTurn>): String =
@@ -183,12 +207,15 @@ class GeminiEngine(
     }
 
     /** Sends one generateContent call; returns the parsed root. */
-    private suspend fun callGemini(payload: Map<String, Any?>): Map<*, *> {
+    private suspend fun callGemini(
+        payload: Map<String, Any?>,
+        modelId: String = model,
+    ): Map<*, *> {
         val key = apiKeyProvider()?.takeIf { it.isNotBlank() }
             ?: throw EngineException("Gemini API key is not configured")
         val result = RateLimits.postWithRetry(
             transport = transport,
-            url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
+            url = "https://generativelanguage.googleapis.com/v1beta/models/$modelId:generateContent",
             headers = mapOf("x-goog-api-key" to key),
             body = MiniJson.stringify(payload),
         )
@@ -259,5 +286,12 @@ class GeminiEngine(
         // picker (fed by listModels) is the durable fix — this
         // constant is only the starting point.
         const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
+
+        /**
+         * The probe's own model: the fast lite tier, whose
+         * quota is far larger than a flagship chat model's —
+         * the same decoupling the transcription path uses.
+         */
+        const val PROBE_MODEL = "gemini-3.5-flash-lite"
     }
 }

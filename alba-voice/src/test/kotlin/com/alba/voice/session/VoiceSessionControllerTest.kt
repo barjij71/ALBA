@@ -104,6 +104,34 @@ class VoiceSessionControllerTest {
     }
 
     @Test
+    fun `stopping mid-reply leaves no phantom cancellation error`() = runTest {
+        // His phone, 2026-12-09: leaving the voice screen while
+        // she was answering put "StandaloneCoroutine was
+        // cancelled" in the log as a voice ERROR — stop()
+        // cancels the turn job, and the cancelled coroutine then
+        // wrote its own cancellation into state as a failure.
+        val stt = FakeStt(listOf(SttEvent.Final("أهلا")))
+        val tts = FakeTts()
+        val hanging = object : ReplyProvider {
+            override suspend fun replyTo(userText: String): String {
+                kotlinx.coroutines.delay(Long.MAX_VALUE)
+                return ""
+            }
+        }
+        val controller = VoiceSessionController(stt, tts, hanging, backgroundScope)
+
+        controller.pushToTalk()
+        awaitCondition("the turn is thinking") {
+            controller.state.value.phase == VoicePhase.THINKING
+        }
+        controller.stop()
+        advanceUntilIdle()
+
+        assertNull(controller.state.value.error)
+        assertEquals(VoicePhase.IDLE, controller.state.value.phase)
+    }
+
+    @Test
     fun `a recognition error is reported and nothing is answered or spoken`() = runTest {
         val stt = FakeStt(listOf(SttEvent.Error("no recognizer on this device")))
         val tts = FakeTts()

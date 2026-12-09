@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /** The cloud voice seam: events, playback delegation, stop. */
@@ -22,6 +23,28 @@ class CloudTextToSpeechTest {
         override fun stop() {
             stopCalls++
         }
+    }
+
+    @Test
+    fun `a cancellation propagates — it is not a voice failure`() = runBlocking {
+        // His log, 2026-12-09: "ERROR Voice: StandaloneCoroutine
+        // was cancelled" — a session ending on purpose was
+        // being reported as her voice breaking.
+        val tts = CloudTextToSpeech(
+            synthesizer = {
+                throw kotlinx.coroutines.CancellationException(
+                    "StandaloneCoroutine was cancelled",
+                )
+            },
+            player = FakePlayer(),
+        )
+        try {
+            tts.speak("أهلا").toList()
+            fail("the cancellation must propagate, not become an Error event")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // expected: the session ended on purpose
+        }
+        Unit
     }
 
     @Test

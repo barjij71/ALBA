@@ -34,7 +34,14 @@ class AndroidPcmPlayer : PcmPlayer {
         val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                    // MEDIA, not ASSISTANCE_ACCESSIBILITY: the
+                    // accessibility stream rides its own volume
+                    // on OnePlus and can sit near-silent while
+                    // the media volume he actually controls is
+                    // loud — she was speaking into a stream he
+                    // could not hear (his "أنا لا أسمعك",
+                    // 2026-12-09).
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build(),
             )
@@ -58,9 +65,24 @@ class AndroidPcmPlayer : PcmPlayer {
                 offset += written
             }
             if (!stopped) {
-                // Let the tail drain before reporting completion.
-                val remainingMs = ((pcm.size - offset).coerceAtLeast(0) / 2 * 1000L) / sampleRate
-                if (remainingMs > 0) Thread.sleep(remainingMs)
+                // Drain for real: write() returning means the
+                // bytes are BUFFERED, not heard — and stop() in
+                // the finally block discards whatever has not
+                // played yet. (The old wait measured the
+                // UNWRITTEN bytes, which are zero at this
+                // point, so the tail of every sentence was
+                // discarded.) Wait until the playback head has
+                // consumed the frames, with a hard deadline so
+                // a stuck track can never hang the turn.
+                val totalFrames = pcm.size / 2
+                val deadlineMs = System.currentTimeMillis() +
+                    (totalFrames * 1000L / sampleRate) + 2_000L
+                while (!stopped &&
+                    track.playbackHeadPosition < totalFrames &&
+                    System.currentTimeMillis() < deadlineMs
+                ) {
+                    Thread.sleep(20)
+                }
             }
         } finally {
             runCatching { track.stop() }
@@ -126,6 +148,13 @@ class CloudTextToSpeech(
                 playedAny = true
             }
             emit(TtsEvent.Done)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // A cancellation is the session ending ON PURPOSE
+            // (stop, watchdog, screen closed) — never a voice
+            // failure. Reporting it as one put
+            // "StandaloneCoroutine was cancelled" in Hassan's
+            // log as if her voice had broken (2026-12-09).
+            throw e
         } catch (e: Exception) {
             emit(TtsEvent.Error(e.message ?: "The voice engine failed", afterAudio = playedAny))
         }
