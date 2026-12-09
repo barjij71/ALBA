@@ -506,7 +506,7 @@ fun ChatScreen(
                     painter = painterResource(R.drawable.alba_portrait),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    alignment = Alignment(0f, -0.8f),
+                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.8f),
                     modifier = Modifier.fillMaxSize(),
                 )
                 // A soft scrim rising from the bottom so the
