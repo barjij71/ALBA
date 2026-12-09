@@ -198,4 +198,26 @@
     <string name="tasks_cancel">Annuler</string>
     <string name="tasks_retry">Réessayer</string>
     <string name="automations_hint">Les routines se créent en les demandant à ALBA dans le chat — par exemple, la météo chaque matin à 7. Elles se gèrent ici.</string>
+    <string name="cat_general">Général</string>
+    <string name="cat_general_hint">Langue et style de réponse</string>
+    <string name="cat_ai">Intelligence IA</string>
+    <string name="cat_ai_hint">Fournisseurs, modèles et usage</string>
+    <string name="cat_memory">Mémoire</string>
+    <string name="cat_voice">Voix et audio</string>
+    <string name="cat_voice_hint">Reconnaissance, vitesse et lecture</string>
+    <string name="cat_agent">Agent et autonomie</string>
+    <string name="cat_agent_hint">Ce qu’elle peut faire seule</string>
+    <string name="cat_automation">Automatisation</string>
+    <string name="cat_automation_hint">Routines permanentes</string>
+    <string name="cat_integrations">Intégrations</string>
+    <string name="cat_integrations_hint">Calendrier et contacts</string>
+    <string name="cat_security">Confidentialité et sécurité</string>
+    <string name="cat_security_hint">Verrouillage de l’application</string>
+    <string name="cat_backup">Stockage et sauvegarde</string>
+    <string name="cat_backup_hint">Exporter et restaurer vos données</string>
+    <string name="cat_diagnostics">Diagnostic et système</string>
+    <string name="cat_diagnostics_hint">Journaux, le Docteur et l’historique</string>
+    <string name="cat_about">À propos d’ALBA</string>
+    <string name="cat_about_hint">Version et build</string>
+    <string name="about_version">Version %1$s</string>
 </resources>

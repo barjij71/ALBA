@@ -12,10 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -29,7 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,6 +62,7 @@ fun SettingsScreen() {
     var showDiag by remember { mutableStateOf(false) }
     var showMemory by remember { mutableStateOf(false) }
     var showTasks by remember { mutableStateOf(false) }
+    var category by remember { mutableStateOf<String?>(null) }
     var usageTick by remember { mutableStateOf(0) }
     val graph = remember { AppGraph.get(context) }
     val settingsViewModel: SettingsViewModel = viewModel { SettingsViewModel(graph) }
@@ -86,17 +94,97 @@ fun SettingsScreen() {
         return
     }
 
+    if (category != null) {
+        BackHandler { category = null }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
     ) {
-        Text(
-            text = stringResource(R.string.settings_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-        )
+        if (category == null) {
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { category = null }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.settings_title),
+                    )
+                }
+                Text(
+                    text = stringResource(
+                        when (category) {
+                            "general" -> R.string.cat_general
+                            "ai" -> R.string.cat_ai
+                            "memory" -> R.string.cat_memory
+                            "voice" -> R.string.cat_voice
+                            "agent" -> R.string.cat_agent
+                            "automation" -> R.string.cat_automation
+                            "integrations" -> R.string.cat_integrations
+                            "security" -> R.string.cat_security
+                            "backup" -> R.string.cat_backup
+                            "diagnostics" -> R.string.cat_diagnostics
+                            else -> R.string.cat_about
+                        },
+                    ),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+        if (category != null) {
+            BackHandler { category = null }
+        }
+        when (category) {
+            null -> {
+                listOf(
+                    Triple("general", R.string.cat_general, R.string.cat_general_hint),
+                    Triple("ai", R.string.cat_ai, R.string.cat_ai_hint),
+                    Triple("memory", R.string.cat_memory, R.string.settings_memory_hint),
+                    Triple("voice", R.string.cat_voice, R.string.cat_voice_hint),
+                    Triple("agent", R.string.cat_agent, R.string.cat_agent_hint),
+                    Triple("automation", R.string.cat_automation, R.string.cat_automation_hint),
+                    Triple("integrations", R.string.cat_integrations, R.string.cat_integrations_hint),
+                    Triple("security", R.string.cat_security, R.string.cat_security_hint),
+                    Triple("backup", R.string.cat_backup, R.string.cat_backup_hint),
+                    Triple("diagnostics", R.string.cat_diagnostics, R.string.cat_diagnostics_hint),
+                    Triple("about", R.string.cat_about, R.string.cat_about_hint),
+                ).forEach { (id, titleRes, hintRes) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 16.dp)
+                            .matteCard()
+                            .clickable { category = id }
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(titleRes),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = stringResource(hintRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                        )
+                    }
+                }
+            }
+            "general" -> {
         // Language: a segmented pill inside a matte card.
         Column(
             modifier = Modifier
@@ -156,7 +244,6 @@ fun SettingsScreen() {
                 }
             }
         }
-
         // Reply style: same segmented pill — how full her
         // answers are, his standing choice (Phase 1 polish).
         val styleStore = remember { com.alba.assistant.settings.StyleStore(context) }
@@ -221,7 +308,113 @@ fun SettingsScreen() {
                 }
             }
         }
-
+            }
+            "ai" -> {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .clickable { showProviders = true }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_providers),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_providers_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+            )
+        }
+        // Usage: per-engine API accounting, from the
+        // providers' own usage blocks (Phase 2).
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_usage_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            val usage = remember(usageTick) { graph.usageStore.all() }
+            if (usage.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.settings_usage_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            } else {
+                val engineNames = remember {
+                    graph.registry.registeredEngines().associate { it.id to it.displayName }
+                }
+                usage.entries.sortedBy { it.key }.forEach { (engineId, totals) ->
+                    Text(
+                        text = stringResource(
+                            R.string.settings_usage_format,
+                            engineNames[engineId] ?: engineId,
+                            totals.calls,
+                            totals.promptTokens,
+                            totals.completionTokens,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        graph.usageStore.clear()
+                        usageTick++
+                    },
+                    modifier = Modifier.padding(top = 12.dp),
+                ) {
+                    Text(stringResource(R.string.settings_usage_reset))
+                }
+            }
+        }
+            }
+            "memory" -> {
+        // Memory: what she remembers about him — his to
+        // review, correct and delete (Phase 2).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .clickable { showMemory = true }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_memory_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_memory_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+            )
+        }
+            }
+            "voice" -> {
         // Voice language: its own matte card, radios kept for
         // the longer Darija label.
         Column(
@@ -258,7 +451,6 @@ fun SettingsScreen() {
                 }
             }
         }
-
         // Speaking speed (Phase 4): one rate for every voice —
         // cloud PCM playback and the device engine alike.
         Column(
@@ -295,95 +487,6 @@ fun SettingsScreen() {
                     }
             }
         }
-
-        // Calendar access: her agenda and reminder tools read
-        // and write the phone's real calendar — the grant lives
-        // here, asked for by his tap, never silently.
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-                .matteCard()
-                .padding(16.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_calendar_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-            val calendarAccess = remember { com.alba.assistant.CalendarAccess(context) }
-            var calendarGranted by remember {
-                mutableStateOf(calendarAccess.canRead() && calendarAccess.canWrite())
-            }
-            val calendarLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-                androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
-            ) {
-                calendarGranted = calendarAccess.canRead() && calendarAccess.canWrite()
-            }
-            if (calendarGranted) {
-                Text(
-                    text = stringResource(R.string.settings_calendar_granted),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            } else {
-                Button(
-                    onClick = {
-                        calendarLauncher.launch(
-                            arrayOf(
-                                android.Manifest.permission.READ_CALENDAR,
-                                android.Manifest.permission.WRITE_CALENDAR,
-                            ),
-                        )
-                    },
-                ) {
-                    Text(stringResource(R.string.settings_calendar_grant))
-                }
-            }
-        }
-
-        // Contacts access: her contact lookup reads names and
-        // numbers only with this grant (Phase 5).
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-                .matteCard()
-                .padding(16.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_contacts_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-            var contactsGranted by remember {
-                mutableStateOf(
-                    androidx.core.content.ContextCompat.checkSelfPermission(
-                        context,
-                        android.Manifest.permission.READ_CONTACTS,
-                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED,
-                )
-            }
-            val contactsLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-                androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-            ) { granted -> contactsGranted = granted }
-            if (contactsGranted) {
-                Text(
-                    text = stringResource(R.string.settings_contacts_granted),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            } else {
-                Button(
-                    onClick = {
-                        contactsLauncher.launch(android.Manifest.permission.READ_CONTACTS)
-                    },
-                ) {
-                    Text(stringResource(R.string.settings_contacts_grant))
-                }
-            }
-        }
-
         // Read replies aloud: her voice inside the chat.
         Row(
             modifier = Modifier
@@ -414,7 +517,8 @@ fun SettingsScreen() {
                 },
             )
         }
-
+            }
+            "agent" -> {
         // Agent autonomy (Phase 8): how much she may do
         // without an approval card — his choice, always.
         Column(
@@ -457,7 +561,8 @@ fun SettingsScreen() {
                 }
             }
         }
-
+            }
+            "automation" -> {
         // Automation Center: what conversation scheduled,
         // shown and cancellable here — persistent work
         // never hides.
@@ -527,7 +632,96 @@ fun SettingsScreen() {
                 }
             }
         }
-
+            }
+            "integrations" -> {
+        // Calendar access: her agenda and reminder tools read
+        // and write the phone's real calendar — the grant lives
+        // here, asked for by his tap, never silently.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_calendar_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            val calendarAccess = remember { com.alba.assistant.CalendarAccess(context) }
+            var calendarGranted by remember {
+                mutableStateOf(calendarAccess.canRead() && calendarAccess.canWrite())
+            }
+            val calendarLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+            ) {
+                calendarGranted = calendarAccess.canRead() && calendarAccess.canWrite()
+            }
+            if (calendarGranted) {
+                Text(
+                    text = stringResource(R.string.settings_calendar_granted),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else {
+                Button(
+                    onClick = {
+                        calendarLauncher.launch(
+                            arrayOf(
+                                android.Manifest.permission.READ_CALENDAR,
+                                android.Manifest.permission.WRITE_CALENDAR,
+                            ),
+                        )
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_calendar_grant))
+                }
+            }
+        }
+        // Contacts access: her contact lookup reads names and
+        // numbers only with this grant (Phase 5).
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_contacts_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            var contactsGranted by remember {
+                mutableStateOf(
+                    androidx.core.content.ContextCompat.checkSelfPermission(
+                        context,
+                        android.Manifest.permission.READ_CONTACTS,
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED,
+                )
+            }
+            val contactsLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+            ) { granted -> contactsGranted = granted }
+            if (contactsGranted) {
+                Text(
+                    text = stringResource(R.string.settings_contacts_granted),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else {
+                Button(
+                    onClick = {
+                        contactsLauncher.launch(android.Manifest.permission.READ_CONTACTS)
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_contacts_grant))
+                }
+            }
+        }
+            }
+            "security" -> {
         // App lock: fingerprint / device credential at start.
         // She only enables it when the device can actually
         // authenticate — never a gate with no key.
@@ -589,7 +783,8 @@ fun SettingsScreen() {
                 )
             }
         }
-
+            }
+            "backup" -> {
         // Backup & restore: one file out, one file in.
         Column(
             modifier = Modifier
@@ -661,35 +856,8 @@ fun SettingsScreen() {
                 )
             }
         }
-
-        // Memory: what she remembers about him — his to
-        // review, correct and delete (Phase 2).
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-                .matteCard()
-                .clickable { showMemory = true }
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.settings_memory_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(R.string.settings_memory_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-            )
-        }
-
+            "diagnostics" -> {
         // Task history: the engine's own execution record.
         Row(
             modifier = Modifier
@@ -716,7 +884,6 @@ fun SettingsScreen() {
                 contentDescription = null,
             )
         }
-
         // Diagnostics: her black box + the doctor — the
         // section whose whole job is to be sent to Muse.
         Row(
@@ -744,79 +911,42 @@ fun SettingsScreen() {
                 contentDescription = null,
             )
         }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-                .matteCard()
-                .clickable { showProviders = true }
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.settings_providers),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(R.string.settings_providers_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-            )
-        }
-
-        // Usage: per-engine API accounting, from the
-        // providers' own usage blocks (Phase 2).
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-                .matteCard()
-                .padding(16.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_usage_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            val usage = remember(usageTick) { graph.usageStore.all() }
-            if (usage.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.settings_usage_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            } else {
-                val engineNames = remember {
-                    graph.registry.registeredEngines().associate { it.id to it.displayName }
-                }
-                usage.entries.sortedBy { it.key }.forEach { (engineId, totals) ->
-                    Text(
-                        text = stringResource(
-                            R.string.settings_usage_format,
-                            engineNames[engineId] ?: engineId,
-                            totals.calls,
-                            totals.promptTokens,
-                            totals.completionTokens,
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-                OutlinedButton(
-                    onClick = {
-                        graph.usageStore.clear()
-                        usageTick++
-                    },
-                    modifier = Modifier.padding(top = 12.dp),
+            "about" -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 24.dp)
+                        .matteCard()
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(stringResource(R.string.settings_usage_reset))
+                    Image(
+                        painter = painterResource(R.drawable.alba_face),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(CircleShape),
+                    )
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    val versionName = remember {
+                        runCatching {
+                            context.packageManager
+                                .getPackageInfo(context.packageName, 0).versionName
+                        }.getOrNull() ?: "?"
+                    }
+                    Text(
+                        text = stringResource(R.string.about_version, versionName),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
             }
         }

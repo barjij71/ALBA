@@ -198,4 +198,26 @@
     <string name="tasks_cancel">إلغاء</string>
     <string name="tasks_retry">إعادة المحاولة</string>
     <string name="automations_hint">الروتينات كتتنشأ بطلبها من ألبا في المحادثة — مثلًا: الطقس كل صباح على 7. ومن هنا كتتحكم فيهم.</string>
+    <string name="cat_general">عام</string>
+    <string name="cat_general_hint">اللغة وأسلوب الردود</string>
+    <string name="cat_ai">الذكاء الاصطناعي</string>
+    <string name="cat_ai_hint">المزودون والنماذج والاستهلاك</string>
+    <string name="cat_memory">الذاكرة</string>
+    <string name="cat_voice">الصوت</string>
+    <string name="cat_voice_hint">التعرف والسرعة والقراءة بصوت</string>
+    <string name="cat_agent">الوكيل والاستقلالية</string>
+    <string name="cat_agent_hint">شنو تقدر دير بوحدها</string>
+    <string name="cat_automation">الأتمتة</string>
+    <string name="cat_automation_hint">الروتينات الدائمة</string>
+    <string name="cat_integrations">التكاملات</string>
+    <string name="cat_integrations_hint">التقويم وجهات الاتصال</string>
+    <string name="cat_security">الخصوصية والأمان</string>
+    <string name="cat_security_hint">قفل التطبيق</string>
+    <string name="cat_backup">التخزين والنسخ الاحتياطي</string>
+    <string name="cat_backup_hint">تصدير بياناتك واستعادتها</string>
+    <string name="cat_diagnostics">التشخيص والنظام</string>
+    <string name="cat_diagnostics_hint">السجلات والطبيب وسجل المهام</string>
+    <string name="cat_about">حول ألبا</string>
+    <string name="cat_about_hint">الإصدار والبناء</string>
+    <string name="about_version">الإصدار %1$s</string>
 </resources>

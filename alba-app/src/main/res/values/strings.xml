@@ -198,4 +198,26 @@
     <string name="tasks_cancel">Cancel</string>
     <string name="tasks_retry">Retry</string>
     <string name="automations_hint">Routines are created by asking ALBA in chat — for example, the weather every morning at 7. They are governed here.</string>
+    <string name="cat_general">General</string>
+    <string name="cat_general_hint">Language and reply style</string>
+    <string name="cat_ai">AI Intelligence</string>
+    <string name="cat_ai_hint">Providers, models and usage</string>
+    <string name="cat_memory">Memory</string>
+    <string name="cat_voice">Voice &amp; Audio</string>
+    <string name="cat_voice_hint">Recognition, speed and read-aloud</string>
+    <string name="cat_agent">Agent &amp; Autonomy</string>
+    <string name="cat_agent_hint">How much she may do alone</string>
+    <string name="cat_automation">Automation</string>
+    <string name="cat_automation_hint">Standing routines</string>
+    <string name="cat_integrations">Integrations</string>
+    <string name="cat_integrations_hint">Calendar and contacts</string>
+    <string name="cat_security">Privacy &amp; Security</string>
+    <string name="cat_security_hint">App lock</string>
+    <string name="cat_backup">Storage &amp; Backup</string>
+    <string name="cat_backup_hint">Export and restore your data</string>
+    <string name="cat_diagnostics">Diagnostics &amp; System</string>
+    <string name="cat_diagnostics_hint">Logs, the Doctor and task history</string>
+    <string name="cat_about">About ALBA</string>
+    <string name="cat_about_hint">Version and build</string>
+    <string name="about_version">Version %1$s</string>
 </resources>
