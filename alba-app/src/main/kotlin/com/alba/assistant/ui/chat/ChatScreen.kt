@@ -479,7 +479,34 @@ fun ChatScreen(
         val rows = remember(messages, todayLabel, yesterdayLabel) {
             buildChatRows(messages, todayLabel, yesterdayLabel)
         }
-        if (rows.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            // She stays in the conversation too (his word,
+            // 2026-12-09 20:48: «صورة البا تختفي» — the full
+            // portrait lit the empty home, then vanished the
+            // moment he sent a message, leaving only the small
+            // header circle). Behind the bubbles her portrait
+            // remains as the chat's backdrop, veiled by the
+            // background color so every bubble stays perfectly
+            // readable — present, never gone.
+            if (rows.isNotEmpty()) {
+                Image(
+                    painter = painterResource(R.drawable.alba_portrait),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.85f),
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.87f)),
+                )
+            }
+            if (rows.isEmpty()) {
             // Her home (his design, 2026-12-09 — «خلي صورة البا
             // في الشات كاملة»): an empty conversation opens on
             // her FULL portrait filling the whole area — the
@@ -489,9 +516,7 @@ fun ChatScreen(
             // half, exactly like his reference. Not a small
             // circle: HER, full-frame.
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 // Full-bleed, like his reference: the portrait
                 // fills the whole area edge-to-edge. The crop
@@ -565,11 +590,10 @@ fun ChatScreen(
                     }
                 }
             }
-        } else {
+            } else {
             LazyColumn(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -586,6 +610,7 @@ fun ChatScreen(
                         )
                     }
                 }
+            }
             }
         }
 
