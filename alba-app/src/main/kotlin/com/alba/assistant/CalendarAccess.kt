@@ -115,7 +115,7 @@ class CalendarAccess(private val context: Context) {
                 arrayOf(
                     CalendarContract.Calendars._ID,
                     CalendarContract.Calendars.IS_PRIMARY,
-                    CalendarContract.Calendars.CAL_ACCESS_LEVEL,
+                    CalendarContract.CalendarColumns.CAL_ACCESS_LEVEL,
                 ),
                 null,
                 null,
