@@ -47,6 +47,18 @@ class InMemoryConversationStoreTest {
     }
 
     @Test
+    fun `updateMessageText rewrites one message in place`() {
+        val store = InMemoryConversationStore()
+        store.append(message("1", "s1", ""))
+        store.append(message("2", "s1", "his"))
+        store.updateMessageText("s1", "1", "Hello")
+        assertEquals(listOf("Hello", "his"), store.messages("s1").map { it.text })
+        // An unknown id changes nothing.
+        store.updateMessageText("s1", "nope", "ghost")
+        assertEquals(listOf("Hello", "his"), store.messages("s1").map { it.text })
+    }
+
+    @Test
     fun `clear removes only that session's messages`() {
         val store = InMemoryConversationStore()
         store.append(message("1", "s1", "a"))

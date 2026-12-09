@@ -308,5 +308,37 @@ fun VoiceScreen(onClose: () -> Unit) {
                 Text(stringResource(R.string.voice_live_stop))
             }
         }
+
+        Spacer(Modifier.height(14.dp))
+
+        // Wake by name: while this screen is open, "Alba"
+        // starts the live conversation hands-free.
+        val wakeEnabled by voiceViewModel.wakeEnabled.collectAsState()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.voice_wake_word),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = stringResource(R.string.voice_wake_word_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                )
+            }
+            androidx.compose.material3.Switch(
+                checked = wakeEnabled,
+                onCheckedChange = { on ->
+                    if (!on || ensurePermission()) {
+                        voiceViewModel.setWakeEnabled(on)
+                    }
+                },
+            )
+        }
     }
 }

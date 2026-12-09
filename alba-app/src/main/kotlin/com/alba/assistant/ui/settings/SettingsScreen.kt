@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -280,6 +281,37 @@ fun SettingsScreen() {
                     Text(stringResource(R.string.settings_calendar_grant))
                 }
             }
+        }
+
+        // Read replies aloud: her voice inside the chat.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_read_aloud),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_read_aloud_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                )
+            }
+            val readAloudStore = remember { com.alba.assistant.settings.ReadAloudStore(context) }
+            var readAloud by remember { mutableStateOf(readAloudStore.enabled()) }
+            Switch(
+                checked = readAloud,
+                onCheckedChange = { on ->
+                    readAloud = on
+                    readAloudStore.setEnabled(on)
+                },
+            )
         }
 
         // Routines: what conversation scheduled, shown and

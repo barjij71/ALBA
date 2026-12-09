@@ -56,6 +56,11 @@
     <string name="approval_deny">Deny</string>
     <string name="chat_approval_denied">Okay, I did not do it.</string>
     <string name="chat_engine_switched">Switched to %1$s.</string>
+    <string name="settings_read_aloud">Read replies aloud</string>
+    <string name="settings_read_aloud_hint">ALBA speaks her chat replies as they arrive</string>
+    <string name="voice_wake_word">Wake by name</string>
+    <string name="voice_wake_word_hint">While this screen is open, saying “Alba” starts a live conversation</string>
+    <string name="widget_talk">Talk to ALBA</string>
     <string name="chat_calendar_permission_needed">I need calendar access for that — you can grant it in Settings, Calendar access.</string>
     <string name="chat_calendar_empty_today">Nothing on your calendar today.</string>
     <string name="chat_reminder_set">Reminder set: %1$s — it is in your calendar now.</string>

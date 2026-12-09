@@ -83,6 +83,7 @@ class AppGraph private constructor(context: Context) {
         apiKeyProvider = { vault.get(KeystoreVault.KEY_GEMINI) },
         transport = transport,
         modelOverride = { modelStore.modelFor("gemini") },
+        streamingTransport = com.alba.ai.transport.UrlConnectionStreamingTransport(),
     )
 
     val registry = EngineRegistry().apply {
@@ -482,6 +483,42 @@ class AppGraph private constructor(context: Context) {
         }
     }
 
+    /**
+     * The intercepts that run before any engine speaks, in
+     * order: an engine switch, a tool command, a link summary,
+     * a web search. Returns the reply when one fires, null
+     * when the words are plain conversation. Shared by the
+     * whole-reply funnel and the streaming funnel, so both
+     * behave identically.
+     */
+    private suspend fun interceptReply(
+        sessionId: String,
+        lastUserText: String?,
+        replyLanguageTag: String?,
+    ): String? {
+        if (lastUserText == null) return null
+        // «انتقل إلى Gemini» — his founding acceptance case:
+        // the switch is real (router) and confirmed in words.
+        engineSwitchTarget(lastUserText)?.let { target ->
+            if (router.switchTo(target)) {
+                val name = registry.registeredEngines()
+                    .firstOrNull { it.id == target }?.displayName ?: target
+                return appContext.getString(R.string.chat_engine_switched, name)
+            }
+        }
+        toolReplyFor(sessionId, lastUserText)?.let { return it }
+        // «لخص هاد الرابط …» — the page is fetched and its
+        // own text becomes the conversation's ground.
+        ChatIntents.summarizeTarget(lastUserText)?.let { url ->
+            return summarizeReply(sessionId, url, replyLanguageTag)
+        }
+        // «ابحث لي عن معلومة» — grounded web search.
+        if (ChatIntents.isSearchRequest(lastUserText)) {
+            return searchReply(sessionId, replyLanguageTag)
+        }
+        return null
+    }
+
     private suspend fun chat(
         sessionId: String,
         extraUserText: String?,
@@ -493,27 +530,7 @@ class AppGraph private constructor(context: Context) {
         val lastUserText = extraUserText
             ?: conversationStore.messages(sessionId)
                 .lastOrNull { it.author == MessageAuthor.USER }?.text
-        if (lastUserText != null) {
-            // «انتقل إلى Gemini» — his founding acceptance case:
-            // the switch is real (router) and confirmed in words.
-            engineSwitchTarget(lastUserText)?.let { target ->
-                if (router.switchTo(target)) {
-                    val name = registry.registeredEngines()
-                        .firstOrNull { it.id == target }?.displayName ?: target
-                    return appContext.getString(R.string.chat_engine_switched, name)
-                }
-            }
-            toolReplyFor(sessionId, lastUserText)?.let { return it }
-            // «لخص هاد الرابط …» — the page is fetched and its
-            // own text becomes the conversation's ground.
-            ChatIntents.summarizeTarget(lastUserText)?.let { url ->
-                return summarizeReply(sessionId, url, replyLanguageTag)
-            }
-            // «ابحث لي عن معلومة» — grounded web search.
-            if (ChatIntents.isSearchRequest(lastUserText)) {
-                return searchReply(sessionId, replyLanguageTag)
-            }
-        }
+        interceptReply(sessionId, lastUserText, replyLanguageTag)?.let { return it }
         val engine = router.activeEngine()
             ?: throw EngineException(NO_ENGINE_CONNECTED)
         val turns = buildTurns(sessionId, extraUserText, replyLanguageTag)
@@ -732,6 +749,75 @@ class AppGraph private constructor(context: Context) {
             listOfNotNull(languagePin, factsTurn, styleTurn) + history +
             listOfNotNull(extraUserText?.let { ChatTurn(ChatRole.USER, it) })
     }
+
+    /**
+     * The streaming funnel (Phase 4): the same intercepts as
+     * chat; when none fires and Gemini is the routed engine,
+     * her reply streams into [onText] as it is generated.
+     * Returns false when the routed engine cannot stream —
+     * the caller then takes the whole-reply path, so no
+     * engine ever loses its voice over this.
+     */
+    suspend fun streamAnswerLastUserMessage(
+        sessionId: String,
+        onText: suspend (String) -> Unit,
+    ): Boolean {
+        val lastUserText = conversationStore.messages(sessionId)
+            .lastOrNull { it.author == MessageAuthor.USER }?.text
+        interceptReply(sessionId, lastUserText, replyLanguageTag = null)?.let {
+            onText(it)
+            return true
+        }
+        val engine = router.activeEngine()
+            ?: throw EngineException(NO_ENGINE_CONNECTED)
+        if (engine.id != "gemini") return false
+        geminiEngine.chatStreamed(
+            buildTurns(sessionId, extraUserText = null, replyLanguageTag = null),
+            onText,
+        )
+        return true
+    }
+
+    // Her voice for read-aloud chat replies: the same cloud /
+    // device choice the voice screen makes, held for the app.
+    private val chatDeviceTts by lazy {
+        com.alba.voice.speech.AndroidTextToSpeech(
+            appContext,
+            language = java.util.Locale.forLanguageTag(
+                com.alba.assistant.settings.VoiceStore(appContext).recognitionTag(),
+            ),
+        )
+    }
+
+    private val chatCloudTts by lazy {
+        com.alba.voice.speech.CloudTextToSpeech(
+            synthesizer = { text -> geminiSpeech.synthesize(text) },
+            player = com.alba.voice.speech.AndroidPcmPlayer(),
+            sampleRate = com.alba.ai.GeminiSpeechSynthesizer.SAMPLE_RATE,
+        )
+    }
+
+    /** Speaks one chat reply aloud (the read-aloud toggle's voice). */
+    suspend fun speakChatReply(text: String) {
+        val tag = com.alba.assistant.settings.VoiceStore(appContext).recognitionTag()
+        if (vault.has(KeystoreVault.KEY_GEMINI)) {
+            chatCloudTts.speak(text, tag)
+        } else {
+            chatDeviceTts.speak(text, tag)
+        }
+    }
+
+    // ---- Widget inbox: a tap on her home-screen widget asks
+    // ---- for the voice screen, once.
+
+    @Volatile
+    private var openVoiceRequested: Boolean = false
+
+    fun offerOpenVoice() {
+        openVoiceRequested = true
+    }
+
+    fun consumeOpenVoice(): Boolean = openVoiceRequested.also { openVoiceRequested = false }
 
     // ---- Share-sheet inbox (Phase 2): content other apps
     // ---- hand to ALBA lands here once and is consumed once.

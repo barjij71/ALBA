@@ -16,6 +16,7 @@ class GeminiEngine(
     private val transport: HttpTransport,
     private val defaultModel: String = DEFAULT_MODEL,
     private val modelOverride: () -> String? = { null },
+    private val streamingTransport: com.alba.ai.transport.StreamingTransport? = null,
 ) : ConversationalEngine {
 
     override val id: String = "gemini"
@@ -33,6 +34,65 @@ class GeminiEngine(
 
     override suspend fun chat(turns: List<ChatTurn>): String =
         replyText(callGemini(buildPayload(turns)))
+
+    /**
+     * The same conversation, streamed: [onText] receives the
+     * reply-so-far as each part lands, and the full text is
+     * returned at the end. Without a streaming transport this
+     * degrades honestly to one whole delivery. A 429 at the
+     * door is the shared RATE_LIMITED marker, as everywhere.
+     */
+    suspend fun chatStreamed(
+        turns: List<ChatTurn>,
+        onText: suspend (String) -> Unit,
+    ): String {
+        val streamer = streamingTransport
+        if (streamer == null) {
+            val whole = chat(turns)
+            onText(whole)
+            return whole
+        }
+        val key = apiKeyProvider()?.takeIf { it.isNotBlank() }
+            ?: throw EngineException("Gemini API key is not configured")
+        val body = MiniJson.stringify(buildPayload(turns))
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/" +
+            "$model:streamGenerateContent?alt=sse"
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val stream = try {
+                streamer.openStream(url, mapOf("x-goog-api-key" to key), body)
+            } catch (e: com.alba.ai.transport.StreamHttpException) {
+                if (e.status == 429) {
+                    throw EngineException(RateLimits.RATE_LIMITED)
+                }
+                throw EngineException("Gemini request failed (HTTP ${e.status})")
+            }
+            val accumulated = StringBuilder()
+            stream.bufferedReader(Charsets.UTF_8).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (!line.startsWith("data:")) continue
+                    val data = line.removePrefix("data:").trim()
+                    if (data.isEmpty() || data == "[DONE]") continue
+                    val root = try {
+                        MiniJson.parse(data) as? Map<*, *>
+                    } catch (e: Exception) {
+                        null
+                    } ?: continue
+                    val piece = try {
+                        replyText(root)
+                    } catch (e: EngineException) {
+                        null
+                    }
+                    if (!piece.isNullOrEmpty()) {
+                        accumulated.append(piece)
+                        onText(accumulated.toString())
+                    }
+                }
+            }
+            accumulated.toString().takeIf { it.isNotBlank() }
+                ?: throw EngineException("Gemini returned an empty reply")
+        }
+    }
 
     /** One web source behind a grounded answer. */
     data class Source(val title: String, val url: String)

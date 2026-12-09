@@ -39,4 +39,13 @@ class InMemoryConversationStore : ConversationStore {
             flow.value = flow.value.filterNot { it.id == messageId }
         }
     }
+
+    override fun updateMessageText(sessionId: String, messageId: String, newText: String) {
+        val flow = flowFor(sessionId)
+        synchronized(flow) {
+            flow.value = flow.value.map {
+                if (it.id == messageId) it.copy(text = newText) else it
+            }
+        }
+    }
 }

@@ -94,6 +94,17 @@ fun ChatScreen(
                     attachment,
                 )
             },
+            streamingProvider = { onText ->
+                graph.streamAnswerLastUserMessage(
+                    graph.sessionManager.requireCurrentSession().id,
+                    onText,
+                )
+            },
+            replySpeaker = { text ->
+                if (com.alba.assistant.settings.ReadAloudStore(context).enabled()) {
+                    graph.speakChatReply(text)
+                }
+            },
             pendingApprovals = graph.approvalBroker.pending,
             onApprovalDecision = { approvalId, approved ->
                 // decide() suspends on the broker's mutex — it

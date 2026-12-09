@@ -39,6 +39,11 @@ import com.alba.assistant.ui.voice.VoiceScreen
  */
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        /** Widget taps carry this: open straight into her voice screen. */
+        const val EXTRA_OPEN_VOICE = "com.alba.assistant.OPEN_VOICE"
+    }
+
     override fun attachBaseContext(newBase: Context) {
         val language = LanguageStore.current(newBase)
         super.attachBaseContext(LanguageStore.wrap(newBase, language))
@@ -75,6 +80,9 @@ class MainActivity : ComponentActivity() {
      * chat screen when it appears.
      */
     private fun handleShareIntent(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_VOICE, false) == true) {
+            AppGraph.get(this).offerOpenVoice()
+        }
         if (intent?.action != android.content.Intent.ACTION_SEND) return
         val graph = AppGraph.get(this)
         when {
@@ -105,6 +113,14 @@ private fun AlbaNavShell() {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    // A widget tap asks for her voice screen, once.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (AppGraph.get(context).consumeOpenVoice()) {
+            navController.navigateTo(Routes.VOICE)
+        }
+    }
 
     Scaffold(
         bottomBar = {

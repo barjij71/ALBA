@@ -130,6 +130,49 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `a streamed reply fills one bubble progressively`() {
+        val sessionManager = SessionManager()
+        val store = InMemoryConversationStore()
+        val viewModel = ChatViewModel(
+            sessionManager = sessionManager,
+            conversationStore = store,
+            replyProvider = ReplyProvider { "unused" },
+            streamingProvider = { onText ->
+                onText("Hel")
+                onText("Hello")
+                true
+            },
+        )
+        sessionManager.resumeSession("s1")
+
+        viewModel.send("hi", STRINGS)
+
+        val messages = store.messages("s1")
+        assertEquals(2, messages.size)
+        assertEquals("Hello", messages[1].text)
+        assertTrue(viewModel.failedMessageIds.value.isEmpty())
+    }
+
+    @Test
+    fun `when streaming declines the whole reply fills the same bubble`() {
+        val sessionManager = SessionManager()
+        val store = InMemoryConversationStore()
+        val viewModel = ChatViewModel(
+            sessionManager = sessionManager,
+            conversationStore = store,
+            replyProvider = ReplyProvider { "whole answer" },
+            streamingProvider = { false },
+        )
+        sessionManager.resumeSession("s1")
+
+        viewModel.send("hi", STRINGS)
+
+        val messages = store.messages("s1")
+        assertEquals(2, messages.size)
+        assertEquals("whole answer", messages[1].text)
+    }
+
+    @Test
     fun `conversation accumulates in order`() {
         val viewModel = ChatViewModel()
         viewModel.send("one", STRINGS.copy(notConnected = "reply"))

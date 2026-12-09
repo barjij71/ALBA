@@ -23,4 +23,7 @@ interface ConversationStore {
 
     /** Removes one message by id (a failed reply being retried). */
     fun removeMessage(sessionId: String, messageId: String)
+
+    /** Replaces one message's text (a reply streaming in, token by token). */
+    fun updateMessageText(sessionId: String, messageId: String, newText: String)
 }

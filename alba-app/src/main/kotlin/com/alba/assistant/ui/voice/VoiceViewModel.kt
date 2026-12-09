@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.alba.assistant.AppGraph
 import com.alba.memory.ChatMessage
 import com.alba.memory.MessageAuthor
+import com.alba.voice.session.VoicePhase
 import com.alba.voice.session.VoiceSessionController
 import com.alba.voice.session.VoiceUiState
 import com.alba.voice.speech.AndroidSpeechToText
@@ -101,6 +102,84 @@ class VoiceViewModel(
     )
 
     val state: StateFlow<VoiceUiState> = controller.state
+
+    // ---- Wake by name (Phase 4): while the voice screen is
+    // ---- open and the toggle is on, a light device recognizer
+    // ---- (English — her name is Latin) listens for "Alba" and
+    // ---- opens the live conversation. It never runs during a
+    // ---- session, and a missing recognizer stops it honestly.
+
+    private val appContext = context.applicationContext
+    private val voiceStore = com.alba.assistant.settings.VoiceStore(context)
+
+    private val _wakeEnabled = kotlinx.coroutines.flow.MutableStateFlow(voiceStore.wakeWordEnabled())
+    val wakeEnabled: StateFlow<Boolean> = _wakeEnabled
+
+    private var wakeJob: kotlinx.coroutines.Job? = null
+
+    init {
+        if (_wakeEnabled.value) startWakeLoop()
+    }
+
+    fun setWakeEnabled(enabled: Boolean) {
+        voiceStore.setWakeWordEnabled(enabled)
+        _wakeEnabled.value = enabled
+        if (enabled) {
+            startWakeLoop()
+        } else {
+            wakeJob?.cancel()
+            wakeJob = null
+        }
+    }
+
+    private fun startWakeLoop() {
+        if (wakeJob?.isActive == true) return
+        wakeJob = viewModelScope.launch {
+            var hardFailures = 0
+            while (_wakeEnabled.value) {
+                if (controller.state.value.phase != VoicePhase.IDLE) {
+                    kotlinx.coroutines.delay(600)
+                    continue
+                }
+                val heard = try {
+                    var finalText: String? = null
+                    AndroidSpeechToText(appContext, languageTag = "en-US").listen()
+                        .collect { event ->
+                            if (event is com.alba.voice.speech.SttEvent.Final) {
+                                finalText = event.text
+                            }
+                            if (event is com.alba.voice.speech.SttEvent.Error) {
+                                finalText = null
+                                throw WakeListenFailed(event.reason)
+                            }
+                        }
+                    finalText
+                } catch (e: WakeListenFailed) {
+                    if (e.reason.contains("no speech recognizer")) {
+                        hardFailures += 3
+                    }
+                    null
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                if (hardFailures >= 3) {
+                    // No recognizer on this device — stop rather
+                    // than spin forever behind his back.
+                    _wakeEnabled.value = false
+                    voiceStore.setWakeWordEnabled(false)
+                    break
+                }
+                if (heard != null && heard.lowercase().contains("alba")) {
+                    startLive()
+                }
+                kotlinx.coroutines.delay(350)
+            }
+        }
+    }
+
+    private class WakeListenFailed(reason: String) : Exception(reason)
 
     fun pushToTalk() = controller.pushToTalk()
 

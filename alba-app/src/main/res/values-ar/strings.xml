@@ -56,6 +56,11 @@
     <string name="approval_deny">ارفض</string>
     <string name="chat_approval_denied">صافي، ما درتهاش.</string>
     <string name="chat_engine_switched">بدّلت لـ %1$s.</string>
+    <string name="settings_read_aloud">قراءة الردود بصوت عالٍ</string>
+    <string name="settings_read_aloud_hint">ألبا كتقرا ردود المحادثة بصوتها ملي كيوصلو</string>
+    <string name="voice_wake_word">النداء بالاسم</string>
+    <string name="voice_wake_word_hint">ملي هاد الشاشة محلولة، قول «ألبا» باش تبدا محادثة حية</string>
+    <string name="widget_talk">تحدث مع ألبا</string>
     <string name="chat_calendar_permission_needed">خاصني إذن التقويم لهذا — تقدر تعطيه في الإعدادات، الوصول إلى التقويم</string>
     <string name="chat_calendar_empty_today">ما عندك حتى موعد اليوم</string>
     <string name="chat_reminder_set">تحط التذكير: %1$s — راه في التقويم ديالك دابا</string>

@@ -21,6 +21,13 @@ class VoiceStore(context: Context) {
         prefs.edit().putString(KEY_RECOGNITION_TAG, tag).apply()
     }
 
+    /** Wake-by-name on the voice screen (Phase 4): she listens for «Alba». */
+    fun wakeWordEnabled(): Boolean = prefs.getBoolean(KEY_WAKE_WORD, false)
+
+    fun setWakeWordEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_WAKE_WORD, enabled).apply()
+    }
+
     companion object {
         const val DEFAULT_TAG = "ar-MA"
         const val TAG_DARIJA = "ar-MA"
@@ -29,5 +36,6 @@ class VoiceStore(context: Context) {
 
         private const val PREFS_NAME = "alba_voice"
         private const val KEY_RECOGNITION_TAG = "recognition_tag"
+        private const val KEY_WAKE_WORD = "wake_word_enabled"
     }
 }

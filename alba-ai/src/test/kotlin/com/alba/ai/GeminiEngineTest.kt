@@ -110,6 +110,45 @@ class GeminiEngineTest {
     }
 
     @Test
+    fun `streamed chat accumulates the sse deltas in order`() = runBlocking {
+        val sse = "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Hel\"}]}}]}\n\n" +
+            "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"lo\"}]}}]}\n\n" +
+            "data: [DONE]\n\n"
+        val streamer = com.alba.ai.transport.StreamingTransport { _, _, _ ->
+            java.io.ByteArrayInputStream(sse.toByteArray(Charsets.UTF_8))
+        }
+        val engine = GeminiEngine(
+            apiKeyProvider = { "gm-test" },
+            transport = FakeTransport(),
+            streamingTransport = streamer,
+        )
+        val seen = mutableListOf<String>()
+        val full = engine.chatStreamed(listOf(ChatTurn(ChatRole.USER, "hi"))) { seen += it }
+        assertEquals("Hello", full)
+        assertEquals(listOf("Hel", "Hello"), seen)
+        Unit
+    }
+
+    @Test
+    fun `a streamed 429 is the shared rate limit marker`() = runBlocking {
+        val streamer = com.alba.ai.transport.StreamingTransport { _, _, _ ->
+            throw com.alba.ai.transport.StreamHttpException(429)
+        }
+        val engine = GeminiEngine(
+            apiKeyProvider = { "gm-test" },
+            transport = FakeTransport(),
+            streamingTransport = streamer,
+        )
+        try {
+            engine.chatStreamed(listOf(ChatTurn(ChatRole.USER, "hi"))) { }
+            fail("a 429 at the stream door must throw")
+        } catch (e: EngineException) {
+            assertEquals(RateLimits.RATE_LIMITED, e.message)
+        }
+        Unit
+    }
+
+    @Test
     fun `an empty candidate is an error, never a fabricated reply`() = runBlocking {
         val engine = GeminiEngine({ "k" }, FakeTransport(HttpResult(200, """{"candidates":[]}""")))
         try {

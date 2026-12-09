@@ -2,6 +2,7 @@ package com.alba.assistant.ui.chat
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.alba.ai.EngineException
 import com.alba.ai.EngineStatus
 import com.alba.assistant.AppGraph
 import com.alba.core.session.SessionManager
@@ -68,6 +69,8 @@ class ChatViewModel(
     private val conversationStore: ConversationStore = InMemoryConversationStore(),
     private val replyProvider: ReplyProvider? = null,
     private val attachmentProvider: (suspend (PendingAttachment) -> String)? = null,
+    private val streamingProvider: (suspend (suspend (String) -> Unit) -> Boolean)? = null,
+    private val replySpeaker: (suspend (String) -> Unit)? = null,
     private val idGenerator: () -> String = { UUID.randomUUID().toString() },
     private val clock: () -> Long = { System.currentTimeMillis() },
     /** ALBA's approval boundary, surfaced as cards in this chat. */
@@ -150,6 +153,8 @@ class ChatViewModel(
             val appended = append(sessionId, MessageAuthor.ALBA, reply)
             if (failed) {
                 _failedMessageIds.value = _failedMessageIds.value + appended.id
+            } else {
+                speakReply(reply)
             }
         }
     }
@@ -181,10 +186,57 @@ class ChatViewModel(
             return
         }
         viewModelScope.launch {
-            val (reply, failed) = answerOrFailure(strings) { provider.replyTo(trimmed) }
-            val appended = append(sessionId, MessageAuthor.ALBA, reply)
+            val streamer = streamingProvider
+            if (streamer != null) {
+                streamIntoPlaceholder(sessionId, trimmed, strings, streamer)
+            } else {
+                val (reply, failed) = answerOrFailure(strings) { provider.replyTo(trimmed) }
+                val appended = append(sessionId, MessageAuthor.ALBA, reply)
+                if (failed) {
+                    _failedMessageIds.value = _failedMessageIds.value + appended.id
+                } else {
+                    speakReply(reply)
+                }
+            }
+        }
+    }
+
+    /**
+     * Streams her reply into a placeholder bubble that fills
+     * as she generates. When the streaming path declines (a
+     * non-streaming engine is routed), the placeholder is
+     * filled by the whole-reply path instead — same bubble,
+     * same failure mapping, nothing lost.
+     */
+    private suspend fun streamIntoPlaceholder(
+        sessionId: String,
+        trimmed: String,
+        strings: ChatStrings,
+        streamer: suspend (suspend (String) -> Unit) -> Boolean,
+    ) {
+        val placeholder = append(sessionId, MessageAuthor.ALBA, "")
+        var finalText = ""
+        try {
+            val handled = streamer { text ->
+                finalText = text
+                conversationStore.updateMessageText(sessionId, placeholder.id, text)
+            }
+            if (!handled) {
+                val provider = replyProvider ?: throw EngineException(AppGraph.NO_ENGINE_CONNECTED)
+                finalText = provider.replyTo(trimmed)
+                conversationStore.updateMessageText(sessionId, placeholder.id, finalText)
+            }
+            if (finalText.isBlank()) {
+                throw EngineException(AppGraph.NO_ENGINE_CONNECTED)
+            }
+            speakReply(finalText)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val (mapped, failed) = failureText(e, strings)
+            conversationStore.updateMessageText(sessionId, placeholder.id, mapped)
             if (failed) {
-                _failedMessageIds.value = _failedMessageIds.value + appended.id
+                _failedMessageIds.value = _failedMessageIds.value + placeholder.id
             }
         }
     }
@@ -209,6 +261,8 @@ class ChatViewModel(
             val appended = append(sessionId, MessageAuthor.ALBA, reply)
             if (failed) {
                 _failedMessageIds.value = _failedMessageIds.value + appended.id
+            } else {
+                speakReply(reply)
             }
         }
     }
@@ -228,6 +282,11 @@ class ChatViewModel(
         // not an answer — never write it into the conversation.
         throw e
     } catch (e: Exception) {
+        failureText(e, strings)
+    }
+
+    /** Maps one failure to its honest sentence + retryable flag. */
+    private fun failureText(e: Exception, strings: ChatStrings): Pair<String, Boolean> =
         when (e.message) {
             AppGraph.TOOL_APPROVAL_REQUIRED -> strings.approval to false
             AppGraph.NO_ENGINE_CONNECTED -> strings.notConnected to true
@@ -235,6 +294,17 @@ class ChatViewModel(
             AppGraph.VISION_NEEDS_GEMINI -> strings.visionNeedsGemini to true
             com.alba.ai.RateLimits.RATE_LIMITED -> strings.rateLimited to true
             else -> (e.message ?: strings.notConnected) to true
+        }
+
+    /** Speaks a finished reply when the read-aloud voice is wired. */
+    private fun speakReply(text: String) {
+        val speaker = replySpeaker ?: return
+        viewModelScope.launch {
+            try {
+                speaker(text)
+            } catch (e: Exception) {
+                // A voice failure never touches the written reply.
+            }
         }
     }
 

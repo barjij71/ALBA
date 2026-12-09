@@ -66,6 +66,24 @@ class FileConversationStore(
         }
     }
 
+    override fun updateMessageText(sessionId: String, messageId: String, newText: String) {
+        val flow = flowFor(sessionId)
+        synchronized(flow) {
+            if (flow.value.none { it.id == messageId }) return
+            val updated = flow.value.map {
+                if (it.id == messageId) it.copy(text = newText) else it
+            }
+            // Same discipline as removal: the append-only log
+            // is rewritten from the surviving in-memory truth.
+            directory.mkdirs()
+            fileFor(sessionId).writeText(
+                updated.joinToString("\n", postfix = "\n") { lineOf(it) },
+                Charsets.UTF_8,
+            )
+            flow.value = updated
+        }
+    }
+
     /** Ids of all sessions with a stored log, for a history list. */
     fun listSessions(): List<String> {
         val files = directory.listFiles { f -> f.name.endsWith(EXTENSION) } ?: return emptyList()
