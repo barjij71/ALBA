@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -257,26 +258,63 @@ private fun AlbaNavShell() {
 
     Scaffold(
         bottomBar = {
+            // Slim bar (his ask, 2026-12-09): the stock M3 bar
+            // (80dp, 24dp icons) dwarfed the chat on his phone —
+            // 64dp, 19dp icons, small labels.
             NavigationBar(
                 containerColor = com.alba.assistant.theme.NebulaSurface,
+                modifier = Modifier.height(64.dp),
             ) {
                 NavigationBarItem(
                     selected = currentRoute == Routes.CHAT,
                     onClick = { navController.navigateTo(Routes.CHAT) },
-                    icon = { Icon(Icons.Filled.Chat, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_chat)) },
+                    icon = {
+                        Icon(
+                            Icons.Filled.Chat,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            stringResource(R.string.nav_chat),
+                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                        )
+                    },
                 )
                 NavigationBarItem(
                     selected = currentRoute == Routes.VOICE,
                     onClick = { navController.navigateTo(Routes.VOICE) },
-                    icon = { Icon(Icons.Filled.Call, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_voice)) },
+                    icon = {
+                        Icon(
+                            Icons.Filled.Call,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            stringResource(R.string.nav_voice),
+                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                        )
+                    },
                 )
                 NavigationBarItem(
                     selected = currentRoute == Routes.SETTINGS,
                     onClick = { navController.navigateTo(Routes.SETTINGS) },
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_settings)) },
+                    icon = {
+                        Icon(
+                            Icons.Filled.Settings,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            stringResource(R.string.nav_settings),
+                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                        )
+                    },
                 )
             }
         },
