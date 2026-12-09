@@ -177,6 +177,27 @@ class SettingsViewModel(
         "groq" -> KeystoreVault.KEY_GROQ
         "nvidia" -> KeystoreVault.KEY_NVIDIA
         "anthropic" -> KeystoreVault.KEY_ANTHROPIC
-        else -> "provider_key_$engineId"
+        else -> if (engineId.startsWith("custom-")) {
+            graph.customKey(engineId)
+        } else {
+            "provider_key_$engineId"
+        }
+    }
+
+    /**
+     * Adds a user-defined OpenAI-compatible provider: its
+     * public shape lands in the store, its key in the vault,
+     * and its engine in the registry — live at once, probed
+     * like every built-in before anything calls it connected.
+     */
+    fun addCustomProvider(name: String, baseUrl: String, model: String, key: String): Boolean {
+        val provider = graph.customProviderStore.add(name, baseUrl, model) ?: return false
+        val trimmed = key.trim()
+        if (trimmed.isNotEmpty()) {
+            graph.vault.put(graph.customKey(provider.id), trimmed)
+        }
+        graph.registerCustomProvider(provider)
+        _providers.value = snapshot(_providers.value)
+        return true
     }
 }

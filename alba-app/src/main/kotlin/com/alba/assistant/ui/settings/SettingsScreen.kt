@@ -53,6 +53,7 @@ fun SettingsScreen() {
     var selected by remember { mutableStateOf(LanguageStore.current(context)) }
     var showProviders by remember { mutableStateOf(false) }
     var showDiag by remember { mutableStateOf(false) }
+    var showMemory by remember { mutableStateOf(false) }
     val graph = remember { AppGraph.get(context) }
     val settingsViewModel: SettingsViewModel = viewModel { SettingsViewModel(graph) }
 
@@ -68,6 +69,12 @@ fun SettingsScreen() {
     if (showDiag) {
         BackHandler { showDiag = false }
         DiagnosticsScreen(onBack = { showDiag = false })
+        return
+    }
+
+    if (showMemory) {
+        BackHandler { showMemory = false }
+        MemoryScreen(onBack = { showMemory = false })
         return
     }
 
@@ -498,6 +505,34 @@ fun SettingsScreen() {
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
+        }
+
+        // Memory: what she remembers about him — his to
+        // review, correct and delete (Phase 2).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .clickable { showMemory = true }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_memory_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_memory_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+            )
         }
 
         // Diagnostics: her black box + the doctor — the

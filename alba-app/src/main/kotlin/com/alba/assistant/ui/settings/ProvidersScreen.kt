@@ -232,5 +232,80 @@ fun ProvidersScreen(
             }
         }
         }
+        CustomProviderCard(settingsViewModel)
+    }
+}
+
+/**
+ * The add-a-provider card: name, endpoint, default model and
+ * key for any OpenAI-compatible service. On Add, the provider
+ * registers live and appears in the list above with the same
+ * key/test/model controls as the built-ins.
+ */
+@Composable
+private fun CustomProviderCard(settingsViewModel: SettingsViewModel) {
+    var name by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+    var key by remember { mutableStateOf("") }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .matteCard()
+            .padding(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.providers_custom_title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        Text(
+            text = stringResource(R.string.providers_custom_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+        )
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text(stringResource(R.string.providers_custom_name)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        )
+        OutlinedTextField(
+            value = url,
+            onValueChange = { url = it },
+            label = { Text(stringResource(R.string.providers_custom_url)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+        OutlinedTextField(
+            value = model,
+            onValueChange = { model = it },
+            label = { Text(stringResource(R.string.providers_custom_model)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+        OutlinedTextField(
+            value = key,
+            onValueChange = { key = it },
+            label = { Text(stringResource(R.string.settings_api_key)) },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+        Button(
+            onClick = {
+                if (settingsViewModel.addCustomProvider(name, url, model, key)) {
+                    name = ""
+                    url = ""
+                    model = ""
+                    key = ""
+                }
+            },
+            modifier = Modifier.padding(top = 12.dp),
+        ) {
+            Text(stringResource(R.string.providers_custom_add))
+        }
     }
 }

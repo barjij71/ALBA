@@ -50,6 +50,8 @@ class AppGraph private constructor(context: Context) {
     /** The user's model choices; engines consult it on every call. */
     val modelStore = com.alba.assistant.settings.ModelStore(context)
 
+    val customProviderStore = com.alba.assistant.settings.CustomProviderStore(context)
+
     /** ALBA's real voice: Gemini speech synthesis behind the vault key. */
     val geminiSpeech = com.alba.ai.GeminiSpeechSynthesizer(
         apiKeyProvider = { vault.get(KeystoreVault.KEY_GEMINI) },
@@ -125,7 +127,34 @@ class AppGraph private constructor(context: Context) {
                 modelOverride = { modelStore.modelFor("anthropic") },
             ),
         )
+        // His own providers, added by name + endpoint in
+        // Settings — first-class engines from the first frame.
+        customProviderStore.all().forEach { provider ->
+            register(customEngine(provider))
+        }
     }
+
+    /** Builds the engine for one user-added provider. */
+    fun customEngine(
+        provider: com.alba.assistant.settings.CustomProvider,
+    ): com.alba.ai.OpenAiCompatibleEngine =
+        com.alba.ai.OpenAiCompatibleEngine(
+            id = provider.id,
+            displayName = provider.name,
+            baseUrl = provider.baseUrl,
+            defaultModel = provider.model.ifBlank { "default" },
+            apiKeyProvider = { vault.get(customKey(provider.id)) },
+            transport = transport,
+            modelOverride = { modelStore.modelFor(provider.id) },
+        )
+
+    /** Registers (or replaces) a user-added provider at runtime. */
+    fun registerCustomProvider(provider: com.alba.assistant.settings.CustomProvider) {
+        registry.register(customEngine(provider))
+    }
+
+    /** The vault slot of a user-added provider's key. */
+    fun customKey(engineId: String): String = "custom_key_$engineId"
 
     val router = EngineRouter(registry)
 
@@ -559,14 +588,41 @@ class AppGraph private constructor(context: Context) {
      */
     suspend fun toolReplyFor(sessionId: String, userText: String): String? {
         val call = com.alba.gateway.ToolCommandParser.parse(userText) ?: return null
-        val descriptor = toolGateway.availableTools().firstOrNull { it.id == call.toolId }
-            ?: return null
+        if (toolGateway.availableTools().none { it.id == call.toolId }) return null
+        return when (val outcome = runToolTask(sessionId, call.toolId, call.arguments)) {
+            is ToolTaskOutcome.Completed -> outcome.text
+            ToolTaskOutcome.WaitingApproval -> throw EngineException(TOOL_APPROVAL_REQUIRED)
+            is ToolTaskOutcome.Failed -> outcome.text
+        }
+    }
+
+    /** The terminal outcome of one tool task, in the caller's terms. */
+    sealed interface ToolTaskOutcome {
+        data class Completed(val text: String) : ToolTaskOutcome
+        data object WaitingApproval : ToolTaskOutcome
+        data class Failed(val text: String) : ToolTaskOutcome
+    }
+
+    /**
+     * Submits one tool call to the TaskEngine and waits for
+     * its terminal state — the single execution path every
+     * tool takes, whether a deterministic command named it or
+     * an agent plan step did. Approvals, verification and
+     * journaling are the engine's, unchanged.
+     */
+    suspend fun runToolTask(
+        sessionId: String,
+        toolId: String,
+        arguments: Map<String, String>,
+    ): ToolTaskOutcome {
+        val descriptor = toolGateway.availableTools().firstOrNull { it.id == toolId }
+            ?: return ToolTaskOutcome.Failed(appContext.getString(R.string.chat_tool_failed))
         val task = taskEngine.submit(
             sessionId = sessionId,
             title = descriptor.displayName,
             risk = GatewayTaskExecutor.riskFor(descriptor),
             requiredEvidence = GatewayTaskExecutor.requiredEvidence,
-            payload = GatewayTaskExecutor.payloadFor(call.toolId, call.arguments),
+            payload = GatewayTaskExecutor.payloadFor(toolId, arguments),
         )
         taskEngine.processQueue()
         val finished = taskEngine.tasks
@@ -576,21 +632,83 @@ class AppGraph private constructor(context: Context) {
             .first { it.id == task.id }
         return when (finished.state) {
             com.alba.core.task.TaskState.COMPLETED -> {
-                com.alba.assistant.diag.AlbaLog.info("Tool", "${call.toolId} completed")
-                finished.resultText ?: appContext.getString(R.string.chat_tool_failed)
+                com.alba.assistant.diag.AlbaLog.info("Tool", "$toolId completed")
+                ToolTaskOutcome.Completed(
+                    finished.resultText ?: appContext.getString(R.string.chat_tool_failed),
+                )
             }
             com.alba.core.task.TaskState.WAITING_APPROVAL -> {
-                com.alba.assistant.diag.AlbaLog.info("Tool", "${call.toolId} parked for approval")
-                throw EngineException(TOOL_APPROVAL_REQUIRED)
+                com.alba.assistant.diag.AlbaLog.info("Tool", "$toolId parked for approval")
+                ToolTaskOutcome.WaitingApproval
             }
             else -> {
                 com.alba.assistant.diag.AlbaLog.error(
                     "Tool",
-                    "${call.toolId} ended ${finished.state}: ${finished.detail ?: "no detail"}",
+                    "$toolId ended ${finished.state}: ${finished.detail ?: "no detail"}",
                 )
-                finished.detail ?: appContext.getString(R.string.chat_tool_failed)
+                ToolTaskOutcome.Failed(
+                    finished.detail ?: appContext.getString(R.string.chat_tool_failed),
+                )
             }
         }
+    }
+
+    /**
+     * The multi-step agent (JARVIS program Phase 3): when a
+     * request carries several intents, the active engine is
+     * asked ONCE for a JSON plan over the real tool catalog
+     * (AgentPlan), and the steps execute in order through
+     * [runToolTask] — the same TaskEngine, approval boundary
+     * and verifier as every single command. A sensitive step
+     * parks the plan at his approval card and the report says
+     * so; the plan never loops (one planning call, at most
+     * AgentPlan.MAX_STEPS steps) and a reply that is not a
+     * clean plan falls back to ordinary conversation.
+     */
+    private suspend fun agentPlanReply(sessionId: String, userText: String): String? {
+        if (!AgentPlan.looksMultiStep(userText)) return null
+        val engine = router.activeEngine() ?: return null
+        val todayLabel = java.time.LocalDate.now().format(
+            java.time.format.DateTimeFormatter.ofPattern("EEE d MMM yyyy", java.util.Locale.ENGLISH),
+        )
+        val planReply = try {
+            engine.chat(
+                listOf(
+                    com.alba.ai.ChatTurn(
+                        com.alba.ai.ChatRole.SYSTEM,
+                        AgentPlan.planningPrompt(userText, todayLabel),
+                    ),
+                    com.alba.ai.ChatTurn(com.alba.ai.ChatRole.USER, userText),
+                ),
+            )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            com.alba.assistant.diag.AlbaLog.warn("Agent", "planning call failed: ${e.message}")
+            return null
+        }
+        val steps = AgentPlan.parsePlan(planReply, System.currentTimeMillis()) ?: return null
+        if (steps.isEmpty()) return null
+        com.alba.assistant.diag.AlbaLog.info(
+            "Agent",
+            "executing plan of ${steps.size} steps: ${steps.joinToString { it.toolId }}",
+        )
+        val lines = mutableListOf(
+            appContext.getString(R.string.chat_plan_header, steps.size),
+        )
+        for (step in steps) {
+            val name = toolGateway.availableTools()
+                .firstOrNull { it.id == step.toolId }?.displayName ?: step.toolId
+            when (val outcome = runToolTask(sessionId, step.toolId, step.args)) {
+                is ToolTaskOutcome.Completed -> lines += "✓ $name: ${outcome.text}"
+                ToolTaskOutcome.WaitingApproval -> {
+                    lines += "⏸ $name: " + appContext.getString(R.string.chat_plan_waiting)
+                    break
+                }
+                is ToolTaskOutcome.Failed -> lines += "✗ $name: ${outcome.text}"
+            }
+        }
+        return lines.joinToString("\n")
     }
 
     /** The engine a switch command names, or null when the words are not a switch. */
@@ -602,6 +720,7 @@ class AppGraph private constructor(context: Context) {
         if (switchWords.none { lower.contains(it) }) return null
         return when {
             lower.contains("gemini") || lower.contains("جيميناي") -> "gemini"
+            lower.contains("anthropic") || lower.contains("claude") -> "anthropic"
             lower.contains("openai") || lower.contains("gpt") -> "openai"
             lower.contains("groq") -> "groq"
             lower.contains("nvidia") -> "nvidia"
@@ -633,6 +752,9 @@ class AppGraph private constructor(context: Context) {
             }
         }
         toolReplyFor(sessionId, lastUserText)?.let { return it }
+        // Several intents in one breath — the agent planner
+        // breaks them into tool steps and executes the plan.
+        agentPlanReply(sessionId, lastUserText)?.let { return it }
         // «لخص هاد الرابط …» — the page is fetched and its
         // own text becomes the conversation's ground.
         ChatIntents.summarizeTarget(lastUserText)?.let { url ->

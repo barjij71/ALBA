@@ -139,4 +139,17 @@
     <string name="diag_doctor_hint">فحص حي واحد: الجهاز، الأذونات، المحركات (اختبار حقيقي لكل واحد)، الصوت والبيانات — في تقرير واحد.</string>
     <string name="diag_run">ابدأ الفحص</string>
     <string name="diag_running">كنفحص…</string>
+    <string name="chat_plan_header">تم — نفذت %1$d خطوات:</string>
+    <string name="chat_plan_waiting">بانتظار موافقتك على البطاقة</string>
+    <string name="providers_custom_title">إضافة مزود</string>
+    <string name="providers_custom_hint">أي خدمة متوافقة مع OpenAI: الاسم، عنوانها الأساسي، نموذج افتراضي ومفتاحها.</string>
+    <string name="providers_custom_name">الاسم</string>
+    <string name="providers_custom_url">العنوان الأساسي (https://…)</string>
+    <string name="providers_custom_model">النموذج الافتراضي</string>
+    <string name="providers_custom_add">أضف المزود</string>
+    <string name="settings_memory_title">الذاكرة</string>
+    <string name="settings_memory_hint">ما تتذكره ألبا عنك — راجعه أو احذفه</string>
+    <string name="settings_memory_empty">لا شيء محفوظ بعد</string>
+    <string name="settings_memory_clear">انسَ كل شيء</string>
+    <string name="settings_memory_delete">انسَ هذا</string>
 </resources>

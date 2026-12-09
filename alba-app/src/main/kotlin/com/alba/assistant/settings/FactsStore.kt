@@ -40,6 +40,16 @@ class FactsStore(context: Context) {
         prefs.edit().putString(KEY_FACTS, (current + cleaned).joinToString("\n")).apply()
     }
 
+    /** Forgets one fact — his review-and-delete control. */
+    fun remove(fact: String) {
+        replaceAll(all().filterNot { it == fact })
+    }
+
+    /** Forgets everything, on his explicit tap only. */
+    fun clear() {
+        prefs.edit().remove(KEY_FACTS).apply()
+    }
+
     private companion object {
         const val PREFS = "alba_facts"
         const val KEY_FACTS = "facts"

@@ -139,4 +139,17 @@
     <string name="diag_doctor_hint">One live examination: device, permissions, engines (a real probe of each), voice and data — as one report.</string>
     <string name="diag_run">Run the check</string>
     <string name="diag_running">Checking…</string>
+    <string name="chat_plan_header">Done — I ran %1$d steps:</string>
+    <string name="chat_plan_waiting">waiting for your approval on the card</string>
+    <string name="providers_custom_title">Add a provider</string>
+    <string name="providers_custom_hint">Any OpenAI-compatible endpoint: a name, its base URL, a default model and its key.</string>
+    <string name="providers_custom_name">Name</string>
+    <string name="providers_custom_url">Base URL (https://…)</string>
+    <string name="providers_custom_model">Default model</string>
+    <string name="providers_custom_add">Add provider</string>
+    <string name="settings_memory_title">Memory</string>
+    <string name="settings_memory_hint">What ALBA remembers about you — review or delete it</string>
+    <string name="settings_memory_empty">Nothing remembered yet</string>
+    <string name="settings_memory_clear">Forget everything</string>
+    <string name="settings_memory_delete">Forget this</string>
 </resources>

@@ -1,0 +1,117 @@
+package com.alba.assistant.ui.settings
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.alba.assistant.AppGraph
+import com.alba.assistant.R
+import com.alba.assistant.ui.common.matteCard
+
+/**
+ * Memory management (JARVIS program Phase 2): everything
+ * ALBA remembers about him, listed plainly — each fact
+ * deletable on its own, and the whole memory clearable on
+ * one explicit tap. His memory is his to review; nothing
+ * here is hidden from him.
+ */
+@Composable
+fun MemoryScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val graph = remember { AppGraph.get(context) }
+    var tick by remember { mutableStateOf(0) }
+    val facts = remember(tick) { graph.factsStore.all() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.settings_back),
+                )
+            }
+            Text(
+                text = stringResource(R.string.settings_memory_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Text(
+            text = stringResource(R.string.settings_memory_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        if (facts.isEmpty()) {
+            Text(
+                text = stringResource(R.string.settings_memory_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 24.dp),
+            )
+        } else {
+            facts.forEach { fact ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                        .matteCard()
+                        .padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = fact,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = {
+                            graph.factsStore.remove(fact)
+                            tick++
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.settings_memory_delete),
+                        )
+                    }
+                }
+            }
+            OutlinedButton(
+                onClick = {
+                    graph.factsStore.clear()
+                    tick++
+                },
+                modifier = Modifier.padding(top = 20.dp),
+            ) {
+                Text(stringResource(R.string.settings_memory_clear))
+            }
+        }
+    }
+}

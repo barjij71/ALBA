@@ -139,4 +139,17 @@
     <string name="diag_doctor_hint">Un examen en direct : appareil, autorisations, moteurs (un vrai test de chacun), voix et données — en un seul rapport.</string>
     <string name="diag_run">Lancer l\'examen</string>
     <string name="diag_running">Examen en cours…</string>
+    <string name="chat_plan_header">Terminé — %1$d étapes exécutées :</string>
+    <string name="chat_plan_waiting">en attente de votre approbation</string>
+    <string name="providers_custom_title">Ajouter un fournisseur</string>
+    <string name="providers_custom_hint">Tout service compatible OpenAI : un nom, son URL de base, un modèle par défaut et sa clé.</string>
+    <string name="providers_custom_name">Nom</string>
+    <string name="providers_custom_url">URL de base (https://…)</string>
+    <string name="providers_custom_model">Modèle par défaut</string>
+    <string name="providers_custom_add">Ajouter</string>
+    <string name="settings_memory_title">Mémoire</string>
+    <string name="settings_memory_hint">Ce dont ALBA se souvient de vous — à vérifier ou supprimer</string>
+    <string name="settings_memory_empty">Rien de mémorisé pour le moment</string>
+    <string name="settings_memory_clear">Tout oublier</string>
+    <string name="settings_memory_delete">Oublier ceci</string>
 </resources>
