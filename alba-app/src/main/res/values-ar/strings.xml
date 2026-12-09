@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">ALBA</string>
     <string name="nav_chat">المحادثة</string>
+    <string name="nav_menu">القائمة</string>
     <string name="nav_voice">الصوت</string>
     <string name="nav_settings">الإعدادات</string>
     <string name="chat_status_no_engine">محرك الذكاء الاصطناعي ماشي متصل دابا</string>

@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">ALBA</string>
     <string name="nav_chat">Discussion</string>
+    <string name="nav_menu">Menu</string>
     <string name="nav_voice">Voix</string>
     <string name="nav_settings">Réglages</string>
     <string name="chat_status_no_engine">Moteur IA pas encore connecté</string>

@@ -4,26 +4,40 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -40,8 +54,9 @@ import com.alba.assistant.ui.voice.VoiceScreen
  * saved language before any resource loads, so the whole UI —
  * including Arabic RTL — follows the user's choice from the
  * first frame. Navigation is three real destinations (chat,
- * voice, settings); the chat header's voice-call button and the
- * bottom bar both lead to the same voice screen.
+ * voice, settings) reached from her slide-in side drawer;
+ * the chat header's voice-call button leads to the same
+ * voice screen. There is no bottom bar.
  */
 class MainActivity : ComponentActivity() {
 
@@ -256,69 +271,78 @@ private fun AlbaNavShell() {
         }
     }
 
-    Scaffold(
-        bottomBar = {
-            // Slim bar (his ask, 2026-12-09): the stock M3 bar
-            // (80dp, 24dp icons) dwarfed the chat on his phone —
-            // 64dp, 19dp icons, small labels.
-            NavigationBar(
-                containerColor = com.alba.assistant.theme.NebulaSurface,
-                modifier = Modifier.height(64.dp),
+    // Her side drawer (his design, 2026-12-09, with his
+    // reference screenshot of a slide-in sidebar): the bottom
+    // bar is GONE — Settings and Voice live in a drawer that
+    // swipes in from the edge or opens from the chat header's
+    // menu button, and the voice-call button stays at the
+    // TOP, in her header. The chat keeps the whole screen.
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerScope = rememberCoroutineScope()
+    fun closeDrawer() {
+        drawerScope.launch { drawerState.close() }
+    }
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet(
+                drawerContainerColor = com.alba.assistant.theme.NebulaSurface,
             ) {
-                NavigationBarItem(
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.alba_face),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(58.dp)
+                            .clip(CircleShape),
+                    )
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                NavigationDrawerItem(
                     selected = currentRoute == Routes.CHAT,
-                    onClick = { navController.navigateTo(Routes.CHAT) },
-                    icon = {
-                        Icon(
-                            Icons.Filled.Chat,
-                            contentDescription = null,
-                            modifier = Modifier.size(19.dp),
-                        )
+                    onClick = {
+                        navController.navigateTo(Routes.CHAT)
+                        closeDrawer()
                     },
-                    label = {
-                        Text(
-                            stringResource(R.string.nav_chat),
-                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-                        )
-                    },
+                    icon = { Icon(Icons.Filled.Chat, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_chat)) },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                 )
-                NavigationBarItem(
+                NavigationDrawerItem(
                     selected = currentRoute == Routes.VOICE,
-                    onClick = { navController.navigateTo(Routes.VOICE) },
-                    icon = {
-                        Icon(
-                            Icons.Filled.Call,
-                            contentDescription = null,
-                            modifier = Modifier.size(19.dp),
-                        )
+                    onClick = {
+                        navController.navigateTo(Routes.VOICE)
+                        closeDrawer()
                     },
-                    label = {
-                        Text(
-                            stringResource(R.string.nav_voice),
-                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-                        )
-                    },
+                    icon = { Icon(Icons.Filled.Call, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_voice)) },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                 )
-                NavigationBarItem(
+                NavigationDrawerItem(
                     selected = currentRoute == Routes.SETTINGS,
-                    onClick = { navController.navigateTo(Routes.SETTINGS) },
-                    icon = {
-                        Icon(
-                            Icons.Filled.Settings,
-                            contentDescription = null,
-                            modifier = Modifier.size(19.dp),
-                        )
+                    onClick = {
+                        navController.navigateTo(Routes.SETTINGS)
+                        closeDrawer()
                     },
-                    label = {
-                        Text(
-                            stringResource(R.string.nav_settings),
-                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-                        )
-                    },
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_settings)) },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                 )
             }
         },
-    ) { padding ->
+    ) {
+    Scaffold { padding ->
         NavHost(
             navController = navController,
             startDestination = Routes.CHAT,
@@ -350,7 +374,10 @@ private fun AlbaNavShell() {
             },
         ) {
             composable(Routes.CHAT) {
-                ChatScreen(onVoiceCall = { navController.navigateTo(Routes.VOICE) })
+                ChatScreen(
+                    onVoiceCall = { navController.navigateTo(Routes.VOICE) },
+                    onOpenDrawer = { drawerScope.launch { drawerState.open() } },
+                )
             }
             composable(Routes.VOICE) {
                 VoiceScreen(onClose = { navController.popBackStack() })
@@ -359,6 +386,7 @@ private fun AlbaNavShell() {
                 SettingsScreen()
             }
         }
+    }
     }
 }
 
