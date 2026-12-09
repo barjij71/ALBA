@@ -1,0 +1,142 @@
+package com.alba.ai
+
+import com.alba.ai.json.MiniJson
+import com.alba.ai.transport.HttpTransport
+
+/**
+ * Anthropic (Claude) via the Messages API, spoken directly.
+ *
+ * Anthropic is NOT OpenAI-shaped: the key travels in an
+ * `x-api-key` header with an `anthropic-version`, the system
+ * prompt is a top-level field rather than a message, and
+ * `max_tokens` is required. The conversation must start with
+ * a user turn and alternate roles, so leading assistant turns
+ * are dropped and consecutive same-role turns are merged —
+ * the same honesty discipline as every other engine here:
+ * the key arrives through [apiKeyProvider] at call time, is
+ * never stored or logged, and a missing key means probe fails
+ * and chat refuses with no HTTP call made.
+ */
+class AnthropicEngine(
+    private val apiKeyProvider: () -> String?,
+    private val transport: HttpTransport,
+    private val defaultModel: String = DEFAULT_MODEL,
+    private val baseUrl: String = DEFAULT_BASE_URL,
+    private val modelOverride: () -> String? = { null },
+) : ConversationalEngine {
+
+    override val id: String = "anthropic"
+    override val displayName: String = "Anthropic"
+
+    /** The user's chosen model wins; the built-in default is the fallback. */
+    override val model: String
+        get() = modelOverride()?.takeIf { it.isNotBlank() } ?: defaultModel
+
+    /** A rate-limit answer still proves the engine (see OpenAiEngine). */
+    override suspend fun probe(): Boolean {
+        return try {
+            chat(listOf(ChatTurn(ChatRole.USER, "ping"))).isNotBlank()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: EngineException) {
+            e.message == RateLimits.RATE_LIMITED
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    override suspend fun chat(turns: List<ChatTurn>): String {
+        val key = apiKeyProvider()?.takeIf { it.isNotBlank() }
+            ?: throw EngineException("Anthropic API key is not configured")
+        val system = turns.filter { it.role == ChatRole.SYSTEM }
+            .joinToString("\n\n") { it.text }
+            .takeIf { it.isNotBlank() }
+        val messages = anthropicMessages(turns)
+        if (messages.isEmpty()) {
+            throw EngineException("Anthropic needs a user turn to answer")
+        }
+        val payload = mutableMapOf<String, Any>(
+            "model" to model,
+            "max_tokens" to MAX_TOKENS,
+            "messages" to messages,
+        )
+        if (system != null) payload["system"] = system
+        val result = RateLimits.postWithRetry(
+            transport = transport,
+            url = "$baseUrl/messages",
+            headers = mapOf(
+                "x-api-key" to key,
+                "anthropic-version" to API_VERSION,
+            ),
+            body = MiniJson.stringify(payload),
+        )
+        if (result.status !in 200..299) {
+            throw EngineException("Anthropic request failed (HTTP ${result.status})${errorHint(result.body)}")
+        }
+        val root = MiniJson.parse(result.body) as? Map<*, *>
+            ?: throw EngineException("Anthropic returned an unreadable response")
+        val content = root["content"] as? List<*>
+        val text = content.orEmpty()
+            .mapNotNull { block -> (block as? Map<*, *>)?.takeIf { it["type"] == "text" }?.get("text") as? String }
+            .joinToString("")
+        return text.takeIf { it.isNotBlank() }
+            ?: throw EngineException("Anthropic returned an empty reply")
+    }
+
+    /** The account's live model catalog — every model, unfiltered. */
+    override suspend fun listModels(): List<String> {
+        val key = apiKeyProvider()?.takeIf { it.isNotBlank() } ?: return emptyList()
+        val result = transport.getJson(
+            url = "$baseUrl/models",
+            headers = mapOf(
+                "x-api-key" to key,
+                "anthropic-version" to API_VERSION,
+            ),
+        )
+        if (result.status !in 200..299) {
+            throw EngineException("Anthropic model list failed (HTTP ${result.status})${errorHint(result.body)}")
+        }
+        val root = MiniJson.parse(result.body) as? Map<*, *> ?: return emptyList()
+        val data = root["data"] as? List<*> ?: return emptyList()
+        return data.mapNotNull { entry ->
+            (entry as? Map<*, *>)?.get("id") as? String
+        }.sorted()
+    }
+
+    private fun errorHint(body: String): String {
+        val message = try {
+            val root = MiniJson.parse(body) as? Map<*, *>
+            (root?.get("error") as? Map<*, *>)?.get("message") as? String
+        } catch (e: Exception) {
+            null
+        }
+        return message?.let { ": $it" } ?: ""
+    }
+
+    companion object {
+        const val DEFAULT_MODEL = "claude-haiku-4-5"
+        const val DEFAULT_BASE_URL = "https://api.anthropic.com/v1"
+        const val API_VERSION = "2023-06-01"
+        const val MAX_TOKENS = 1024
+
+        /**
+         * Anthropic's shape rules: no system turns inside the
+         * list, the first turn must be the user's, and roles
+         * must alternate — consecutive same-role turns merge.
+         */
+        fun anthropicMessages(turns: List<ChatTurn>): List<Map<String, String>> {
+            val conversational = turns.filter { it.role != ChatRole.SYSTEM }
+                .dropWhile { it.role == ChatRole.ASSISTANT }
+            val merged = mutableListOf<Pair<String, String>>()
+            for (turn in conversational) {
+                val role = if (turn.role == ChatRole.USER) "user" else "assistant"
+                if (merged.isNotEmpty() && merged.last().first == role) {
+                    merged[merged.lastIndex] = role to (merged.last().second + "\n\n" + turn.text)
+                } else {
+                    merged += role to turn.text
+                }
+            }
+            return merged.map { (role, text) -> mapOf("role" to role, "content" to text) }
+        }
+    }
+}

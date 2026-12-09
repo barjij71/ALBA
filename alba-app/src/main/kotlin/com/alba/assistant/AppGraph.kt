@@ -118,6 +118,13 @@ class AppGraph private constructor(context: Context) {
                 modelOverride = { modelStore.modelFor("nvidia") },
             ),
         )
+        register(
+            com.alba.ai.AnthropicEngine(
+                apiKeyProvider = { vault.get(KeystoreVault.KEY_ANTHROPIC) },
+                transport = transport,
+                modelOverride = { modelStore.modelFor("anthropic") },
+            ),
+        )
     }
 
     val router = EngineRouter(registry)

@@ -176,6 +176,7 @@ class SettingsViewModel(
         "openai" -> KeystoreVault.KEY_OPENAI
         "groq" -> KeystoreVault.KEY_GROQ
         "nvidia" -> KeystoreVault.KEY_NVIDIA
+        "anthropic" -> KeystoreVault.KEY_ANTHROPIC
         else -> "provider_key_$engineId"
     }
 }

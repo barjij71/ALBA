@@ -112,5 +112,6 @@ class KeystoreVault(context: Context) {
         const val KEY_GEMINI = "gemini_api_key"
         const val KEY_GROQ = "groq_api_key"
         const val KEY_NVIDIA = "nvidia_api_key"
+        const val KEY_ANTHROPIC = "anthropic_api_key"
     }
 }
