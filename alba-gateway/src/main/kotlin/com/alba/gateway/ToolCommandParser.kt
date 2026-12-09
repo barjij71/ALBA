@@ -300,7 +300,7 @@ object ToolCommandParser {
         } else if (dayOffset > 0) {
             now.toLocalDate().plusDays(dayOffset.toLong()).atTime(9, 0)
         } else {
-            now.plusHours(1).withMinute(0).withSecond(0).withNano(0)
+            now.toLocalDateTime().plusHours(1).withMinute(0).withSecond(0).withNano(0)
         }
         val atMs = target.atZone(zone).toInstant().toEpochMilli()
 
@@ -351,7 +351,8 @@ object ToolCommandParser {
             TOOL_ROUTINE_WEATHER,
             mapOf(
                 "hour" to hour.toString(),
-                "detail" to "Daily weather routine — every day at %02d:00".format(hour),
+                "detail" to "Daily weather routine — every day at " +
+                    hour.toString().padStart(2, '0') + ":00",
             ),
         )
     }
