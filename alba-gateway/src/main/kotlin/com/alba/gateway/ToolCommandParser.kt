@@ -57,6 +57,8 @@ object ToolCommandParser {
             return ToolCall(TOOL_TIME, emptyMap())
         }
 
+        parseAppCommand(text, lower)?.let { return it }
+
         for (prefix in openPrefixes) {
             if (lower.startsWith(prefix)) {
                 val target = text.substring(prefix.length).trim().trimEnd('.', '!', '؟', '?')
@@ -83,6 +85,8 @@ object ToolCommandParser {
         }
         parseWeatherCommand(text, lower)?.let { return it }
 
+        parseContactCommand(text, lower)?.let { return it }
+
         for (prefix in calcPrefixes) {
             if (lower.startsWith(prefix)) {
                 val rest = text.substring(prefix.length).trim().trimStart(':', '：')
@@ -94,6 +98,70 @@ object ToolCommandParser {
         return normalizeExpression(text)?.let {
             ToolCall(TOOL_CALCULATOR, mapOf("expression" to it))
         }
+    }
+
+    private val appPrefixes = listOf(
+        "افتح تطبيق", "افتحي تطبيق", "شغل تطبيق", "شغّل تطبيق",
+        "open app", "launch app", "ouvre l'application", "ouvrir l'application",
+    )
+
+    private val appMarkerWords = listOf("تطبيق", "app", "application")
+
+    /**
+     * «افتح تطبيق واتساب» / "open app Spotify" — launching an
+     * installed app. An explicit app marker is required: a
+     * bare «افتح» followed by a non-site word stays
+     * conversation («افتح الباب» opens nothing).
+     */
+    private fun parseAppCommand(text: String, lower: String): ToolCall? {
+        for (prefix in appPrefixes) {
+            if (lower.startsWith(prefix)) {
+                val name = text.substring(prefix.length).trim()
+                    .trimEnd('.', '!', '؟', '?')
+                if (name.length >= 2) {
+                    return ToolCall(TOOL_OPEN_APP, mapOf("name" to name))
+                }
+                return null
+            }
+        }
+        for (prefix in openPrefixes) {
+            if (lower.startsWith(prefix)) {
+                val target = text.substring(prefix.length).trim()
+                for (marker in appMarkerWords) {
+                    if (target.lowercase().startsWith(marker)) {
+                        val name = target.substring(marker.length).trim()
+                            .trimEnd('.', '!', '؟', '?')
+                        if (name.length >= 2) {
+                            return ToolCall(TOOL_OPEN_APP, mapOf("name" to name))
+                        }
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    private val contactPrefixes = listOf(
+        "ابحث عن رقم", "رقم هاتف", "رقم", "phone number of", "number of", "numéro de",
+    )
+
+    /**
+     * «رقم هاتف نجوى» / "phone number of Mom" — a contacts
+     * lookup. A remainder that is only digits is a number,
+     * not a name, and stays conversation.
+     */
+    private fun parseContactCommand(text: String, lower: String): ToolCall? {
+        for (prefix in contactPrefixes) {
+            if (lower.startsWith(prefix)) {
+                val query = text.substring(prefix.length).trim()
+                    .trimEnd('.', '!', '؟', '?')
+                if (query.length >= 2 && query.any { it.isLetter() }) {
+                    return ToolCall(TOOL_CONTACTS, mapOf("query" to query))
+                }
+                return null
+            }
+        }
+        return null
     }
 
     /**
@@ -394,6 +462,9 @@ object ToolCommandParser {
     const val TOOL_TIME = "device.time"
     const val TOOL_BATTERY = "device.battery"
     const val TOOL_OPEN_URL = "device.open_url"
+    const val TOOL_OPEN_APP = "device.open_app"
+    const val TOOL_CONTACTS = "contacts.search"
+    const val TOOL_WEB_READ = "web.read"
     const val TOOL_WEATHER = "info.weather"
     const val TOOL_REMEMBER = "memory.remember"
     const val TOOL_RECALL = "memory.recall"

@@ -64,18 +64,22 @@ class VoiceViewModel(
             com.alba.voice.speech.FallbackTextToSpeech(
                 primary = com.alba.voice.speech.CloudTextToSpeech(
                     synthesizer = { text -> graph.geminiSpeech.synthesize(text) },
-                    player = com.alba.voice.speech.AndroidPcmPlayer(),
+                    player = com.alba.voice.speech.AndroidPcmPlayer(
+                        rateProvider = { graph.speechRate() },
+                    ),
                     sampleRate = com.alba.ai.GeminiSpeechSynthesizer.SAMPLE_RATE,
                 ),
                 fallback = AndroidTextToSpeech(
                     context.applicationContext,
                     language = Locale.forLanguageTag(recognitionTag),
+                    rateProvider = { graph.speechRate() },
                 ),
             )
         } else {
             AndroidTextToSpeech(
                 context.applicationContext,
                 language = Locale.forLanguageTag(recognitionTag),
+                rateProvider = { graph.speechRate() },
             )
         }
 

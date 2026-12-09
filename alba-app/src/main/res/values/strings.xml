@@ -166,4 +166,12 @@
     <string name="task_state_completed">Completed</string>
     <string name="task_state_failed">Failed</string>
     <string name="task_state_cancelled">Cancelled</string>
+    <string name="settings_voice_speed">Speaking speed</string>
+    <string name="settings_contacts_title">Contacts access</string>
+    <string name="settings_contacts_granted">Contacts access granted</string>
+    <string name="settings_contacts_grant">Grant access</string>
+    <string name="chat_app_not_found">I could not find an app called %1$s</string>
+    <string name="chat_app_opened">Opened %1$s</string>
+    <string name="chat_contacts_permission_needed">I need contacts access first — grant it in Settings</string>
+    <string name="chat_contacts_none">No contact matches %1$s</string>
 </resources>

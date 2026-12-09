@@ -21,6 +21,14 @@ class VoiceStore(context: Context) {
         prefs.edit().putString(KEY_RECOGNITION_TAG, tag).apply()
     }
 
+    /** Her speaking speed (Phase 4): 1.0 is natural pace. */
+    fun speechRate(): Float =
+        prefs.getFloat(KEY_SPEECH_RATE, 1.0f).coerceIn(0.5f, 2.0f)
+
+    fun saveSpeechRate(rate: Float) {
+        prefs.edit().putFloat(KEY_SPEECH_RATE, rate.coerceIn(0.5f, 2.0f)).apply()
+    }
+
     /** Wake-by-name on the voice screen (Phase 4): she listens for «Alba». */
     fun wakeWordEnabled(): Boolean = prefs.getBoolean(KEY_WAKE_WORD, false)
 
@@ -37,5 +45,6 @@ class VoiceStore(context: Context) {
         private const val PREFS_NAME = "alba_voice"
         private const val KEY_RECOGNITION_TAG = "recognition_tag"
         private const val KEY_WAKE_WORD = "wake_word_enabled"
+        private const val KEY_SPEECH_RATE = "speech_rate"
     }
 }

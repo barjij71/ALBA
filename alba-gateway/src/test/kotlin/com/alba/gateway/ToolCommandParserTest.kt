@@ -189,6 +189,46 @@ class ToolCommandParserTest {
     }
 
     @Test
+    fun `app launches need an explicit app marker`() {
+        assertEquals(
+            "device.open_app",
+            ToolCommandParser.parse("افتح تطبيق واتساب")?.toolId,
+        )
+        assertEquals(
+            "واتساب",
+            ToolCommandParser.parse("افتح تطبيق واتساب")?.arguments?.get("name"),
+        )
+        assertEquals(
+            "device.open_app",
+            ToolCommandParser.parse("open app Spotify")?.toolId,
+        )
+        // A bare open of a non-site word is conversation, and
+        // a known site still opens as a site.
+        assertNull(ToolCommandParser.parse("افتح الباب"))
+        assertEquals(
+            "device.open_url",
+            ToolCommandParser.parse("افتح فيسبوك")?.toolId,
+        )
+    }
+
+    @Test
+    fun `contact lookups parse names, never bare numbers`() {
+        assertEquals(
+            "contacts.search",
+            ToolCommandParser.parse("رقم هاتف نجوى")?.toolId,
+        )
+        assertEquals(
+            "نجوى",
+            ToolCommandParser.parse("رقم هاتف نجوى")?.arguments?.get("query"),
+        )
+        assertEquals(
+            "contacts.search",
+            ToolCommandParser.parse("phone number of Mom")?.toolId,
+        )
+        assertNull(ToolCommandParser.parse("رقم 12345"))
+    }
+
+    @Test
     fun `a daily weather routine parses with its hour`() {
         val call = ToolCommandParser.parse("قولي لي الطقس كل صباح على 7")
         assertEquals("routine.daily_weather", call?.toolId)

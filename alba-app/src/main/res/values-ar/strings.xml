@@ -166,4 +166,12 @@
     <string name="task_state_completed">اكتملت</string>
     <string name="task_state_failed">فشلت</string>
     <string name="task_state_cancelled">أُلغيت</string>
+    <string name="settings_voice_speed">سرعة الكلام</string>
+    <string name="settings_contacts_title">الوصول إلى جهات الاتصال</string>
+    <string name="settings_contacts_granted">إذن جهات الاتصال ممنوح</string>
+    <string name="settings_contacts_grant">امنح الإذن</string>
+    <string name="chat_app_not_found">ما لقيتش تطبيق سميتو %1$s</string>
+    <string name="chat_app_opened">فتحت %1$s</string>
+    <string name="chat_contacts_permission_needed">خاصني إذن جهات الاتصال أولًا — امنحو في الإعدادات</string>
+    <string name="chat_contacts_none">ما لقيت حتى جهة اتصال باسم %1$s</string>
 </resources>

@@ -19,7 +19,9 @@ interface PcmPlayer {
 }
 
 /** [PcmPlayer] over Android's [AudioTrack]. */
-class AndroidPcmPlayer : PcmPlayer {
+class AndroidPcmPlayer(
+    private val rateProvider: () -> Float = { 1.0f },
+) : PcmPlayer {
 
     @Volatile
     private var stopped = false
@@ -56,6 +58,12 @@ class AndroidPcmPlayer : PcmPlayer {
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
         try {
+            // His chosen speaking speed, applied to the PCM
+            // stream itself (Phase 4) — pitch-preserving.
+            runCatching {
+                track.playbackParams = android.media.PlaybackParams()
+                    .setSpeed(rateProvider().coerceIn(0.5f, 2.0f))
+            }
             track.play()
             var offset = 0
             while (offset < pcm.size && !stopped) {

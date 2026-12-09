@@ -59,6 +59,12 @@ class AppGraph private constructor(context: Context) {
         usageStore.record(engineId, promptTokens, completionTokens)
     }
 
+    val taskHistoryStore = com.alba.assistant.settings.TaskHistoryStore(context)
+
+    /** His chosen speaking speed for every voice she has. */
+    fun speechRate(): Float =
+        com.alba.assistant.settings.VoiceStore(appContext).speechRate()
+
     /** ALBA's real voice: Gemini speech synthesis behind the vault key. */
     val geminiSpeech = com.alba.ai.GeminiSpeechSynthesizer(
         apiKeyProvider = { vault.get(KeystoreVault.KEY_GEMINI) },
@@ -312,6 +318,125 @@ class AppGraph private constructor(context: Context) {
                 appContext.getString(R.string.chat_routine_set, "%02d:00".format(hour)),
             )
         }
+        // Reads a page's text — the planner's research step
+        // (Phase 7). Same fetcher the link summarizer uses;
+        // the output is the page's own words, capped.
+        registerTool(ToolDescriptor("web.read", "Read a web page")) { args ->
+            val url = args["url"]?.trim().orEmpty()
+            when {
+                !url.startsWith("https://") && !url.startsWith("http://") ->
+                    ToolResult.Failure("a full page address is needed")
+                else -> {
+                    val pageText = fetchPageText(url)
+                    if (pageText.isNullOrBlank()) {
+                        ToolResult.Failure("the page could not be read")
+                    } else {
+                        ToolResult.Success(pageText.take(2000))
+                    }
+                }
+            }
+        }
+        // Opens an installed app by the name he calls it
+        // (Phase 5) — a launcher lookup, nothing more.
+        registerTool(ToolDescriptor("device.open_app", "Open an app")) { args ->
+            val name = args["name"]?.trim().orEmpty()
+            when {
+                name.isEmpty() -> ToolResult.Failure("which app?")
+                else -> {
+                    val pm = appContext.packageManager
+                    val launcherIntent = android.content.Intent(android.content.Intent.ACTION_MAIN)
+                        .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+                    val match = pm.queryIntentActivities(launcherIntent, 0)
+                        .firstOrNull { info ->
+                            info.loadLabel(pm).toString().contains(name, ignoreCase = true)
+                        }
+                    when (match) {
+                        null -> ToolResult.Success(
+                            appContext.getString(R.string.chat_app_not_found, name),
+                        )
+                        else -> try {
+                            val launch = android.content.Intent(android.content.Intent.ACTION_MAIN)
+                                .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+                                .setClassName(match.activityInfo.packageName, match.activityInfo.name)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            appContext.startActivity(launch)
+                            ToolResult.Success(
+                                appContext.getString(
+                                    R.string.chat_app_opened,
+                                    match.loadLabel(pm).toString(),
+                                ),
+                            )
+                        } catch (e: Exception) {
+                            ToolResult.Failure("the app could not be opened")
+                        }
+                    }
+                }
+            }
+        }
+        // Looks a name up in his contacts (Phase 5) — reads
+        // only with the permission he granted in Settings.
+        registerTool(ToolDescriptor("contacts.search", "Search contacts")) { args ->
+            val query = args["query"]?.trim().orEmpty()
+            when {
+                query.isEmpty() -> ToolResult.Failure("whose number?")
+                !hasContactsPermission() -> ToolResult.Success(
+                    appContext.getString(R.string.chat_contacts_permission_needed),
+                )
+                else -> {
+                    val found = searchContacts(query)
+                    if (found.isEmpty()) {
+                        ToolResult.Success(
+                            appContext.getString(R.string.chat_contacts_none, query),
+                        )
+                    } else {
+                        ToolResult.Success(found.joinToString("\n") { "• $it" })
+                    }
+                }
+            }
+        }
+    }
+
+    private fun hasContactsPermission(): Boolean =
+        androidx.core.content.ContextCompat.checkSelfPermission(
+            appContext,
+            android.Manifest.permission.READ_CONTACTS,
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** Up to five "Name — number" lines matching [query]. */
+    private fun searchContacts(query: String): List<String> {
+        val uri = android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+        val projection = arrayOf(
+            android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+            android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+        )
+        val results = mutableListOf<String>()
+        try {
+            appContext.contentResolver.query(
+                uri,
+                projection,
+                "${android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?",
+                arrayOf("%$query%"),
+                "${android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC",
+            )?.use { cursor ->
+                val nameIndex = cursor.getColumnIndex(
+                    android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                )
+                val numberIndex = cursor.getColumnIndex(
+                    android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+                )
+                while (cursor.moveToNext() && results.size < 5) {
+                    val name = cursor.getString(nameIndex)?.trim().orEmpty()
+                    val number = cursor.getString(numberIndex)?.trim().orEmpty()
+                    if (name.isNotEmpty() && number.isNotEmpty()) {
+                        val line = "$name — $number"
+                        if (line !in results) results += line
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            com.alba.assistant.diag.AlbaLog.warn("Contacts", "search failed: ${e.message}")
+        }
+        return results
     }
 
     /**
@@ -432,6 +557,21 @@ class AppGraph private constructor(context: Context) {
 
     init {
         sessionManager.startNewSession()
+        // Durable task history: every task that reaches a
+        // terminal state is written to the store once, so the
+        // record survives the app closing (Phase 3).
+        kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default,
+        ).launch {
+            var seen = emptySet<String>()
+            taskEngine.tasks.collect { tasks ->
+                val fresh = tasks.filter { it.isTerminal && it.id !in seen }
+                if (fresh.isNotEmpty()) {
+                    seen = seen + fresh.map { it.id }
+                    fresh.forEach { taskHistoryStore.record(it) }
+                }
+            }
+        }
     }
 
     /**
@@ -1051,6 +1191,7 @@ class AppGraph private constructor(context: Context) {
             language = java.util.Locale.forLanguageTag(
                 com.alba.assistant.settings.VoiceStore(appContext).recognitionTag(),
             ),
+            rateProvider = { speechRate() },
         )
     }
 
@@ -1061,7 +1202,7 @@ class AppGraph private constructor(context: Context) {
         com.alba.voice.speech.FallbackTextToSpeech(
             primary = com.alba.voice.speech.CloudTextToSpeech(
                 synthesizer = { text -> geminiSpeech.synthesize(text) },
-                player = com.alba.voice.speech.AndroidPcmPlayer(),
+                player = com.alba.voice.speech.AndroidPcmPlayer(rateProvider = { speechRate() }),
                 sampleRate = com.alba.ai.GeminiSpeechSynthesizer.SAMPLE_RATE,
             ),
             fallback = chatDeviceTts,

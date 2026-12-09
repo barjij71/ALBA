@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.callbackFlow
 class AndroidTextToSpeech(
     private val context: Context,
     private val language: Locale = Locale.getDefault(),
+    private val rateProvider: () -> Float = { 1.0f },
 ) : TextToSpeech {
 
     @Volatile
@@ -39,6 +40,8 @@ class AndroidTextToSpeech(
     override fun speak(text: String): Flow<TtsEvent> = callbackFlow {
         val utteranceId = "alba-${UUID.randomUUID()}"
         fun startSpeaking(tts: AndroidTts) {
+            // His chosen speaking speed (Phase 4).
+            runCatching { tts.setSpeechRate(rateProvider().coerceIn(0.5f, 2.0f)) }
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {
                     trySend(TtsEvent.Started)

@@ -166,4 +166,12 @@
     <string name="task_state_completed">Terminée</string>
     <string name="task_state_failed">Échouée</string>
     <string name="task_state_cancelled">Annulée</string>
+    <string name="settings_voice_speed">Vitesse de parole</string>
+    <string name="settings_contacts_title">Accès aux contacts</string>
+    <string name="settings_contacts_granted">Accès aux contacts accordé</string>
+    <string name="settings_contacts_grant">Autoriser</string>
+    <string name="chat_app_not_found">Aucune application nommée %1$s</string>
+    <string name="chat_app_opened">Application ouverte : %1$s</string>
+    <string name="chat_contacts_permission_needed">Accès aux contacts requis — accordez-le dans les Réglages</string>
+    <string name="chat_contacts_none">Aucun contact nommé %1$s</string>
 </resources>

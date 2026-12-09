@@ -259,6 +259,42 @@ fun SettingsScreen() {
             }
         }
 
+        // Speaking speed (Phase 4): one rate for every voice —
+        // cloud PCM playback and the device engine alike.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_voice_speed),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            var speechRate by remember { mutableStateOf(voiceStore.speechRate()) }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                listOf(0.75f to "0.75×", 1.0f to "1×", 1.25f to "1.25×", 1.5f to "1.5×")
+                    .forEach { (rate, label) ->
+                        if (speechRate == rate) {
+                            Button(
+                                onClick = { },
+                                modifier = Modifier.weight(1f).padding(end = 6.dp),
+                            ) { Text(label) }
+                        } else {
+                            OutlinedButton(
+                                onClick = {
+                                    speechRate = rate
+                                    voiceStore.saveSpeechRate(rate)
+                                },
+                                modifier = Modifier.weight(1f).padding(end = 6.dp),
+                            ) { Text(label) }
+                        }
+                    }
+            }
+        }
+
         // Calendar access: her agenda and reminder tools read
         // and write the phone's real calendar — the grant lives
         // here, asked for by his tap, never silently.
@@ -301,6 +337,48 @@ fun SettingsScreen() {
                     },
                 ) {
                     Text(stringResource(R.string.settings_calendar_grant))
+                }
+            }
+        }
+
+        // Contacts access: her contact lookup reads names and
+        // numbers only with this grant (Phase 5).
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_contacts_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            var contactsGranted by remember {
+                mutableStateOf(
+                    androidx.core.content.ContextCompat.checkSelfPermission(
+                        context,
+                        android.Manifest.permission.READ_CONTACTS,
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED,
+                )
+            }
+            val contactsLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+            ) { granted -> contactsGranted = granted }
+            if (contactsGranted) {
+                Text(
+                    text = stringResource(R.string.settings_contacts_granted),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else {
+                Button(
+                    onClick = {
+                        contactsLauncher.launch(android.Manifest.permission.READ_CONTACTS)
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_contacts_grant))
                 }
             }
         }

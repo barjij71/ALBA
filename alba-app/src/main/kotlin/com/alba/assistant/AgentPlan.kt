@@ -36,6 +36,9 @@ object AgentPlan {
         "memory.remember",
         "calendar.remind",
         "device.open_url",
+        "device.open_app",
+        "contacts.search",
+        "web.read",
     )
 
     private val explicitPhrases = listOf(
@@ -52,6 +55,7 @@ object AgentPlan {
         listOf("مواعيد", "أجندة", "agenda", "calendar"),
         listOf("تذكري أن", "تذكري ان", "remember that", "souviens"),
         listOf("افتح", "افتحي", "open ", "ouvre"),
+        listOf("رقم هاتف", "phone number", "numéro de"),
     )
 
     /** True when the message asks for more than one thing. */
@@ -77,6 +81,9 @@ object AgentPlan {
         - memory.remember {"fact":"<fact>"}
         - calendar.remind {"title":"<title>","dayOffset":<0 today, 1 tomorrow, or more>,"hour":<0-23>,"minute":<0-59>}
         - device.open_url {"url":"<https url>"}
+        - device.open_app {"name":"<app name>"}
+        - contacts.search {"query":"<person name>"}
+        - web.read {"url":"<https url>"}
         Today is $todayLabel. If no tool is needed, reply {"steps":[]}.
         User request: $userText
         """.trimIndent()

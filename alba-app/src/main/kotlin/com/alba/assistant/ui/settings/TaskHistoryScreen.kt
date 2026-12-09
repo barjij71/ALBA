@@ -40,8 +40,30 @@ import java.util.Locale
 fun TaskHistoryScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val graph = remember { AppGraph.get(context) }
+    // This session's live tasks first, then the durable
+    // store — the record survives the app closing (Phase 3).
     val tasks = remember {
-        graph.taskEngine.tasks.value.sortedByDescending { it.createdAtEpochMs }
+        val live = graph.taskEngine.tasks.value
+        val liveIds = live.map { it.id }.toSet()
+        val stored = graph.taskHistoryStore.all()
+            .filterNot { it.id in liveIds }
+            .map { stored ->
+                com.alba.core.task.AlbaTask(
+                    id = stored.id,
+                    sessionId = "",
+                    title = stored.title,
+                    risk = com.alba.core.task.TaskRisk.READ_ONLY,
+                    state = runCatching {
+                        TaskState.valueOf(stored.state)
+                    }.getOrDefault(TaskState.COMPLETED),
+                    attempt = 1,
+                    attemptId = stored.id,
+                    resultText = stored.resultText,
+                    createdAtEpochMs = stored.atEpochMs,
+                    updatedAtEpochMs = stored.atEpochMs,
+                )
+            }
+        (live + stored).sortedByDescending { it.createdAtEpochMs }
     }
     val timeFormat = remember {
         DateTimeFormatter.ofPattern("EEE d MMM HH:mm", Locale.ENGLISH)
