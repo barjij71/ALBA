@@ -22,6 +22,7 @@ import com.alba.gateway.ToolDescriptor
 import com.alba.gateway.ToolResult
 import com.alba.gateway.tools.CalculatorTool
 import com.alba.gateway.tools.TimeTool
+import com.alba.memory.ChatMessage
 import com.alba.memory.ConversationStore
 import com.alba.memory.FileConversationStore
 import com.alba.memory.MessageAuthor

@@ -255,10 +255,11 @@ fun ChatScreen(
         // one tap — his founding acceptance case («ارجع لكلامنا»).
         // Phase 5: searchable, renamable, deletable.
         var historyQuery by remember { mutableStateOf("") }
+        var historyRefresh by remember { mutableStateOf(0) }
         var renaming by remember { mutableStateOf<ConversationSummary?>(null) }
         var renameText by remember { mutableStateOf("") }
         if (showHistory) {
-            val summaries = remember(historyTick) { graph.conversationSummaries() }
+            val summaries = remember(historyTick, historyRefresh) { graph.conversationSummaries() }
             val query = historyQuery.trim().lowercase()
             val visible = if (query.isEmpty()) {
                 summaries
@@ -350,7 +351,7 @@ fun ChatScreen(
                                 if (summary.isCurrent) {
                                     graph.sessionManager.startNewSession()
                                 }
-                                historyTick++
+                                historyRefresh++
                             },
                         ) {
                             Icon(
@@ -379,7 +380,7 @@ fun ChatScreen(
                     Button(
                         onClick = {
                             graph.titleStore.set(summary.sessionId, renameText)
-                            historyTick++
+                            historyRefresh++
                             renaming = null
                         },
                     ) {
@@ -392,7 +393,6 @@ fun ChatScreen(
                     }
                 },
             )
-        }
         }
 
         // Morning briefing: once a day, her card with the
