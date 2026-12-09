@@ -489,6 +489,9 @@ fun ChatScreen(
                 // 2026-12-09). 44% of the available height,
                 // capped at the full 196dp.
                 val faceSize = minOf(196.dp, maxHeight * 0.44f)
+                // Captured plainly: inside the nested columns
+                // the BoxWithConstraints receiver is shadowed.
+                val viewportHeight = maxHeight
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -503,7 +506,7 @@ fun ChatScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = maxHeight)
+                        .heightIn(min = viewportHeight)
                         .padding(horizontal = 24.dp, vertical = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
