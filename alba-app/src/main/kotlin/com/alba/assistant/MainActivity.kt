@@ -4,7 +4,9 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Chat
@@ -16,8 +18,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -37,7 +42,7 @@ import com.alba.assistant.ui.voice.VoiceScreen
  * voice, settings); the chat header's voice-call button and the
  * bottom bar both lead to the same voice screen.
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : androidx.fragment.app.FragmentActivity() {
 
     companion object {
         /** Widget taps carry this: open straight into her voice screen. */
@@ -62,9 +67,67 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             AlbaTheme {
-                AlbaNavShell()
+                // App lock (Phase 5): when he turned it on, she
+                // asks for his fingerprint / device credential
+                // before showing anything of his.
+                val lockOn = androidx.compose.runtime.remember {
+                    com.alba.assistant.settings.LockStore(this).enabled()
+                }
+                var unlocked by androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(!lockOn)
+                }
+                var lockError by androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf<String?>(null)
+                }
+                if (unlocked) {
+                    AlbaNavShell()
+                } else {
+                    LockScreen(
+                        error = lockError,
+                        onUnlock = {
+                            promptUnlock(
+                                onSuccess = { unlocked = true },
+                                onError = { lockError = it },
+                            )
+                        },
+                    )
+                    androidx.compose.runtime.LaunchedEffect(Unit) {
+                        promptUnlock(
+                            onSuccess = { unlocked = true },
+                            onError = { lockError = it },
+                        )
+                    }
+                }
             }
         }
+    }
+
+    /** The system biometric / device-credential prompt. */
+    private fun promptUnlock(onSuccess: () -> Unit, onError: (String) -> Unit) {
+        val prompt = androidx.biometric.BiometricPrompt(
+            this,
+            androidx.core.content.ContextCompat.getMainExecutor(this),
+            object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(
+                    result: androidx.biometric.BiometricPrompt.AuthenticationResult,
+                ) {
+                    onSuccess()
+                }
+
+                override fun onAuthenticationError(code: Int, message: CharSequence) {
+                    onError(message.toString())
+                }
+            },
+        )
+        val info = androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.lock_title))
+            .setSubtitle(getString(R.string.lock_subtitle))
+            .setAllowedAuthenticators(
+                androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+            )
+            .build()
+        prompt.authenticate(info)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -106,6 +169,57 @@ private object Routes {
     const val CHAT = "chat"
     const val VOICE = "voice"
     const val SETTINGS = "settings"
+}
+
+/**
+ * Her locked face: portrait, a line, and the unlock button.
+ * Nothing of his conversations exists behind this but the
+ * system prompt itself.
+ */
+@Composable
+private fun LockScreen(error: String?, onUnlock: () -> Unit) {
+    androidx.compose.foundation.layout.Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(R.drawable.alba_portrait),
+            contentDescription = null,
+            modifier = Modifier
+                .size(120.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+        Text(
+            text = stringResource(R.string.lock_title),
+            style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(top = 20.dp),
+        )
+        Text(
+            text = stringResource(R.string.lock_subtitle),
+            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+                .copy(alpha = 0.7f),
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        if (error != null) {
+            Text(
+                text = error,
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
+        androidx.compose.material3.Button(
+            onClick = onUnlock,
+            modifier = Modifier.padding(top = 18.dp),
+        ) {
+            Text(stringResource(R.string.lock_unlock))
+        }
+    }
 }
 
 @Composable

@@ -133,6 +133,9 @@ class AppGraph private constructor(context: Context) {
     /** Facts she remembers about Hassan across conversations. */
     val factsStore = com.alba.assistant.settings.FactsStore(context)
 
+    /** The names he gives his conversations (Phase 5). */
+    val titleStore = com.alba.assistant.settings.TitleStore(context)
+
     /** The tool gateway: every tool ALBA can run, registered explicitly. */
     val toolGateway = RegistryToolGateway().apply {
         registerTool(CalculatorTool.descriptor) { args -> CalculatorTool.evaluate(args) }
@@ -425,10 +428,116 @@ class AppGraph private constructor(context: Context) {
                         lastTimestampEpochMs = messages.last().timestampEpochMs,
                         isCurrent = sessionId ==
                             sessionManager.currentSession.value?.id,
+                        title = titleStore.titleFor(sessionId),
+                        searchText = messages.joinToString(" ") { it.text }.lowercase(),
                     )
                 }
             }
             .sortedByDescending { it.lastTimestampEpochMs }
+    }
+
+    /**
+     * One backup file with everything that makes ALBA his:
+     * every conversation, the facts she keeps, and the
+     * settings that shape her (Phase 5). API keys are NOT in
+     * it — they never leave the encrypted vault.
+     */
+    fun buildBackupJson(): String {
+        val store = conversationStore as? FileConversationStore
+        val conversations = store?.listSessions().orEmpty().map { sessionId ->
+            mapOf(
+                "id" to sessionId,
+                "title" to (titleStore.titleFor(sessionId) ?: ""),
+                "messages" to store!!.messages(sessionId).map { message ->
+                    mapOf(
+                        "author" to message.author.name,
+                        "text" to message.text,
+                        "ts" to message.timestampEpochMs,
+                    )
+                },
+            )
+        }
+        val backup = mapOf(
+            "app" to "ALBA",
+            "version" to 1,
+            "exportedAt" to System.currentTimeMillis(),
+            "conversations" to conversations,
+            "facts" to factsStore.all(),
+            "settings" to mapOf(
+                "language" to com.alba.assistant.settings.LanguageStore.current(appContext).tag,
+                "style" to com.alba.assistant.settings.StyleStore(appContext).style().name,
+                "voiceTag" to com.alba.assistant.settings.VoiceStore(appContext).recognitionTag(),
+            ),
+        )
+        return com.alba.ai.json.MiniJson.stringify(backup)
+    }
+
+    /**
+     * Restores a backup built by [buildBackupJson]: each
+     * conversation is rewritten, facts are replaced, and the
+     * saved settings are applied. Returns false — changing
+     * nothing she can help — when the file is not an ALBA
+     * backup. Language applies on the next app start, like
+     * every language change.
+     */
+    fun restoreBackupJson(json: String): Boolean {
+        val root = try {
+            com.alba.ai.json.MiniJson.parse(json) as? Map<*, *>
+        } catch (e: Exception) {
+            null
+        } ?: return false
+        if (root["app"] != "ALBA") return false
+        val conversations = root["conversations"] as? List<*> ?: return false
+        for (entry in conversations) {
+            val conversation = entry as? Map<*, *> ?: continue
+            val sessionId = conversation["id"] as? String ?: continue
+            val messages = conversation["messages"] as? List<*> ?: continue
+            conversationStore.clear(sessionId)
+            for (raw in messages) {
+                val message = raw as? Map<*, *> ?: continue
+                val text = message["text"] as? String ?: continue
+                val author = if (message["author"] == "USER") {
+                    MessageAuthor.USER
+                } else {
+                    MessageAuthor.ALBA
+                }
+                val ts = (message["ts"] as? Number)?.toLong() ?: System.currentTimeMillis()
+                conversationStore.append(
+                    ChatMessage(
+                        id = java.util.UUID.randomUUID().toString(),
+                        sessionId = sessionId,
+                        author = author,
+                        text = text,
+                        timestampEpochMs = ts,
+                    ),
+                )
+            }
+            val title = (conversation["title"] as? String)?.takeIf { it.isNotBlank() }
+            if (title != null) {
+                titleStore.set(sessionId, title)
+            }
+        }
+        (root["facts"] as? List<*>)?.let { facts ->
+            factsStore.replaceAll(facts.mapNotNull { it as? String })
+        }
+        (root["settings"] as? Map<*, *>)?.let { settings ->
+            (settings["style"] as? String)?.let { name ->
+                runCatching {
+                    com.alba.assistant.settings.StyleStore(appContext)
+                        .setStyle(com.alba.assistant.settings.ReplyStyle.valueOf(name))
+                }
+            }
+            (settings["voiceTag"] as? String)?.let { tag ->
+                com.alba.assistant.settings.VoiceStore(appContext).saveRecognitionTag(tag)
+            }
+            (settings["language"] as? String)?.let { tag ->
+                com.alba.assistant.settings.LanguageStore.save(
+                    appContext,
+                    com.alba.assistant.settings.AppLanguage.fromTag(tag),
+                )
+            }
+        }
+        return true
     }
 
     /**
@@ -907,4 +1016,8 @@ data class ConversationSummary(
     val messageCount: Int,
     val lastTimestampEpochMs: Long,
     val isCurrent: Boolean,
+    /** The name Hassan gave this conversation, when he gave one. */
+    val title: String? = null,
+    /** Every word of the conversation, lowercased, for search. */
+    val searchText: String = "",
 )

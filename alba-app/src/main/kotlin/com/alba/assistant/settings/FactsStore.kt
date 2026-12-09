@@ -25,6 +25,12 @@ class FactsStore(context: Context) {
             ?.filter { it.isNotEmpty() }
             ?: emptyList()
 
+    /** Replaces all facts at once (a backup restore). */
+    fun replaceAll(facts: List<String>) {
+        val cleaned = facts.map { it.trim().replace("\n", " ") }.filter { it.isNotEmpty() }
+        prefs.edit().putString(KEY_FACTS, cleaned.joinToString("\n")).apply()
+    }
+
     /** Remembers [fact]; duplicates are kept once. */
     fun add(fact: String) {
         val cleaned = fact.trim().replace("\n", " ")

@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.HorizontalDivider
@@ -35,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.alba.ai.EngineStatus
 import com.alba.assistant.AppGraph
+import com.alba.assistant.ConversationSummary
 import com.alba.assistant.R
 import com.alba.memory.ChatMessage
 import com.alba.memory.MessageAuthor
@@ -249,8 +253,21 @@ fun ChatScreen(
 
         // History panel: earlier conversations, resumable with
         // one tap — his founding acceptance case («ارجع لكلامنا»).
+        // Phase 5: searchable, renamable, deletable.
+        var historyQuery by remember { mutableStateOf("") }
+        var renaming by remember { mutableStateOf<ConversationSummary?>(null) }
+        var renameText by remember { mutableStateOf("") }
         if (showHistory) {
             val summaries = remember(historyTick) { graph.conversationSummaries() }
+            val query = historyQuery.trim().lowercase()
+            val visible = if (query.isEmpty()) {
+                summaries
+            } else {
+                summaries.filter { summary ->
+                    summary.searchText.contains(query) ||
+                        (summary.title?.lowercase()?.contains(query) == true)
+                }
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -261,27 +278,40 @@ fun ChatScreen(
                     text = stringResource(R.string.chat_history),
                     style = MaterialTheme.typography.titleSmall,
                 )
-                if (summaries.isEmpty()) {
+                OutlinedTextField(
+                    value = historyQuery,
+                    onValueChange = { historyQuery = it },
+                    label = { Text(stringResource(R.string.history_search_hint)) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp),
+                )
+                if (visible.isEmpty()) {
                     Text(
                         text = stringResource(R.string.chat_history_empty),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }
-                summaries.forEach { summary ->
+                visible.forEach { summary ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
-                                graph.sessionManager.resumeSession(summary.sessionId)
-                                showHistory = false
-                            }
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable {
+                                    graph.sessionManager.resumeSession(summary.sessionId)
+                                    showHistory = false
+                                }
+                                .padding(vertical = 6.dp),
+                        ) {
                             Text(
-                                text = summary.preview,
+                                text = summary.title ?: summary.preview,
                                 style = MaterialTheme.typography.bodyMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -302,9 +332,67 @@ fun ChatScreen(
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
+                        IconButton(
+                            onClick = {
+                                renaming = summary
+                                renameText = summary.title ?: ""
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = stringResource(R.string.history_rename),
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                graph.conversationStore.clear(summary.sessionId)
+                                graph.titleStore.remove(summary.sessionId)
+                                if (summary.isCurrent) {
+                                    graph.sessionManager.startNewSession()
+                                }
+                                historyTick++
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = stringResource(R.string.history_delete),
+                            )
+                        }
                     }
                 }
             }
+        }
+        renaming?.let { summary ->
+            AlertDialog(
+                onDismissRequest = { renaming = null },
+                title = { Text(stringResource(R.string.history_rename)) },
+                text = {
+                    OutlinedTextField(
+                        value = renameText,
+                        onValueChange = { renameText = it },
+                        label = { Text(stringResource(R.string.history_conversation_name)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            graph.titleStore.set(summary.sessionId, renameText)
+                            historyTick++
+                            renaming = null
+                        },
+                    ) {
+                        Text(stringResource(R.string.common_save))
+                    }
+                },
+                dismissButton = {
+                    OutlinedButton(onClick = { renaming = null }) {
+                        Text(stringResource(R.string.common_cancel))
+                    }
+                },
+            )
+        }
         }
 
         // Morning briefing: once a day, her card with the

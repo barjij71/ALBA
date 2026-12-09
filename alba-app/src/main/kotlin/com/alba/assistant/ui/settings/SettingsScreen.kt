@@ -359,6 +359,138 @@ fun SettingsScreen() {
             }
         }
 
+        // App lock: fingerprint / device credential at start.
+        // She only enables it when the device can actually
+        // authenticate — never a gate with no key.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            val lockStore = remember { com.alba.assistant.settings.LockStore(context) }
+            var lockOn by remember { mutableStateOf(lockStore.enabled()) }
+            var lockNote by remember { mutableStateOf<String?>(null) }
+            val lockUnavailable = stringResource(R.string.settings_lock_unavailable)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_lock_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_lock_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    )
+                }
+                Switch(
+                    checked = lockOn,
+                    onCheckedChange = { on ->
+                        if (!on) {
+                            lockOn = false
+                            lockStore.setEnabled(false)
+                            lockNote = null
+                        } else {
+                            val can = androidx.biometric.BiometricManager.from(context)
+                                .canAuthenticate(
+                                    androidx.biometric.BiometricManager.Authenticators
+                                        .BIOMETRIC_STRONG or
+                                        androidx.biometric.BiometricManager.Authenticators
+                                            .DEVICE_CREDENTIAL,
+                                ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+                            if (can) {
+                                lockOn = true
+                                lockStore.setEnabled(true)
+                                lockNote = null
+                            } else {
+                                lockNote = lockUnavailable
+                            }
+                        }
+                    },
+                )
+            }
+            lockNote?.let { note ->
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+
+        // Backup & restore: one file out, one file in.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_backup_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.settings_backup_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+            )
+            var backupNote by remember { mutableStateOf<String?>(null) }
+            val restoredText = stringResource(R.string.backup_restored)
+            val exportedText = stringResource(R.string.settings_backup_exported)
+            val failedText = stringResource(R.string.backup_failed)
+            val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+            ) { uri ->
+                if (uri != null) {
+                    val graph = com.alba.assistant.AppGraph.get(context)
+                    val ok = runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            out.write(graph.buildBackupJson().toByteArray(Charsets.UTF_8))
+                        } ?: throw IllegalStateException("no stream")
+                    }.isSuccess
+                    backupNote = if (ok) exportedText else failedText
+                }
+            }
+            val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+            ) { uri ->
+                if (uri != null) {
+                    val graph = com.alba.assistant.AppGraph.get(context)
+                    val ok = runCatching {
+                        val text = context.contentResolver.openInputStream(uri)
+                            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                            ?: throw IllegalStateException("no stream")
+                        graph.restoreBackupJson(text)
+                    }.getOrDefault(false)
+                    backupNote = if (ok) restoredText else failedText
+                }
+            }
+            Row {
+                Button(onClick = { exportLauncher.launch("alba-backup.json") }) {
+                    Text(stringResource(R.string.settings_backup_export))
+                }
+                OutlinedButton(
+                    onClick = { importLauncher.launch(arrayOf("application/json")) },
+                    modifier = Modifier.padding(start = 10.dp),
+                ) {
+                    Text(stringResource(R.string.settings_backup_import))
+                }
+            }
+            backupNote?.let { note ->
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
