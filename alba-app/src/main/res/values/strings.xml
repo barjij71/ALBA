@@ -27,6 +27,17 @@
     <string name="voice_live_start">Live conversation</string>
     <string name="voice_live_stop">Stop</string>
     <string name="chat_status_connected">Answering with %1$s</string>
+    <string name="hero_greeting">How can I help you today?</string>
+    <string name="hero_chip_weather">What\'s the weather today?</string>
+    <string name="hero_chip_search">Search the web for </string>
+    <string name="hero_chip_memory">What do you remember about me?</string>
+    <string name="model_picker_title">Choose model</string>
+    <string name="model_engine_section">Engine</string>
+    <string name="model_model_section">Model</string>
+    <string name="model_automatic">Automatic</string>
+    <string name="model_no_key">no key</string>
+    <string name="model_loading">Loading models…</string>
+    <string name="common_close">Close</string>
 
     <string name="settings_providers">AI providers</string>
     <string name="settings_providers_hint">Keys are stored encrypted on this device and are never shown again or logged.</string>

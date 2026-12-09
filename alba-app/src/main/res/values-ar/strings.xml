@@ -27,6 +27,17 @@
     <string name="voice_live_start">محادثة حية</string>
     <string name="voice_live_stop">حبس</string>
     <string name="chat_status_connected">كنجاوب بـ%1$s</string>
+    <string name="hero_greeting">كيفاش نقدر نعاونك اليوم؟</string>
+    <string name="hero_chip_weather">شنو الطقس اليوم؟</string>
+    <string name="hero_chip_search">ابحث لي عن </string>
+    <string name="hero_chip_memory">شنو كتذكري عليا؟</string>
+    <string name="model_picker_title">اختار الموديل</string>
+    <string name="model_engine_section">المحرك</string>
+    <string name="model_model_section">الموديل</string>
+    <string name="model_automatic">تلقائي</string>
+    <string name="model_no_key">بلا مفتاح</string>
+    <string name="model_loading">كنحمّل الموديلات…</string>
+    <string name="common_close">سدّ</string>
 
     <string name="settings_providers">مزوّدو الذكاء الاصطناعي</string>
     <string name="settings_providers_hint">المفاتيح كتتخزن مشفرة في هاد الجهاز، وما كتبانش مرة أخرى وما كتسجلش.</string>

@@ -20,6 +20,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachFile
@@ -170,28 +181,55 @@ fun ChatScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Header: her face, her name, her honest status, voice-call button.
+        // Header (his design, 2026-12-09): her face in the
+        // CENTER and actually visible — the old corner avatar
+        // center-cropped the tall portrait and her face fell
+        // out of the little circle; the dedicated face crop
+        // (alba_face) cannot lose it. Name and honest status
+        // sit under her; the tools stay at the edges.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                painter = painterResource(R.drawable.alba_portrait),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape),
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            IconButton(onClick = { showHistory = !showHistory }) {
+                Icon(
+                    imageVector = Icons.Filled.History,
+                    contentDescription = stringResource(R.string.chat_history),
+                )
+            }
+            IconButton(
+                onClick = {
+                    graph.sessionManager.startNewSession()
+                    showHistory = false
+                },
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = stringResource(R.string.chat_new_conversation),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.alba_face),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(46.dp)
+                        .border(2.dp, com.alba.assistant.theme.holoSweepBrush(), CircleShape)
+                        .padding(2.dp)
+                        .clip(CircleShape),
+                )
                 Text(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Her presence dot: teal while an engine truly
@@ -225,23 +263,6 @@ fun ChatScreen(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     )
                 }
-            }
-            IconButton(onClick = { showHistory = !showHistory }) {
-                Icon(
-                    imageVector = Icons.Filled.History,
-                    contentDescription = stringResource(R.string.chat_history),
-                )
-            }
-            IconButton(
-                onClick = {
-                    graph.sessionManager.startNewSession()
-                    showHistory = false
-                },
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = stringResource(R.string.chat_new_conversation),
-                )
             }
             IconButton(onClick = onVoiceCall) {
                 Icon(
@@ -446,24 +467,73 @@ fun ChatScreen(
         val rows = remember(messages, todayLabel, yesterdayLabel) {
             buildChatRows(messages, todayLabel, yesterdayLabel)
         }
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(rows, key = { it.key }) { row ->
-                when (row) {
-                    is ChatRow.DateHeader -> DateDivider(label = row.label)
-                    is ChatRow.MessageRow -> MessageBubble(
-                        message = row.message,
-                        failed = row.message.id in failedIds,
-                        modifier = Modifier.animateItem(),
-                        onRetry = {
-                            chatViewModel.retryFailed(row.message.id, chatStrings)
-                        },
-                    )
+        if (rows.isEmpty()) {
+            // Her home face (his reference design, 2026-12-09):
+            // an empty conversation opens on HER — big, centered,
+            // face visible inside her ring — with the greeting
+            // and real starting points. The chips prefill the
+            // input with prompts her tools truly answer; nothing
+            // here is decoration. Scrollable, so the keyboard
+            // opening over it crushes nothing.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.alba_face),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(196.dp)
+                        .border(3.dp, com.alba.assistant.theme.holoSweepBrush(), CircleShape)
+                        .padding(4.dp)
+                        .clip(CircleShape),
+                )
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    text = stringResource(R.string.hero_greeting),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(18.dp))
+                val chipWeather = stringResource(R.string.hero_chip_weather)
+                val chipSearch = stringResource(R.string.hero_chip_search)
+                val chipMemory = stringResource(R.string.hero_chip_memory)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AssistChip(onClick = { input = chipWeather }, label = { Text(chipWeather) })
+                    AssistChip(onClick = { input = chipSearch }, label = { Text(chipSearch) })
+                    AssistChip(onClick = { input = chipMemory }, label = { Text(chipMemory) })
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(rows, key = { it.key }) { row ->
+                    when (row) {
+                        is ChatRow.DateHeader -> DateDivider(label = row.label)
+                        is ChatRow.MessageRow -> MessageBubble(
+                            message = row.message,
+                            failed = row.message.id in failedIds,
+                            modifier = Modifier.animateItem(),
+                            onRetry = {
+                                chatViewModel.retryFailed(row.message.id, chatStrings)
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -528,55 +598,282 @@ fun ChatScreen(
             }
         }
 
-        // Input bar: attach + text field + real send.
-        Row(
+        // Input bar (his reference design, 2026-12-09): one
+        // matte card — the text field on top, and beneath it
+        // the attach button, the MODEL PILL (the current engine
+        // and model, one tap to change either — the same
+        // choice Settings → Providers offers, without the
+        // trip), and Send.
+        var showModelPicker by remember { mutableStateOf(false) }
+        var modelTick by remember { mutableStateOf(0) }
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .matteCard(radius = 24.dp)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
-            IconButton(
-                onClick = {
-                    attachLauncher.launch(arrayOf("image/*", "application/pdf", "text/plain"))
-                },
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.AttachFile,
-                    contentDescription = stringResource(R.string.chat_attach_file),
-                )
-            }
-            OutlinedTextField(
+            TextField(
                 value = input,
                 onValueChange = { input = it },
                 placeholder = { Text(stringResource(R.string.chat_input_hint)) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 maxLines = 4,
-                shape = RoundedCornerShape(24.dp),
-                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-                    unfocusedBorderColor = com.alba.assistant.theme.HoloBorder,
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    unfocusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                 ),
             )
-            Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = {
-                    val attachment = pendingAttachment
-                    if (attachment != null) {
-                        chatViewModel.sendWithAttachment(input, attachment, chatStrings)
-                        pendingAttachment = null
-                    } else {
-                        chatViewModel.send(input, chatStrings)
-                    }
-                    input = ""
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = {
+                        attachLauncher.launch(arrayOf("image/*", "application/pdf", "text/plain"))
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AttachFile,
+                        contentDescription = stringResource(R.string.chat_attach_file),
+                    )
+                }
+                // The pill's label is read through modelTick so
+                // a picker choice repaints it at once (the model
+                // store is preferences, not observable state).
+                @Suppress("UNUSED_EXPRESSION") modelTick
+                val connectedEngine = (engineStatus as? EngineStatus.Connected)?.let { status ->
+                    graph.registry.registeredEngines()
+                        .filterIsInstance<com.alba.ai.ConversationalEngine>()
+                        .firstOrNull { it.id == status.engineId }
+                }
+                val pillLabel = if (connectedEngine != null) {
+                    "${connectedEngine.displayName} · " +
+                        (graph.modelStore.modelFor(connectedEngine.id) ?: connectedEngine.model)
+                } else {
+                    stringResource(R.string.model_picker_title)
+                }
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .border(
+                            1.dp,
+                            com.alba.assistant.theme.HoloBorder,
+                            RoundedCornerShape(50),
+                        )
+                        .clickable { showModelPicker = true }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = pillLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 168.dp),
+                    )
+                    Icon(
+                        imageVector = Icons.Filled.ArrowDropDown,
+                        contentDescription = stringResource(R.string.model_picker_title),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Button(
+                    onClick = {
+                        val attachment = pendingAttachment
+                        if (attachment != null) {
+                            chatViewModel.sendWithAttachment(input, attachment, chatStrings)
+                            pendingAttachment = null
+                        } else {
+                            chatViewModel.send(input, chatStrings)
+                        }
+                        input = ""
+                    },
+                    enabled = input.isNotBlank() || pendingAttachment != null,
+                ) {
+                    Text(stringResource(R.string.chat_send))
+                }
+            }
+        }
+        if (showModelPicker) {
+            ModelPickerDialog(
+                graph = graph,
+                activeEngineId = (engineStatus as? EngineStatus.Connected)?.engineId,
+                onDismiss = { showModelPicker = false },
+                onChanged = {
+                    modelTick++
+                    chatViewModel.refreshEngineStatus { graph.router.status() }
                 },
-                enabled = input.isNotBlank() || pendingAttachment != null,
-            ) {
-                Text(stringResource(R.string.chat_send))
+            )
+        }
+    }
+}
+
+/**
+ * The model picker behind the input-bar pill: the answering
+ * ENGINE (Automatic, or one he names) and, for the targeted
+ * engine, its live model catalog — the same stores the
+ * Providers page writes, so the two never disagree. Choosing
+ * a model also chooses its engine: "use this model" is never
+ * half-applied.
+ */
+@Composable
+private fun ModelPickerDialog(
+    graph: AppGraph,
+    activeEngineId: String?,
+    onDismiss: () -> Unit,
+    onChanged: () -> Unit,
+) {
+    val engines = remember {
+        graph.registry.registeredEngines()
+            .filterIsInstance<com.alba.ai.ConversationalEngine>()
+    }
+    // null = Automatic (the router's probe order decides).
+    var chosenEngineId by remember { mutableStateOf(graph.router.preferredEngineId()) }
+    val targetEngineId = chosenEngineId ?: activeEngineId ?: engines.firstOrNull()?.id
+    val targetEngine = engines.firstOrNull { it.id == targetEngineId }
+    var models by remember(targetEngineId) { mutableStateOf<List<String>?>(null) }
+    LaunchedEffect(targetEngineId) {
+        models = null
+        val engine = engines.firstOrNull { it.id == targetEngineId }
+        models = if (engine == null) {
+            emptyList()
+        } else {
+            try {
+                engine.listModels()
+            } catch (e: Exception) {
+                emptyList()
             }
         }
     }
+    val noKeyLabel = stringResource(R.string.model_no_key)
+    fun keyPresent(engineId: String): Boolean = graph.vault.has(
+        when (engineId) {
+            "openai" -> com.alba.assistant.data.KeystoreVault.KEY_OPENAI
+            "gemini" -> com.alba.assistant.data.KeystoreVault.KEY_GEMINI
+            "groq" -> com.alba.assistant.data.KeystoreVault.KEY_GROQ
+            "nvidia" -> com.alba.assistant.data.KeystoreVault.KEY_NVIDIA
+            else -> ""
+        },
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.model_picker_title)) },
+        text = {
+            LazyColumn(modifier = Modifier.height(420.dp)) {
+                item {
+                    Text(
+                        text = stringResource(R.string.model_engine_section),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                chosenEngineId = null
+                                graph.router.clearPreference()
+                                com.alba.assistant.diag.AlbaLog.info(
+                                    "Engine",
+                                    "picker: automatic",
+                                )
+                                onChanged()
+                            }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = chosenEngineId == null,
+                            onClick = null,
+                        )
+                        Text(stringResource(R.string.model_automatic))
+                    }
+                }
+                items(engines, key = { it.id }) { engine ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                chosenEngineId = engine.id
+                                graph.router.switchTo(engine.id)
+                                com.alba.assistant.diag.AlbaLog.info(
+                                    "Engine",
+                                    "picker: engine ${engine.id}",
+                                )
+                                onChanged()
+                            }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = chosenEngineId == engine.id,
+                            onClick = null,
+                        )
+                        Text(
+                            text = if (keyPresent(engine.id)) {
+                                engine.displayName
+                            } else {
+                                "${engine.displayName} · $noKeyLabel"
+                            },
+                        )
+                    }
+                }
+                item {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(R.string.model_model_section),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                val engine = targetEngine
+                if (engine == null) {
+                    item { Text(stringResource(R.string.chat_status_no_engine)) }
+                } else {
+                    val currentModel = graph.modelStore.modelFor(engine.id) ?: engine.model
+                    val modelList = models
+                    if (modelList == null) {
+                        item { Text(stringResource(R.string.model_loading)) }
+                    } else {
+                        items(modelList, key = { it }) { model ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        graph.modelStore.setModel(engine.id, model)
+                                        if (chosenEngineId != engine.id) {
+                                            chosenEngineId = engine.id
+                                            graph.router.switchTo(engine.id)
+                                        }
+                                        com.alba.assistant.diag.AlbaLog.info(
+                                            "Engine",
+                                            "picker: model $model on ${engine.id}",
+                                        )
+                                        onChanged()
+                                    }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(
+                                    selected = model == currentModel,
+                                    onClick = null,
+                                )
+                                Text(text = model, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_close))
+            }
+        },
+    )
 }
 
 /** One row of the conversation list: a day divider or a message. */

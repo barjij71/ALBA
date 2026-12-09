@@ -27,6 +27,17 @@
     <string name="voice_live_start">Conversation en direct</string>
     <string name="voice_live_stop">Arrêter</string>
     <string name="chat_status_connected">Répond avec %1$s</string>
+    <string name="hero_greeting">Comment puis-je vous aider aujourd\'hui ?</string>
+    <string name="hero_chip_weather">Quel temps fait-il aujourd\'hui ?</string>
+    <string name="hero_chip_search">Recherche sur le web : </string>
+    <string name="hero_chip_memory">Que retiens-tu de moi ?</string>
+    <string name="model_picker_title">Choisir le modèle</string>
+    <string name="model_engine_section">Moteur</string>
+    <string name="model_model_section">Modèle</string>
+    <string name="model_automatic">Automatique</string>
+    <string name="model_no_key">sans clé</string>
+    <string name="model_loading">Chargement des modèles…</string>
+    <string name="common_close">Fermer</string>
 
     <string name="settings_providers">Fournisseurs d\'IA</string>
     <string name="settings_providers_hint">Les clés sont stockées chiffrées sur cet appareil, jamais réaffichées ni journalisées.</string>
