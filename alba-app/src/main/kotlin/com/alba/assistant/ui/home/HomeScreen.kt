@@ -234,7 +234,12 @@ fun HomeScreen(
             )
             Text(
                 text = if (preferredEngine != null) {
-                    "${preferredEngine.displayName} · ${preferredEngine.model}"
+                    val model = (preferredEngine as? com.alba.ai.ConversationalEngine)?.model
+                    if (model != null) {
+                        "${preferredEngine.displayName} · $model"
+                    } else {
+                        preferredEngine.displayName
+                    }
                 } else {
                     stringResource(R.string.home_automatic)
                 },

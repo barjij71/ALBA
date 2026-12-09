@@ -39,6 +39,18 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.launch
 
+/** The localized label of a task state. */
+@Composable
+private fun taskStateLabel(state: TaskState): String = when (state) {
+    TaskState.CREATED -> stringResource(R.string.task_state_created)
+    TaskState.QUEUED -> stringResource(R.string.task_state_queued)
+    TaskState.RUNNING -> stringResource(R.string.task_state_running)
+    TaskState.WAITING_APPROVAL -> stringResource(R.string.task_state_waiting)
+    TaskState.COMPLETED -> stringResource(R.string.task_state_completed)
+    TaskState.FAILED -> stringResource(R.string.task_state_failed)
+    TaskState.CANCELLED -> stringResource(R.string.task_state_cancelled)
+}
+
 /**
  * The Tasks destination (Phase 9 §7): the TaskEngine's work,
  * grouped by state — active, completed, failed, cancelled —
@@ -79,16 +91,6 @@ fun TasksScreen(onOpenDrawer: () -> Unit) {
     val liveIds = liveTasks.map { it.id }.toSet()
     val timeFormat = remember {
         DateTimeFormatter.ofPattern("EEE d MMM HH:mm", Locale.ENGLISH)
-    }
-
-    fun stateLabel(state: TaskState): String = when (state) {
-        TaskState.CREATED -> stringResource(R.string.task_state_created)
-        TaskState.QUEUED -> stringResource(R.string.task_state_queued)
-        TaskState.RUNNING -> stringResource(R.string.task_state_running)
-        TaskState.WAITING_APPROVAL -> stringResource(R.string.task_state_waiting)
-        TaskState.COMPLETED -> stringResource(R.string.task_state_completed)
-        TaskState.FAILED -> stringResource(R.string.task_state_failed)
-        TaskState.CANCELLED -> stringResource(R.string.task_state_cancelled)
     }
 
     val groups: List<Pair<String, List<AlbaTask>>> = listOf(
@@ -150,7 +152,7 @@ fun TasksScreen(onOpenDrawer: () -> Unit) {
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        text = "${stateLabel(task.state)} · $whenLabel",
+                        text = "${taskStateLabel(task.state)} · $whenLabel",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                         modifier = Modifier.padding(top = 2.dp),
