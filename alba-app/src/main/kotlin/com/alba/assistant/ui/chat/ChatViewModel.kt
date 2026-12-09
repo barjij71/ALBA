@@ -311,12 +311,19 @@ class ChatViewModel(
 
     /** Maps one failure to its honest sentence + retryable flag. */
     private fun failureText(e: Exception, strings: ChatStrings): Pair<String, Boolean> =
-        when (e.message) {
-            AppGraph.TOOL_APPROVAL_REQUIRED -> strings.approval to false
-            AppGraph.NO_ENGINE_CONNECTED -> strings.notConnected to true
-            AppGraph.SEARCH_NEEDS_GEMINI -> strings.searchNeedsGemini to true
-            AppGraph.VISION_NEEDS_GEMINI -> strings.visionNeedsGemini to true
-            com.alba.ai.RateLimits.RATE_LIMITED -> strings.rateLimited to true
+        when {
+            e.message == AppGraph.TOOL_APPROVAL_REQUIRED -> strings.approval to false
+            e.message == AppGraph.NO_ENGINE_CONNECTED -> strings.notConnected to true
+            e.message == AppGraph.SEARCH_NEEDS_GEMINI -> strings.searchNeedsGemini to true
+            e.message == AppGraph.VISION_NEEDS_GEMINI -> strings.visionNeedsGemini to true
+            e.message == com.alba.ai.RateLimits.RATE_LIMITED -> strings.rateLimited to true
+            // A provider's raw "…API key is not configured"
+            // must never reach his screen as an English error
+            // dump (his phone, 2026-12-09, on an attached
+            // image): the honest sentence names the remedy —
+            // the key, in Settings, Providers.
+            e.message?.endsWith("API key is not configured") == true ->
+                strings.visionNeedsGemini to true
             else -> (e.message ?: strings.notConnected) to true
         }
 

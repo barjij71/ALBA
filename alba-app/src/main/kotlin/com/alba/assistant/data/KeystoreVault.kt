@@ -36,22 +36,49 @@ class KeystoreVault(context: Context) {
 
     fun get(name: String): String? {
         val packed = prefs.getString(name, null) ?: return null
-        return try {
+        val decrypted = try {
             val parts = packed.split(":")
-            if (parts.size != 2) return null
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(
-                Cipher.DECRYPT_MODE,
-                key(),
-                GCMParameterSpec(GCM_TAG_BITS, Base64.decode(parts[0], Base64.NO_WRAP)),
-            )
-            String(cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)), Charsets.UTF_8)
+            if (parts.size != 2) {
+                null
+            } else {
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(
+                    Cipher.DECRYPT_MODE,
+                    key(),
+                    GCMParameterSpec(GCM_TAG_BITS, Base64.decode(parts[0], Base64.NO_WRAP)),
+                )
+                String(cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)), Charsets.UTF_8)
+            }
         } catch (e: Exception) {
             null
         }
+        if (decrypted == null) {
+            // The blob exists but can never be read again —
+            // the AndroidKeyStore key that sealed it is gone
+            // (a lock-screen/keystore reset does exactly this),
+            // while OTHER entries sealed later still read fine.
+            // Keeping the corpse made has() swear a key existed
+            // while every engine read "not configured" — his
+            // phone, 2026-12-09: Gemini "present" for every
+            // guard, unreadable for every call, NVIDIA (sealed
+            // later) answering everything. Clear it, say so in
+            // the log, and let him re-enter the key once.
+            prefs.edit().remove(name).apply()
+            com.alba.assistant.diag.AlbaLog.warn(
+                "Vault",
+                "stored key '$name' was unreadable and has been cleared — it must be re-entered",
+            )
+        }
+        return decrypted
     }
 
-    fun has(name: String): Boolean = prefs.contains(name)
+    /**
+     * "Has" means a USABLE secret: one that decrypts to a
+     * non-blank value right now. It used to mean "a blob
+     * exists in prefs" — the lie behind the 2026-12-09 phone
+     * failure above.
+     */
+    fun has(name: String): Boolean = !get(name).isNullOrBlank()
 
     fun remove(name: String) {
         prefs.edit().remove(name).apply()
