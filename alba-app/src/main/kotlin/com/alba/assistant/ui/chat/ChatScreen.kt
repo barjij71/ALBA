@@ -86,6 +86,7 @@ import com.alba.voice.speech.ReplyProvider
  * the conversation. The only header action is the voice-call button, which
  * really navigates to the voice screen.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ChatScreen(
     onVoiceCall: () -> Unit,
@@ -506,7 +507,7 @@ fun ChatScreen(
                     painter = painterResource(R.drawable.alba_portrait),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.8f),
+                    alignment = androidx.compose.ui.BiasAlignment(0f, -0.85f),
                     modifier = Modifier.fillMaxSize(),
                 )
                 // A soft scrim rising from the bottom so the
@@ -548,8 +549,13 @@ fun ChatScreen(
                     val chipWeather = stringResource(R.string.hero_chip_weather)
                     val chipSearch = stringResource(R.string.hero_chip_search)
                     val chipMemory = stringResource(R.string.hero_chip_memory)
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                    // One row, like his reference — the stacked
+                    // column ate a third of the hero and crossed
+                    // her face on shorter screens; a single row
+                    // (wrapping only when truly narrow) stays in
+                    // the portrait's dark fade at the bottom.
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.padding(bottom = 20.dp),
                     ) {
