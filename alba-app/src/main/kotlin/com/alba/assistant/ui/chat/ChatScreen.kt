@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -491,7 +492,18 @@ fun ChatScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                // heightIn(min = viewport) is the scroll-safe
+                // centering: content shorter than the room
+                // centers; taller content grows past it and
+                // scrolls from the top — a plain Center
+                // arrangement inside a scroller clipped the
+                // greeting to glyph-tops on the rig.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = maxHeight)
                         .padding(horizontal = 24.dp, vertical = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
@@ -524,6 +536,7 @@ fun ChatScreen(
                     AssistChip(onClick = { input = chipWeather }, label = { Text(chipWeather) })
                     AssistChip(onClick = { input = chipSearch }, label = { Text(chipSearch) })
                     AssistChip(onClick = { input = chipMemory }, label = { Text(chipMemory) })
+                }
                 }
                 }
             }
