@@ -40,4 +40,30 @@ object RoutineScheduler {
         WorkManager.getInstance(context).cancelUniqueWork(WeatherRoutineWorker.WORK_NAME)
         RoutineStore(context).setDailyWeatherHour(null)
     }
+
+    /** Starts (or moves) the daily agenda routine to [hour]:00 local. */
+    fun scheduleDailyAgenda(context: Context, hour: Int) {
+        val now = LocalDateTime.now()
+        var first = now.toLocalDate().atTime(hour, 0)
+        if (!first.isAfter(now)) {
+            first = first.plusDays(1)
+        }
+        val delayMs = first.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() -
+            System.currentTimeMillis()
+        val request = PeriodicWorkRequestBuilder<AgendaRoutineWorker>(1, TimeUnit.DAYS)
+            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            AgendaRoutineWorker.WORK_NAME,
+            ExistingPeriodicWorkPolicy.UPDATE,
+            request,
+        )
+        RoutineStore(context).setDailyAgendaHour(hour)
+    }
+
+    /** Stops the daily agenda routine, if one runs. */
+    fun cancelDailyAgenda(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(AgendaRoutineWorker.WORK_NAME)
+        RoutineStore(context).setDailyAgendaHour(null)
+    }
 }

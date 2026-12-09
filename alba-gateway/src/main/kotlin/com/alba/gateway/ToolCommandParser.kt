@@ -412,9 +412,20 @@ object ToolCommandParser {
     private fun parseRoutineCommand(lower: String): ToolCall? {
         val recurring = listOf("كل صباح", "كل يوم", "every morning", "every day", "chaque matin")
         if (recurring.none { lower.contains(it) }) return null
+        val hour = parseClock(lower)?.first ?: 8
+        val agendaWords = listOf("أجندتي", "اجندتي", "أجندة", "agenda", "مواعيدي")
+        if (agendaWords.any { lower.contains(it) }) {
+            return ToolCall(
+                TOOL_ROUTINE_AGENDA,
+                mapOf(
+                    "hour" to hour.toString(),
+                    "detail" to "Daily agenda routine — every day at " +
+                        hour.toString().padStart(2, '0') + ":00",
+                ),
+            )
+        }
         val weatherWords = listOf("الطقس", "weather", "météo", "meteo")
         if (weatherWords.none { lower.contains(it) }) return null
-        val hour = parseClock(lower)?.first ?: 8
         return ToolCall(
             TOOL_ROUTINE_WEATHER,
             mapOf(
@@ -471,4 +482,5 @@ object ToolCommandParser {
     const val TOOL_AGENDA = "calendar.today"
     const val TOOL_REMINDER = "calendar.remind"
     const val TOOL_ROUTINE_WEATHER = "routine.daily_weather"
+    const val TOOL_ROUTINE_AGENDA = "routine.daily_agenda"
 }

@@ -415,8 +415,8 @@ fun SettingsScreen() {
             )
         }
 
-        // Routines: what conversation scheduled, shown and
-        // cancellable here — persistent work never hides.
+        // Agent autonomy (Phase 8): how much she may do
+        // without an approval card — his choice, always.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -425,20 +425,65 @@ fun SettingsScreen() {
                 .padding(16.dp),
         ) {
             Text(
-                text = stringResource(R.string.settings_routines_title),
+                text = stringResource(R.string.settings_autonomy_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            val autonomyStore = remember { com.alba.assistant.settings.AutonomyStore(context) }
+            var autonomyLevel by remember { mutableStateOf(autonomyStore.level()) }
+            val autonomyOptions = listOf(
+                com.alba.assistant.settings.AutonomyLevel.ASSISTED to
+                    stringResource(R.string.autonomy_assisted),
+                com.alba.assistant.settings.AutonomyLevel.SUPERVISED to
+                    stringResource(R.string.autonomy_supervised),
+                com.alba.assistant.settings.AutonomyLevel.ADVANCED to
+                    stringResource(R.string.autonomy_advanced),
+                com.alba.assistant.settings.AutonomyLevel.TRUSTED to
+                    stringResource(R.string.autonomy_trusted),
+            )
+            autonomyOptions.forEach { (level, label) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            autonomyLevel = level
+                            autonomyStore.setLevel(level)
+                        }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = autonomyLevel == level, onClick = null)
+                    Text(text = label, modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+        }
+
+        // Automation Center: what conversation scheduled,
+        // shown and cancellable here — persistent work
+        // never hides.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_automation_title),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
             val routineStore = remember { com.alba.assistant.settings.RoutineStore(context) }
             var weatherHour by remember { mutableStateOf(routineStore.dailyWeatherHour()) }
-            val hour = weatherHour
-            if (hour == null) {
+            var agendaHour by remember { mutableStateOf(routineStore.dailyAgendaHour()) }
+            if (weatherHour == null && agendaHour == null) {
                 Text(
                     text = stringResource(R.string.settings_routine_none),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 )
-            } else {
+            }
+            weatherHour?.let { hour ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = stringResource(
@@ -452,6 +497,29 @@ fun SettingsScreen() {
                         onClick = {
                             com.alba.assistant.RoutineScheduler.cancelDailyWeather(context)
                             weatherHour = null
+                        },
+                    ) {
+                        Text(stringResource(R.string.settings_routine_cancel))
+                    }
+                }
+            }
+            agendaHour?.let { hour ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 8.dp),
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.settings_routine_daily_agenda,
+                            "%02d:00".format(hour),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            com.alba.assistant.RoutineScheduler.cancelDailyAgenda(context)
+                            agendaHour = null
                         },
                     ) {
                         Text(stringResource(R.string.settings_routine_cancel))

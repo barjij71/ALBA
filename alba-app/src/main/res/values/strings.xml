@@ -174,4 +174,12 @@
     <string name="chat_app_opened">Opened %1$s</string>
     <string name="chat_contacts_permission_needed">I need contacts access first — grant it in Settings</string>
     <string name="chat_contacts_none">No contact matches %1$s</string>
+    <string name="settings_autonomy_title">Agent autonomy</string>
+    <string name="autonomy_assisted">Assisted — she asks before every sensitive action</string>
+    <string name="autonomy_supervised">Supervised — reminders and routines run alone; links still ask</string>
+    <string name="autonomy_advanced">Advanced — reminders, routines and links run alone</string>
+    <string name="autonomy_trusted">Trusted automation — sensitive actions run without asking</string>
+    <string name="settings_automation_title">Automation Center</string>
+    <string name="settings_routine_daily_agenda">Daily agenda at %1$s</string>
+    <string name="chat_routine_agenda_set">Done — I will bring you your agenda every day at %1$s.</string>
 </resources>

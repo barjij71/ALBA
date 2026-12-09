@@ -26,6 +26,14 @@ class TaskEngine(
     private val verifier: ResultVerifier = ResultVerifier(),
     private val idGenerator: () -> String = { UUID.randomUUID().toString() },
     private val clock: () -> Long = { System.currentTimeMillis() },
+    /**
+     * The user's autonomy policy (JARVIS program Phase 8):
+     * when it approves a sensitive task, the task runs
+     * without parking for approval — the journal shows
+     * QUEUED → RUNNING directly, so the policy's effect is
+     * always visible in the record. Default: never.
+     */
+    private val autoApprove: (AlbaTask) -> Boolean = { false },
 ) {
     private val mutex = Mutex()
     private val queue = ArrayDeque<String>()
@@ -132,7 +140,7 @@ class TaskEngine(
         var task = taskById(taskId) ?: return
         if (task.state != TaskState.QUEUED) return
 
-        if (task.risk == TaskRisk.SENSITIVE) {
+        if (task.risk == TaskRisk.SENSITIVE && !autoApprove(task)) {
             mutex.withLock { transitionLocked(taskId, TaskState.WAITING_APPROVAL) }
             val decision = approvals.request(
                 taskId = taskId,

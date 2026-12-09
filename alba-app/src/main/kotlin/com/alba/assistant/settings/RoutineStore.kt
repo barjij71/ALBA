@@ -23,8 +23,21 @@ class RoutineStore(context: Context) {
         }.apply()
     }
 
+    /** The hour (0–23) of the daily agenda routine, or null when none runs. */
+    fun dailyAgendaHour(): Int? {
+        val hour = prefs.getInt(KEY_AGENDA_HOUR, -1)
+        return hour.takeIf { it in 0..23 }
+    }
+
+    fun setDailyAgendaHour(hour: Int?) {
+        prefs.edit().apply {
+            if (hour == null) remove(KEY_AGENDA_HOUR) else putInt(KEY_AGENDA_HOUR, hour)
+        }.apply()
+    }
+
     private companion object {
         const val PREFS = "alba_routines"
         const val KEY_WEATHER_HOUR = "daily_weather_hour"
+        const val KEY_AGENDA_HOUR = "daily_agenda_hour"
     }
 }

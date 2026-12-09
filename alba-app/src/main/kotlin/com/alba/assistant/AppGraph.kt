@@ -319,6 +319,21 @@ class AppGraph private constructor(context: Context) {
                 appContext.getString(R.string.chat_routine_set, "%02d:00".format(hour)),
             )
         }
+        // The second standing routine (Phase 6): his agenda,
+        // delivered as a notification every morning.
+        registerTool(
+            ToolDescriptor(
+                "routine.daily_agenda",
+                "Daily agenda routine",
+                com.alba.core.task.TaskRisk.SENSITIVE,
+            ),
+        ) { args ->
+            val hour = args["hour"]?.toIntOrNull()?.takeIf { it in 0..23 } ?: 8
+            RoutineScheduler.scheduleDailyAgenda(appContext, hour)
+            ToolResult.Success(
+                appContext.getString(R.string.chat_routine_agenda_set, "%02d:00".format(hour)),
+            )
+        }
         // Reads a page's text — the planner's research step
         // (Phase 7). Same fetcher the link summarizer uses;
         // the output is the page's own words, capped.
@@ -550,10 +565,17 @@ class AppGraph private constructor(context: Context) {
     }
 
     /** The management engine: sole execution authority for tool tasks. */
+    val autonomyStore = com.alba.assistant.settings.AutonomyStore(context)
+
     val taskEngine = TaskEngine(
         executor = GatewayTaskExecutor(toolGateway),
         approvals = approvalBroker,
         verifier = ResultVerifier(),
+        autoApprove = { task ->
+            autonomyStore.autoApproves(
+                task.payload[GatewayTaskExecutor.PAYLOAD_TOOL_KEY].orEmpty(),
+            )
+        },
     )
 
     init {
@@ -1279,8 +1301,13 @@ class AppGraph private constructor(context: Context) {
                 "live web with sources when he asks («ابحث لي عن…»), summarize " +
                 "links he pastes, read files and images he attaches, read his " +
                 "calendar for today, set reminders he approves («ذكرني غدا…»), " +
-                "run a daily weather routine, and switch " +
-                "your AI engine (Gemini, OpenAI, Groq, NVIDIA) when he asks. " +
+                "run daily weather and agenda routines, open apps he names " +
+                "(«افتح تطبيق…»), find phone numbers in his contacts " +
+                "(«رقم هاتف…»), read web pages, and carry out multi-step " +
+                "requests by planning tool steps and running them in order. " +
+                "You switch " +
+                "your AI engine (Gemini, OpenAI, Anthropic, Groq, NVIDIA, " +
+                "or a provider he added) when he asks. " +
                 "You remember your conversations with him across restarts, " +
                 "and you keep long-term facts he asks you to remember " +
                 "(«تذكري أن…»). When he asks for a link, write the full URL " +

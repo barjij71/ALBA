@@ -229,6 +229,17 @@ class ToolCommandParserTest {
     }
 
     @Test
+    fun `a daily agenda routine parses apart from the weather one`() {
+        val call = ToolCommandParser.parse("قولي لي أجندتي كل صباح على 7")
+        assertEquals("routine.daily_agenda", call?.toolId)
+        assertEquals("7", call?.arguments?.get("hour"))
+        assertEquals(
+            "routine.daily_agenda",
+            ToolCommandParser.parse("my agenda every morning")?.toolId,
+        )
+    }
+
+    @Test
     fun `a daily weather routine parses with its hour`() {
         val call = ToolCommandParser.parse("قولي لي الطقس كل صباح على 7")
         assertEquals("routine.daily_weather", call?.toolId)

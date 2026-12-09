@@ -51,6 +51,33 @@ class TaskEngineTest {
     }
 
     @Test
+    fun `the autonomy policy runs a sensitive task without parking`() = runBlocking {
+        val executor = ScriptedExecutor(
+            ExecutionOutcome(success = true, output = "opened", evidence = mapOf("count" to "1")),
+        )
+        val ids = AtomicInteger(0)
+        val ticks = AtomicInteger(0)
+        val engine = TaskEngine(
+            executor = executor,
+            approvals = ApprovalBroker(),
+            idGenerator = { "id-${ids.incrementAndGet()}" },
+            clock = { ticks.incrementAndGet().toLong() },
+            autoApprove = { true },
+        )
+        val task = engine.submit(
+            sessionId = "s1",
+            title = "open link",
+            risk = TaskRisk.SENSITIVE,
+            requiredEvidence = setOf("count"),
+        )
+        engine.processQueue()
+        assertEquals(TaskState.COMPLETED, engine.taskById(task.id)?.state)
+        assertEquals(1, executor.calls.get())
+        val states = engine.journal.value.filter { it.taskId == task.id }.map { it.toState }
+        assertTrue(TaskState.WAITING_APPROVAL !in states)
+    }
+
+    @Test
     fun `a read-only task runs to verified completion`() = runBlocking {
         val executor = ScriptedExecutor(
             ExecutionOutcome(success = true, output = "42 files", evidence = mapOf("count" to "42")),
