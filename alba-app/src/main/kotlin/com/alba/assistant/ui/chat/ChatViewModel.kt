@@ -282,6 +282,14 @@ class ChatViewModel(
         // not an answer — never write it into the conversation.
         throw e
     } catch (e: Exception) {
+        // Into her black box before it becomes a sentence:
+        // a parked approval is routine; anything else is a
+        // failure Muse will want to see verbatim.
+        if (e.message == AppGraph.TOOL_APPROVAL_REQUIRED) {
+            com.alba.assistant.diag.AlbaLog.info("Chat", "a tool parked for approval")
+        } else {
+            com.alba.assistant.diag.AlbaLog.error("Chat", "reply failed", e)
+        }
         failureText(e, strings)
     }
 

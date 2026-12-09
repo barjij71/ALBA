@@ -56,6 +56,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Her black box starts before anything else: if the
+        // app dies, the crash lands in the log he can send.
+        com.alba.assistant.diag.AlbaLog.init(this)
+        com.alba.assistant.diag.AlbaLog.installCrashHandler()
+        com.alba.assistant.diag.AlbaLog.info("App", "started")
         handleShareIntent(intent)
         // Her routines speak through notifications — ask once,
         // at first launch, the way any assistant must.

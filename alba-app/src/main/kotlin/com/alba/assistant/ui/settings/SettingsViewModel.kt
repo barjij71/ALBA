@@ -81,8 +81,10 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 engine.chat(listOf(com.alba.ai.ChatTurn(com.alba.ai.ChatRole.USER, "ping")))
+                com.alba.assistant.diag.AlbaLog.info("Provider", "$engineId test: connected")
                 updateProbe(engineId, ProbeState.CONNECTED, detail = null)
             } catch (e: Exception) {
+                com.alba.assistant.diag.AlbaLog.error("Provider", "$engineId test failed", e)
                 updateProbe(
                     engineId,
                     ProbeState.FAILED,

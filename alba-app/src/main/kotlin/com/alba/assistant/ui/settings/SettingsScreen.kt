@@ -52,6 +52,7 @@ fun SettingsScreen() {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(LanguageStore.current(context)) }
     var showProviders by remember { mutableStateOf(false) }
+    var showDiag by remember { mutableStateOf(false) }
     val graph = remember { AppGraph.get(context) }
     val settingsViewModel: SettingsViewModel = viewModel { SettingsViewModel(graph) }
 
@@ -61,6 +62,12 @@ fun SettingsScreen() {
             settingsViewModel = settingsViewModel,
             onBack = { showProviders = false },
         )
+        return
+    }
+
+    if (showDiag) {
+        BackHandler { showDiag = false }
+        DiagnosticsScreen(onBack = { showDiag = false })
         return
     }
 
@@ -453,6 +460,7 @@ fun SettingsScreen() {
                             out.write(graph.buildBackupJson().toByteArray(Charsets.UTF_8))
                         } ?: throw IllegalStateException("no stream")
                     }.isSuccess
+                    com.alba.assistant.diag.AlbaLog.info("Backup", "export ${if (ok) "saved" else "FAILED"}")
                     backupNote = if (ok) exportedText else failedText
                 }
             }
@@ -467,6 +475,7 @@ fun SettingsScreen() {
                             ?: throw IllegalStateException("no stream")
                         graph.restoreBackupJson(text)
                     }.getOrDefault(false)
+                    com.alba.assistant.diag.AlbaLog.info("Backup", "import ${if (ok) "restored" else "FAILED"}")
                     backupNote = if (ok) restoredText else failedText
                 }
             }
@@ -489,6 +498,34 @@ fun SettingsScreen() {
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
+        }
+
+        // Diagnostics: her black box + the doctor — the
+        // section whose whole job is to be sent to Muse.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .clickable { showDiag = true }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_diag_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_diag_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+            )
         }
 
         Row(

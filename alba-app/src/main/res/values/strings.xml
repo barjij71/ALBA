@@ -111,4 +111,19 @@
     <string name="chat_history_empty">No earlier conversations yet.</string>
     <string name="chat_history_messages">%1$d messages</string>
     <string name="chat_history_current">Current</string>
+
+    <string name="common_back">Back</string>
+    <string name="settings_diag_title">Diagnostics &amp; log</string>
+    <string name="settings_diag_hint">Her record of errors and a full health check — copy either one and send it to Muse</string>
+    <string name="diag_title">Diagnostics</string>
+    <string name="diag_tab_logs">Log</string>
+    <string name="diag_tab_doctor">Doctor</string>
+    <string name="diag_copy">Copy</string>
+    <string name="diag_share">Share</string>
+    <string name="diag_clear">Clear</string>
+    <string name="diag_copied">Copied — paste it to Muse</string>
+    <string name="diag_logs_empty">Nothing recorded yet. What the app does and what fails will appear here.</string>
+    <string name="diag_doctor_hint">One live examination: device, permissions, engines (a real probe of each), voice and data — as one report.</string>
+    <string name="diag_run">Run the check</string>
+    <string name="diag_running">Checking…</string>
 </resources>

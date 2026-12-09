@@ -568,12 +568,21 @@ class AppGraph private constructor(context: Context) {
             }
             .first { it.id == task.id }
         return when (finished.state) {
-            com.alba.core.task.TaskState.COMPLETED ->
+            com.alba.core.task.TaskState.COMPLETED -> {
+                com.alba.assistant.diag.AlbaLog.info("Tool", "${call.toolId} completed")
                 finished.resultText ?: appContext.getString(R.string.chat_tool_failed)
-            com.alba.core.task.TaskState.WAITING_APPROVAL ->
+            }
+            com.alba.core.task.TaskState.WAITING_APPROVAL -> {
+                com.alba.assistant.diag.AlbaLog.info("Tool", "${call.toolId} parked for approval")
                 throw EngineException(TOOL_APPROVAL_REQUIRED)
-            else ->
+            }
+            else -> {
+                com.alba.assistant.diag.AlbaLog.error(
+                    "Tool",
+                    "${call.toolId} ended ${finished.state}: ${finished.detail ?: "no detail"}",
+                )
                 finished.detail ?: appContext.getString(R.string.chat_tool_failed)
+            }
         }
     }
 

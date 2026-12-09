@@ -130,6 +130,19 @@ class VoiceViewModel(
 
     init {
         if (_wakeEnabled.value) startWakeLoop()
+        // Every voice failure lands in her black box, once per
+        // distinct error, so the log he sends shows exactly
+        // what her ears and voice reported on his phone.
+        viewModelScope.launch {
+            var lastError: String? = null
+            controller.state.collect { voiceState ->
+                val current = voiceState.error
+                if (current != null && current != lastError) {
+                    com.alba.assistant.diag.AlbaLog.error("Voice", current)
+                }
+                lastError = current
+            }
+        }
     }
 
     fun setWakeEnabled(enabled: Boolean) {
@@ -180,6 +193,10 @@ class VoiceViewModel(
                     // than spin forever behind his back.
                     _wakeEnabled.value = false
                     voiceStore.setWakeWordEnabled(false)
+                    com.alba.assistant.diag.AlbaLog.warn(
+                        "Voice",
+                        "wake-by-name stopped: no usable speech recognizer",
+                    )
                     break
                 }
                 if (heard != null && heard.lowercase().contains("alba")) {

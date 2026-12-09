@@ -1,0 +1,80 @@
+package com.alba.assistant.diag
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DiagnosticsTest {
+
+    @Test
+    fun `the log keeps entries in order and flattens newlines`() {
+        AlbaLog.clear()
+        AlbaLog.info("App", "started")
+        AlbaLog.error("Voice", "first line\nsecond line")
+        val entries = AlbaLog.entries()
+        assertEquals(2, entries.size)
+        assertTrue(entries[0].contains("INFO App: started"))
+        assertTrue(entries[1].contains("ERROR Voice: first line second line"))
+        assertTrue(AlbaLog.snapshot().contains("INFO App: started"))
+        AlbaLog.clear()
+        assertTrue(AlbaLog.entries().isEmpty())
+    }
+
+    @Test
+    fun `the log is a capped ring — the oldest entries fall off`() {
+        AlbaLog.clear()
+        repeat(AlbaLog.MAX_ENTRIES + 25) { i -> AlbaLog.info("T", "entry $i") }
+        val entries = AlbaLog.entries()
+        assertEquals(AlbaLog.MAX_ENTRIES, entries.size)
+        assertTrue(entries.first().contains("entry 25"))
+        assertTrue(entries.last().contains("entry ${AlbaLog.MAX_ENTRIES + 24}"))
+        AlbaLog.clear()
+    }
+
+    @Test
+    fun `a crash formats as class, message and top frames on one line`() {
+        val boom = try {
+            throw IllegalStateException("picker died")
+        } catch (e: IllegalStateException) {
+            e
+        }
+        val line = AlbaLog.formatCrash(boom)
+        assertTrue(line.startsWith("java.lang.IllegalStateException: picker died @ "))
+        assertTrue(!line.contains("\n"))
+    }
+
+    @Test
+    fun `the doctor report carries the facts he sends to Muse`() {
+        val report = Doctor.Report(
+            time = "2026-12-09 03:00:00",
+            appVersion = "0.1.0",
+            device = "OnePlus CPH2585",
+            android = "15 (SDK 35)",
+            micGranted = true,
+            notificationsGranted = false,
+            calendarGranted = true,
+            engines = listOf(
+                Doctor.EngineLine("Gemini", hasKey = true, model = "gemini-3.6-flash", probe = "answers ✓"),
+                Doctor.EngineLine("OpenAI", hasKey = false, model = null, probe = "not probed (no key)"),
+            ),
+            activeEngine = "connected: gemini",
+            recognitionTag = "ar-MA",
+            wakeEnabled = false,
+            readAloudEnabled = true,
+            appLockEnabled = false,
+            language = "ar",
+            conversations = 3,
+            messages = 41,
+            facts = 5,
+            dailyWeatherHour = 8,
+            recentErrors = listOf("[2026-12-09 02:41:00] ERROR Voice: quota reached"),
+        )
+        val text = Doctor.format(report)
+        assertTrue(text.contains("OnePlus CPH2585"))
+        assertTrue(text.contains("Gemini: key ✓ · model gemini-3.6-flash — answers ✓"))
+        assertTrue(text.contains("OpenAI: no key"))
+        assertTrue(text.contains("3 conversations · 41 messages · 5 remembered facts"))
+        assertTrue(text.contains("daily weather at 8:00"))
+        assertTrue(text.contains("ERROR Voice: quota reached"))
+    }
+}

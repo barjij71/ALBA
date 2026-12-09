@@ -111,4 +111,19 @@
     <string name="chat_history_empty">ما كاينة حتى محادثة قديمة بعد.</string>
     <string name="chat_history_messages">%1$d رسالة</string>
     <string name="chat_history_current">الحالية</string>
+
+    <string name="common_back">رجوع</string>
+    <string name="settings_diag_title">التشخيص والسجل</string>
+    <string name="settings_diag_hint">سجل أخطائها وفحص كامل لصحتها — انسخ أي واحد وأرسلو لـ Muse</string>
+    <string name="diag_title">التشخيص</string>
+    <string name="diag_tab_logs">السجل</string>
+    <string name="diag_tab_doctor">الطبيب</string>
+    <string name="diag_copy">انسخ</string>
+    <string name="diag_share">شارك</string>
+    <string name="diag_clear">امسح</string>
+    <string name="diag_copied">تنسخ — لصقو عند Muse</string>
+    <string name="diag_logs_empty">حتى حاجة ما تسجلات باقي. شنو كيدير التطبيق وشنو كيفشل غادي يبان هنا.</string>
+    <string name="diag_doctor_hint">فحص حي واحد: الجهاز، الأذونات، المحركات (اختبار حقيقي لكل واحد)، الصوت والبيانات — في تقرير واحد.</string>
+    <string name="diag_run">ابدأ الفحص</string>
+    <string name="diag_running">كنفحص…</string>
 </resources>
