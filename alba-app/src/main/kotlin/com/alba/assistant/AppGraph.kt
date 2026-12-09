@@ -197,6 +197,85 @@ class AppGraph private constructor(context: Context) {
         registerTool(ToolDescriptor("info.weather", "Weather")) { args ->
             fetchWeather(args["city"] ?: "Fes")
         }
+        // His calendar (Phase 3): reading the day is READ_ONLY;
+        // writing a reminder is SENSITIVE — it parks at his
+        // approval card, which shows the title and the moment.
+        val calendarAccess = CalendarAccess(appContext)
+        registerTool(ToolDescriptor("calendar.today", "Today's calendar")) {
+            if (!calendarAccess.canRead()) {
+                ToolResult.Success(
+                    appContext.getString(R.string.chat_calendar_permission_needed),
+                )
+            } else {
+                val events = calendarAccess.todaysEvents()
+                if (events.isEmpty()) {
+                    ToolResult.Success(appContext.getString(R.string.chat_calendar_empty_today))
+                } else {
+                    ToolResult.Success(
+                        events.joinToString("\n") { "• ${it.timeLabel} — ${it.title}" },
+                    )
+                }
+            }
+        }
+        registerTool(
+            ToolDescriptor(
+                "calendar.remind",
+                "Calendar reminder",
+                com.alba.core.task.TaskRisk.SENSITIVE,
+            ),
+        ) { args ->
+            val title = args["title"]?.trim().orEmpty()
+            val atMs = args["atEpochMs"]?.toLongOrNull()
+            when {
+                title.isEmpty() || atMs == null ->
+                    ToolResult.Failure("the reminder is missing its title or time")
+                !calendarAccess.canWrite() ->
+                    ToolResult.Success(
+                        appContext.getString(R.string.chat_calendar_permission_needed),
+                    )
+                calendarAccess.createReminder(title, atMs) ->
+                    ToolResult.Success(appContext.getString(R.string.chat_reminder_set, title))
+                else ->
+                    ToolResult.Failure("no writable calendar was found on this phone")
+            }
+        }
+        // A standing routine is persistent work in his name —
+        // SENSITIVE, confirmed on the same card.
+        registerTool(
+            ToolDescriptor(
+                "routine.daily_weather",
+                "Daily weather routine",
+                com.alba.core.task.TaskRisk.SENSITIVE,
+            ),
+        ) { args ->
+            val hour = args["hour"]?.toIntOrNull()?.takeIf { it in 0..23 } ?: 8
+            RoutineScheduler.scheduleDailyWeather(appContext, hour)
+            ToolResult.Success(
+                appContext.getString(R.string.chat_routine_set, "%02d:00".format(hour)),
+            )
+        }
+    }
+
+    /**
+     * The morning briefing's lines: weather, today's calendar,
+     * one remembered fact — each included only when it truly
+     * exists. Empty means no card; she never pads a greeting
+     * with invented plans.
+     */
+    suspend fun briefingLines(): List<String> {
+        val lines = mutableListOf<String>()
+        (fetchWeather("Fes") as? ToolResult.Success)?.output?.let { lines += "🌤 $it" }
+        val calendarAccess = CalendarAccess(appContext)
+        if (calendarAccess.canRead()) {
+            val events = calendarAccess.todaysEvents()
+            if (events.isEmpty()) {
+                lines += "📅 " + appContext.getString(R.string.chat_calendar_empty_today)
+            } else {
+                events.take(4).forEach { lines += "📅 ${it.timeLabel} — ${it.title}" }
+            }
+        }
+        factsStore.all().firstOrNull()?.let { lines += "💭 $it" }
+        return lines
     }
 
     /**
@@ -700,7 +779,9 @@ class AppGraph private constructor(context: Context) {
                 "and you answer aloud); you calculate, tell the time, read " +
                 "his battery, give live weather, open websites, search the " +
                 "live web with sources when he asks («ابحث لي عن…»), summarize " +
-                "links he pastes, read files and images he attaches, and switch " +
+                "links he pastes, read files and images he attaches, read his " +
+                "calendar for today, set reminders he approves («ذكرني غدا…»), " +
+                "run a daily weather routine, and switch " +
                 "your AI engine (Gemini, OpenAI, Groq, NVIDIA) when he asks. " +
                 "You remember your conversations with him across restarts, " +
                 "and you keep long-term facts he asks you to remember " +

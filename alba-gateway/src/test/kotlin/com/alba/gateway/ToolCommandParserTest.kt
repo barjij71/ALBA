@@ -131,4 +131,74 @@ class ToolCommandParserTest {
         // «الجواب» must never become a weather query.
         assertNull(ToolCommandParser.parse("الجواب على سؤالي"))
     }
+
+    // Tuesday 2026-12-08 10:00 UTC-ish local — a fixed "now"
+    // so day/time math is asserted, not approximated.
+    private val fixedNow: Long =
+        java.time.LocalDateTime.of(2026, 12, 8, 10, 0)
+            .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    @Test
+    fun `a darija reminder parses day time and title`() {
+        val call = ToolCommandParser.parse("ذكرني غدا على 9 بـ شراء الدواء", fixedNow)
+        assertEquals("calendar.remind", call?.toolId)
+        assertEquals("شراء الدواء", call?.arguments?.get("title"))
+        val at = call?.arguments?.get("atEpochMs")!!.toLong()
+        val target = java.time.Instant.ofEpochMilli(at)
+            .atZone(java.time.ZoneId.systemDefault())
+        assertEquals(java.time.LocalDate.of(2026, 12, 9), target.toLocalDate())
+        assertEquals(9, target.hour)
+        assertEquals(0, target.minute)
+        assertTrue(call.arguments["detail"]!!.contains("شراء الدواء"))
+    }
+
+    @Test
+    fun `an english reminder without a day lands today at the named hour`() {
+        val call = ToolCommandParser.parse("remind me at 18 to call mom", fixedNow)
+        assertEquals("calendar.remind", call?.toolId)
+        assertEquals("call mom", call?.arguments?.get("title"))
+        val at = call?.arguments?.get("atEpochMs")!!.toLong()
+        val target = java.time.Instant.ofEpochMilli(at)
+            .atZone(java.time.ZoneId.systemDefault())
+        assertEquals(java.time.LocalDate.of(2026, 12, 8), target.toLocalDate())
+        assertEquals(18, target.hour)
+    }
+
+    @Test
+    fun `a reminder about the weather is a reminder not a forecast`() {
+        val call = ToolCommandParser.parse("ذكرني غدا بالطقس في فاس", fixedNow)
+        assertEquals("calendar.remind", call?.toolId)
+    }
+
+    @Test
+    fun `a reminder with no title is conversation`() {
+        assertNull(ToolCommandParser.parse("ذكرني غدا", fixedNow))
+    }
+
+    @Test
+    fun `agenda phrases open todays calendar`() {
+        assertEquals(
+            "calendar.today",
+            ToolCommandParser.parse("شنو عندي اليوم؟")?.toolId,
+        )
+        assertEquals(
+            "calendar.today",
+            ToolCommandParser.parse("what do i have today")?.toolId,
+        )
+    }
+
+    @Test
+    fun `a daily weather routine parses with its hour`() {
+        val call = ToolCommandParser.parse("قولي لي الطقس كل صباح على 7")
+        assertEquals("routine.daily_weather", call?.toolId)
+        assertEquals("7", call?.arguments?.get("hour"))
+        val defaulted = ToolCommandParser.parse("weather every morning")
+        assertEquals("routine.daily_weather", defaulted?.toolId)
+        assertEquals("8", defaulted?.arguments?.get("hour"))
+        // A one-off forecast is not a routine.
+        assertEquals(
+            "info.weather",
+            ToolCommandParser.parse("الطقس في فاس")?.toolId,
+        )
+    }
 }

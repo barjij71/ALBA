@@ -45,7 +45,7 @@ object ToolCommandParser {
         "ويكيبيديا" to "wikipedia.org", "wikipedia" to "wikipedia.org",
     )
 
-    fun parse(rawText: String): ToolCall? {
+    fun parse(rawText: String, nowEpochMs: Long = System.currentTimeMillis()): ToolCall? {
         val text = rawText.trim()
         if (text.isEmpty()) return null
         val lower = text.lowercase()
@@ -72,6 +72,14 @@ object ToolCommandParser {
         parseRememberCommand(text, lower)?.let { return it }
         if (isRecallCommand(lower)) {
             return ToolCall(TOOL_RECALL, emptyMap())
+        }
+        // Time commands come before weather on purpose: a
+        // reminder ABOUT the weather («ذكرني غدا بالطقس») is a
+        // reminder, not a forecast request.
+        parseRoutineCommand(lower)?.let { return it }
+        parseReminderCommand(text, lower, nowEpochMs)?.let { return it }
+        if (isAgendaCommand(lower)) {
+            return ToolCall(TOOL_AGENDA, emptyMap())
         }
         parseWeatherCommand(text, lower)?.let { return it }
 
@@ -245,6 +253,142 @@ object ToolCommandParser {
         return ToolCall(TOOL_WEATHER, args)
     }
 
+    /** «شنو عندي اليوم؟» — today's calendar, read-only. */
+    private fun isAgendaCommand(lower: String): Boolean {
+        val hints = listOf(
+            "شنو عندي", "اشنو عندي", "مواعيدي", "مواعيد اليوم",
+            "my agenda", "what do i have today", "what's on today",
+            "mon agenda", "mes rendez-vous",
+        )
+        return hints.any { lower.contains(it) }
+    }
+
+    /**
+     * «ذكرني غدا على 9 بـ…» / "remind me tomorrow at 9 to …" —
+     * a calendar reminder. Day and time are parsed from his
+     * words (defaults: tomorrow/today at 09:00, or in an hour
+     * when he says today without a time); the title is what
+     * remains. No title, no command — it falls to conversation.
+     * The tool is SENSITIVE: the approval card shows title and
+     * moment before anything touches his calendar.
+     */
+    private fun parseReminderCommand(
+        text: String,
+        lower: String,
+        nowEpochMs: Long,
+    ): ToolCall? {
+        val triggers = listOf(
+            "ذكريني", "ذكّرني", "ذكرني", "فكرني",
+            "remind me", "rappelle-moi", "rappelle moi",
+        )
+        val trigger = triggers.firstOrNull { lower.contains(it) } ?: return null
+
+        var dayOffset = 0
+        when {
+            lower.contains("بعد غد") || lower.contains("après-demain") ||
+                lower.contains("apres-demain") -> dayOffset = 2
+            lower.contains("غدا") || lower.contains("غداً") || lower.contains("غدًا") ||
+                lower.contains("غدوة") || lower.contains("tomorrow") ||
+                lower.contains("demain") -> dayOffset = 1
+        }
+
+        val zone = java.time.ZoneId.systemDefault()
+        val now = java.time.Instant.ofEpochMilli(nowEpochMs).atZone(zone)
+        val hm = parseClock(lower)
+        val target = if (hm != null) {
+            now.toLocalDate().plusDays(dayOffset.toLong()).atTime(hm.first, hm.second)
+        } else if (dayOffset > 0) {
+            now.toLocalDate().plusDays(dayOffset.toLong()).atTime(9, 0)
+        } else {
+            now.plusHours(1).withMinute(0).withSecond(0).withNano(0)
+        }
+        val atMs = target.atZone(zone).toInstant().toEpochMilli()
+
+        var title = text
+        title = title.replace(trigger, " ", ignoreCase = true)
+        val strips = listOf(
+            "بعد غد", "غداً", "غدًا", "غدا", "غدوة", "اليوم",
+            "tomorrow", "demain", "après-demain", "apres-demain", "today",
+            "فالصباح", "في الصباح", "فالعشية", "في المساء", "فالليل", "في الليل",
+            "بـ", "أن", "ان",
+        )
+        for (strip in strips) {
+            title = title.replace(strip, " ", ignoreCase = true)
+        }
+        title = title.replace(Regex("""(على|الساعة|at|à)\s*\d{1,2}([:.]\d{2})?"""), " ")
+        title = title.replace(Regex("""\d{1,2}[:.]\d{2}"""), " ")
+        title = title.replace(Regex("\\s+"), " ").trim()
+            .trim(' ', '.', '!', '؟', '?', '،', ',', ':', '؛')
+            .removePrefix("ب").removePrefix("to ").trim()
+        if (title.length < 2) return null
+
+        val whenLabel = target.format(
+            java.time.format.DateTimeFormatter.ofPattern("EEE d MMM HH:mm", java.util.Locale.ENGLISH),
+        )
+        return ToolCall(
+            TOOL_REMINDER,
+            mapOf(
+                "title" to title,
+                "atEpochMs" to atMs.toString(),
+                "detail" to "Reminder: $title — $whenLabel",
+            ),
+        )
+    }
+
+    /**
+     * «قولي لي الطقس كل صباح» / "weather every morning at 8" —
+     * a standing daily routine, not a one-off forecast. The
+     * hour defaults to 08:00. SENSITIVE: scheduling persistent
+     * work parks at his approval card.
+     */
+    private fun parseRoutineCommand(lower: String): ToolCall? {
+        val recurring = listOf("كل صباح", "كل يوم", "every morning", "every day", "chaque matin")
+        if (recurring.none { lower.contains(it) }) return null
+        val weatherWords = listOf("الطقس", "weather", "météo", "meteo")
+        if (weatherWords.none { lower.contains(it) }) return null
+        val hour = parseClock(lower)?.first ?: 8
+        return ToolCall(
+            TOOL_ROUTINE_WEATHER,
+            mapOf(
+                "hour" to hour.toString(),
+                "detail" to "Daily weather routine — every day at %02d:00".format(hour),
+            ),
+        )
+    }
+
+    /** A clock time in his words: «على 9»، «الساعة 14:30», "at 8", «فالصباح»… */
+    private fun parseClock(rawLower: String): Pair<Int, Int>? {
+        // Arabic-Indic digits become Latin before matching.
+        val lower = buildString {
+            for (ch in rawLower) {
+                append(
+                    when (ch) {
+                        in '٠'..'٩' -> '0' + (ch - '٠')
+                        in '۰'..'۹' -> '0' + (ch - '۰')
+                        else -> ch
+                    },
+                )
+            }
+        }
+        val withMinutes = Regex("""(\d{1,2})[:.](\d{2})""").find(lower)
+        if (withMinutes != null) {
+            val h = withMinutes.groupValues[1].toInt()
+            val m = withMinutes.groupValues[2].toInt()
+            if (h in 0..23 && m in 0..59) return h to m
+        }
+        val hourOnly = Regex("""(?:على|الساعة|at|à)\s*(?:الـ|ال)?\s*(\d{1,2})(?!\d)""").find(lower)
+        if (hourOnly != null) {
+            val h = hourOnly.groupValues[1].toInt()
+            if (h in 0..23) return h to 0
+        }
+        return when {
+            lower.contains("فالصباح") || lower.contains("في الصباح") -> 9 to 0
+            lower.contains("فالعشية") || lower.contains("في المساء") -> 18 to 0
+            lower.contains("فالليل") || lower.contains("في الليل") -> 21 to 0
+            else -> null
+        }
+    }
+
     const val TOOL_CALCULATOR = "calc.evaluate"
     const val TOOL_TIME = "device.time"
     const val TOOL_BATTERY = "device.battery"
@@ -252,4 +396,7 @@ object ToolCommandParser {
     const val TOOL_WEATHER = "info.weather"
     const val TOOL_REMEMBER = "memory.remember"
     const val TOOL_RECALL = "memory.recall"
+    const val TOOL_AGENDA = "calendar.today"
+    const val TOOL_REMINDER = "calendar.remind"
+    const val TOOL_ROUTINE_WEATHER = "routine.daily_weather"
 }

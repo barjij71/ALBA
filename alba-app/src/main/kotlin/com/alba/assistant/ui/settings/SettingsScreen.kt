@@ -234,6 +234,97 @@ fun SettingsScreen() {
             }
         }
 
+        // Calendar access: her agenda and reminder tools read
+        // and write the phone's real calendar — the grant lives
+        // here, asked for by his tap, never silently.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_calendar_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            val calendarAccess = remember { com.alba.assistant.CalendarAccess(context) }
+            var calendarGranted by remember {
+                mutableStateOf(calendarAccess.canRead() && calendarAccess.canWrite())
+            }
+            val calendarLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+            ) {
+                calendarGranted = calendarAccess.canRead() && calendarAccess.canWrite()
+            }
+            if (calendarGranted) {
+                Text(
+                    text = stringResource(R.string.settings_calendar_granted),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else {
+                Button(
+                    onClick = {
+                        calendarLauncher.launch(
+                            arrayOf(
+                                android.Manifest.permission.READ_CALENDAR,
+                                android.Manifest.permission.WRITE_CALENDAR,
+                            ),
+                        )
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_calendar_grant))
+                }
+            }
+        }
+
+        // Routines: what conversation scheduled, shown and
+        // cancellable here — persistent work never hides.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_routines_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            val routineStore = remember { com.alba.assistant.settings.RoutineStore(context) }
+            var weatherHour by remember { mutableStateOf(routineStore.dailyWeatherHour()) }
+            val hour = weatherHour
+            if (hour == null) {
+                Text(
+                    text = stringResource(R.string.settings_routine_none),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                )
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(
+                            R.string.settings_routine_daily_weather,
+                            "%02d:00".format(hour),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            com.alba.assistant.RoutineScheduler.cancelDailyWeather(context)
+                            weatherHour = null
+                        },
+                    ) {
+                        Text(stringResource(R.string.settings_routine_cancel))
+                    }
+                }
+            }
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()

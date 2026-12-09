@@ -296,6 +296,48 @@ fun ChatScreen(
             }
         }
 
+        // Morning briefing: once a day, her card with the
+        // weather, his calendar and a remembered fact — only
+        // lines that truly exist, dismissed for the day on tap.
+        val briefingStore = remember { com.alba.assistant.settings.BriefingStore(context) }
+        var briefing by remember { mutableStateOf<List<String>?>(null) }
+        LaunchedEffect(Unit) {
+            if (!briefingStore.shownToday()) {
+                briefing = graph.briefingLines().takeIf { it.isNotEmpty() }
+            }
+        }
+        briefing?.let { lines ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .matteCard(radius = 18.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.briefing_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                lines.forEach { line ->
+                    Text(
+                        text = line,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 3.dp),
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        briefingStore.markShownToday()
+                        briefing = null
+                    },
+                    modifier = Modifier.padding(top = 6.dp),
+                ) {
+                    Text(stringResource(R.string.briefing_dismiss))
+                }
+            }
+        }
+
         // Conversation: day dividers (his ask — a line with
         // the date where a new day begins), then bubbles that
         // carry their send time and a small copy button.
