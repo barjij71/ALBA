@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import com.alba.assistant.ui.common.matteCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -475,21 +476,32 @@ fun ChatScreen(
             // input with prompts her tools truly answer; nothing
             // here is decoration. Scrollable, so the keyboard
             // opening over it crushes nothing.
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                    .fillMaxWidth(),
             ) {
+                // Her face scales with the room she actually
+                // has: the morning briefing card above can halve
+                // this area, and a fixed 196dp portrait was
+                // clipped to a forehead there (redroid proof,
+                // 2026-12-09). 44% of the available height,
+                // capped at the full 196dp.
+                val faceSize = minOf(196.dp, maxHeight * 0.44f)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
                 Image(
                     painter = painterResource(R.drawable.alba_face),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(196.dp)
+                        .size(faceSize)
                         .border(3.dp, com.alba.assistant.theme.holoSweepBrush(), CircleShape)
                         .padding(4.dp)
                         .clip(CircleShape),
@@ -512,6 +524,7 @@ fun ChatScreen(
                     AssistChip(onClick = { input = chipWeather }, label = { Text(chipWeather) })
                     AssistChip(onClick = { input = chipSearch }, label = { Text(chipSearch) })
                     AssistChip(onClick = { input = chipMemory }, label = { Text(chipMemory) })
+                }
                 }
             }
         } else {
