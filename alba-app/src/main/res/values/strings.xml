@@ -39,6 +39,7 @@
     <string name="model_no_key">no key</string>
     <string name="model_loading">Loading models…</string>
     <string name="common_close">Close</string>
+    <string name="chat_empty_reply">I didn\'t get an answer that time — tap retry and ask me again.</string>
 
     <string name="settings_providers">AI providers</string>
     <string name="settings_providers_hint">Keys are stored encrypted on this device and are never shown again or logged.</string>

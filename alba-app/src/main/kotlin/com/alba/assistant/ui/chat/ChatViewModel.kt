@@ -62,6 +62,7 @@ data class ChatStrings(
     val rateLimited: String,
     val searchNeedsGemini: String,
     val visionNeedsGemini: String,
+    val emptyReply: String,
 )
 
 class ChatViewModel(
@@ -243,9 +244,17 @@ class ChatViewModel(
                 conversationStore.updateMessageText(sessionId, placeholder.id, finalText)
             }
             if (finalText.isBlank()) {
-                throw EngineException(AppGraph.NO_ENGINE_CONNECTED)
+                // Same honesty as the whole-reply path: an
+                // empty stream is a failed turn with the
+                // retry offered — never a bare bubble, and
+                // never the "not connected" sentence (the
+                // engine IS connected; it answered nothing).
+                com.alba.assistant.diag.AlbaLog.warn("Chat", "engine returned an empty reply")
+                conversationStore.updateMessageText(sessionId, placeholder.id, strings.emptyReply)
+                _failedMessageIds.value = _failedMessageIds.value + placeholder.id
+            } else {
+                speakReply(finalText)
             }
-            speakReply(finalText)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -292,7 +301,18 @@ class ChatViewModel(
         strings: ChatStrings,
         call: suspend () -> String,
     ): Pair<String, Boolean> = try {
-        call() to false
+        val reply = call()
+        if (reply.isBlank()) {
+            // An engine that answers with NOTHING (an empty
+            // candidate happens — his phone showed a bare
+            // timestamp bubble, 2026-12-09) is a failed turn,
+            // not a message: say so honestly, offer the retry,
+            // and leave the evidence in her log.
+            com.alba.assistant.diag.AlbaLog.warn("Chat", "engine returned an empty reply")
+            strings.emptyReply to true
+        } else {
+            reply to false
+        }
     } catch (e: kotlinx.coroutines.CancellationException) {
         // A cancelled turn (leaving the screen mid-reply) is
         // not an answer — never write it into the conversation.

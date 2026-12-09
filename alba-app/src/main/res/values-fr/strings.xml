@@ -39,6 +39,7 @@
     <string name="model_no_key">sans clé</string>
     <string name="model_loading">Chargement des modèles…</string>
     <string name="common_close">Fermer</string>
+    <string name="chat_empty_reply">Je n\'ai reçu aucune réponse cette fois — touchez réessayer et reposez-moi la question.</string>
 
     <string name="settings_providers">Fournisseurs d\'IA</string>
     <string name="settings_providers_hint">Les clés sont stockées chiffrées sur cet appareil, jamais réaffichées ni journalisées.</string>

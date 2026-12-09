@@ -6,7 +6,6 @@ import androidx.compose.foundation.border
 import com.alba.assistant.ui.common.matteCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,8 +23,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.AssistChip
@@ -156,6 +153,7 @@ fun ChatScreen(
         rateLimited = stringResource(R.string.chat_rate_limited),
         searchNeedsGemini = stringResource(R.string.chat_search_needs_gemini),
         visionNeedsGemini = stringResource(R.string.chat_vision_needs_gemini),
+        emptyReply = stringResource(R.string.chat_empty_reply),
     )
 
     // Attachments: picked from his files or arrived through
@@ -481,77 +479,66 @@ fun ChatScreen(
             buildChatRows(messages, todayLabel, yesterdayLabel)
         }
         if (rows.isEmpty()) {
-            // Her home face (his reference design, 2026-12-09):
-            // an empty conversation opens on HER — big, centered,
-            // face visible inside her ring — with the greeting
-            // and real starting points. The chips prefill the
-            // input with prompts her tools truly answer; nothing
-            // here is decoration. Scrollable, so the keyboard
-            // opening over it crushes nothing.
-            BoxWithConstraints(
+            // Her home (his design, 2026-12-09 — «خلي صورة البا
+            // في الشات كاملة»): an empty conversation opens on
+            // her FULL portrait filling the whole area — the
+            // very picture he sent (in its no-headphones form,
+            // as he ordered for this photo) — with the greeting
+            // and the starting chips laid over its dark lower
+            // half, exactly like his reference. Not a small
+            // circle: HER, full-frame.
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
             ) {
-                // Her face scales with the room she actually
-                // has: the morning briefing card above can halve
-                // this area, and a fixed 196dp portrait was
-                // clipped to a forehead there (redroid proof,
-                // 2026-12-09). 44% of the available height,
-                // capped at the full 196dp.
-                val faceSize = minOf(196.dp, maxHeight * 0.44f)
-                // Captured plainly: inside the nested columns
-                // the BoxWithConstraints receiver is shadowed.
-                val viewportHeight = maxHeight
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                // heightIn(min = viewport) is the scroll-safe
-                // centering: content shorter than the room
-                // centers; taller content grows past it and
-                // scrolls from the top — a plain Center
-                // arrangement inside a scroller clipped the
-                // greeting to glyph-tops on the rig.
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = viewportHeight)
-                        .padding(horizontal = 24.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
                 Image(
-                    painter = painterResource(R.drawable.alba_face),
+                    painter = painterResource(R.drawable.alba_portrait),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                // A soft scrim rising from the bottom so the
+                // greeting and chips stay readable over her
+                // dark shirt — a gradient wash, not a card.
+                Box(
                     modifier = Modifier
-                        .size(faceSize)
-                        .border(3.dp, com.alba.assistant.theme.holoSweepBrush(), CircleShape)
-                        .padding(4.dp)
-                        .clip(CircleShape),
+                        .fillMaxSize()
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                colors = listOf(
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                                    MaterialTheme.colorScheme.background.copy(alpha = 0.88f),
+                                ),
+                            ),
+                        ),
                 )
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    text = stringResource(R.string.hero_greeting),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(18.dp))
-                val chipWeather = stringResource(R.string.hero_chip_weather)
-                val chipSearch = stringResource(R.string.hero_chip_search)
-                val chipMemory = stringResource(R.string.hero_chip_memory)
                 Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 24.dp, vertical = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    AssistChip(onClick = { input = chipWeather }, label = { Text(chipWeather) })
-                    AssistChip(onClick = { input = chipSearch }, label = { Text(chipSearch) })
-                    AssistChip(onClick = { input = chipMemory }, label = { Text(chipMemory) })
-                }
-                }
+                    Text(
+                        text = stringResource(R.string.hero_greeting),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    val chipWeather = stringResource(R.string.hero_chip_weather)
+                    val chipSearch = stringResource(R.string.hero_chip_search)
+                    val chipMemory = stringResource(R.string.hero_chip_memory)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AssistChip(onClick = { input = chipWeather }, label = { Text(chipWeather) })
+                        AssistChip(onClick = { input = chipSearch }, label = { Text(chipSearch) })
+                        AssistChip(onClick = { input = chipMemory }, label = { Text(chipMemory) })
+                    }
                 }
             }
         } else {

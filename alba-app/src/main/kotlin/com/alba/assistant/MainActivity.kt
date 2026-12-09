@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -346,7 +347,15 @@ private fun AlbaNavShell() {
         NavHost(
             navController = navController,
             startDestination = Routes.CHAT,
-            modifier = Modifier.padding(padding),
+            // imePadding is the keyboard fix on his Android
+            // 15+ phone (2026-12-09): at targetSdk 36 the
+            // system draws edge-to-edge and no longer resizes
+            // the window for the keyboard, so adjustResize
+            // alone left the input bar buried under it. The
+            // IME inset now lifts the whole content; on older
+            // Android the resized window reports a zero IME
+            // inset, so nothing double-counts.
+            modifier = Modifier.padding(padding).imePadding(),
             // Light, compositor-only transitions: a short fade
             // and a whisper of slide — no surface ever repaints
             // for beauty's sake.
