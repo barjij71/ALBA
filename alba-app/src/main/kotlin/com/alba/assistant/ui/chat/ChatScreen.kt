@@ -790,7 +790,7 @@ private fun ModelPickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.model_picker_title)) },
         text = {
-            LazyColumn(modifier = Modifier.height(420.dp)) {
+            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                 item {
                     Text(
                         text = stringResource(R.string.model_engine_section),
@@ -866,6 +866,26 @@ private fun ModelPickerDialog(
                     val modelList = models
                     if (modelList == null) {
                         item { Text(stringResource(R.string.model_loading)) }
+                    } else if (modelList.isEmpty()) {
+                        // No catalog to list (no key yet, or the
+                        // fetch failed): the section still shows
+                        // the one truth that exists — the model
+                        // this engine would answer with.
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = true, onClick = null)
+                                Text(
+                                    text = engine.model,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     } else {
                         items(modelList, key = { it }) { model ->
                             Row(
