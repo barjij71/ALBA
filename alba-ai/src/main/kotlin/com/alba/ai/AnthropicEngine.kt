@@ -23,6 +23,7 @@ class AnthropicEngine(
     private val defaultModel: String = DEFAULT_MODEL,
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val modelOverride: () -> String? = { null },
+    private val usageSink: UsageSink = UsageSink.NONE,
 ) : ConversationalEngine {
 
     override val id: String = "anthropic"
@@ -79,8 +80,18 @@ class AnthropicEngine(
         val text = content.orEmpty()
             .mapNotNull { block -> (block as? Map<*, *>)?.takeIf { it["type"] == "text" }?.get("text") as? String }
             .joinToString("")
-        return text.takeIf { it.isNotBlank() }
+        val reply = text.takeIf { it.isNotBlank() }
             ?: throw EngineException("Anthropic returned an empty reply")
+        val usage = root["usage"] as? Map<*, *>
+        if (usage != null) {
+            usageSink.record(
+                id,
+                model,
+                jsonInt(usage, "input_tokens"),
+                jsonInt(usage, "output_tokens"),
+            )
+        }
+        return reply
     }
 
     /** The account's live model catalog — every model, unfiltered. */

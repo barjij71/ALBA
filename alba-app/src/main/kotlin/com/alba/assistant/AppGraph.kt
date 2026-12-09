@@ -52,6 +52,13 @@ class AppGraph private constructor(context: Context) {
 
     val customProviderStore = com.alba.assistant.settings.CustomProviderStore(context)
 
+    val usageStore = com.alba.assistant.settings.UsageStore(context)
+
+    /** Engines report their providers' own usage blocks here. */
+    val usageSink = com.alba.ai.UsageSink { engineId, _, promptTokens, completionTokens ->
+        usageStore.record(engineId, promptTokens, completionTokens)
+    }
+
     /** ALBA's real voice: Gemini speech synthesis behind the vault key. */
     val geminiSpeech = com.alba.ai.GeminiSpeechSynthesizer(
         apiKeyProvider = { vault.get(KeystoreVault.KEY_GEMINI) },
@@ -87,6 +94,7 @@ class AppGraph private constructor(context: Context) {
         transport = transport,
         modelOverride = { modelStore.modelFor("gemini") },
         streamingTransport = com.alba.ai.transport.UrlConnectionStreamingTransport(),
+        usageSink = usageSink,
     )
 
     val registry = EngineRegistry().apply {
@@ -95,6 +103,7 @@ class AppGraph private constructor(context: Context) {
                 apiKeyProvider = { vault.get(KeystoreVault.KEY_OPENAI) },
                 transport = transport,
                 modelOverride = { modelStore.modelFor("openai") },
+                usageSink = usageSink,
             ),
         )
         register(geminiEngine)
@@ -107,6 +116,7 @@ class AppGraph private constructor(context: Context) {
                 apiKeyProvider = { vault.get(KeystoreVault.KEY_GROQ) },
                 transport = transport,
                 modelOverride = { modelStore.modelFor("groq") },
+                usageSink = usageSink,
             ),
         )
         register(
@@ -114,10 +124,15 @@ class AppGraph private constructor(context: Context) {
                 id = "nvidia",
                 displayName = "NVIDIA",
                 baseUrl = "https://integrate.api.nvidia.com/v1",
-                defaultModel = "meta/llama-3.3-70b-instruct",
+                // The old default (meta/llama-3.3-70b-instruct)
+                // was retired by NVIDIA — HTTP 410, proven live
+                // 2026-12-09 with Hassan's own key. Nemotron 3
+                // Ultra answered a real chat call the same day.
+                defaultModel = "nvidia/nemotron-3-ultra-550b-a55b",
                 apiKeyProvider = { vault.get(KeystoreVault.KEY_NVIDIA) },
                 transport = transport,
                 modelOverride = { modelStore.modelFor("nvidia") },
+                usageSink = usageSink,
             ),
         )
         register(
@@ -125,6 +140,7 @@ class AppGraph private constructor(context: Context) {
                 apiKeyProvider = { vault.get(KeystoreVault.KEY_ANTHROPIC) },
                 transport = transport,
                 modelOverride = { modelStore.modelFor("anthropic") },
+                usageSink = usageSink,
             ),
         )
         // His own providers, added by name + endpoint in
@@ -146,6 +162,7 @@ class AppGraph private constructor(context: Context) {
             apiKeyProvider = { vault.get(customKey(provider.id)) },
             transport = transport,
             modelOverride = { modelStore.modelFor(provider.id) },
+            usageSink = usageSink,
         )
 
     /** Registers (or replaces) a user-added provider at runtime. */

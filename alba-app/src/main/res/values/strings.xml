@@ -152,4 +152,18 @@
     <string name="settings_memory_empty">Nothing remembered yet</string>
     <string name="settings_memory_clear">Forget everything</string>
     <string name="settings_memory_delete">Forget this</string>
+    <string name="settings_usage_title">Usage &amp; tokens</string>
+    <string name="settings_usage_empty">No API calls recorded yet</string>
+    <string name="settings_usage_format">%1$s — %2$d calls · %3$d in · %4$d out</string>
+    <string name="settings_usage_reset">Reset counters</string>
+    <string name="settings_tasks_title">Task history</string>
+    <string name="settings_tasks_hint">Everything ALBA executed through her task engine</string>
+    <string name="settings_tasks_empty">No tasks yet</string>
+    <string name="task_state_created">Created</string>
+    <string name="task_state_queued">Queued</string>
+    <string name="task_state_running">Running</string>
+    <string name="task_state_waiting">Waiting for approval</string>
+    <string name="task_state_completed">Completed</string>
+    <string name="task_state_failed">Failed</string>
+    <string name="task_state_cancelled">Cancelled</string>
 </resources>

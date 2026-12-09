@@ -54,6 +54,8 @@ fun SettingsScreen() {
     var showProviders by remember { mutableStateOf(false) }
     var showDiag by remember { mutableStateOf(false) }
     var showMemory by remember { mutableStateOf(false) }
+    var showTasks by remember { mutableStateOf(false) }
+    var usageTick by remember { mutableStateOf(0) }
     val graph = remember { AppGraph.get(context) }
     val settingsViewModel: SettingsViewModel = viewModel { SettingsViewModel(graph) }
 
@@ -75,6 +77,12 @@ fun SettingsScreen() {
     if (showMemory) {
         BackHandler { showMemory = false }
         MemoryScreen(onBack = { showMemory = false })
+        return
+    }
+
+    if (showTasks) {
+        BackHandler { showTasks = false }
+        TaskHistoryScreen(onBack = { showTasks = false })
         return
     }
 
@@ -535,6 +543,33 @@ fun SettingsScreen() {
             )
         }
 
+        // Task history: the engine's own execution record.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .clickable { showTasks = true }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_tasks_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_tasks_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+            )
+        }
+
         // Diagnostics: her black box + the doctor — the
         // section whose whole job is to be sent to Muse.
         Row(
@@ -587,6 +622,56 @@ fun SettingsScreen() {
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
             )
+        }
+
+        // Usage: per-engine API accounting, from the
+        // providers' own usage blocks (Phase 2).
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .matteCard()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_usage_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            val usage = remember(usageTick) { graph.usageStore.all() }
+            if (usage.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.settings_usage_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            } else {
+                val engineNames = remember {
+                    graph.registry.registeredEngines().associate { it.id to it.displayName }
+                }
+                usage.entries.sortedBy { it.key }.forEach { (engineId, totals) ->
+                    Text(
+                        text = stringResource(
+                            R.string.settings_usage_format,
+                            engineNames[engineId] ?: engineId,
+                            totals.calls,
+                            totals.promptTokens,
+                            totals.completionTokens,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        graph.usageStore.clear()
+                        usageTick++
+                    },
+                    modifier = Modifier.padding(top = 12.dp),
+                ) {
+                    Text(stringResource(R.string.settings_usage_reset))
+                }
+            }
         }
     }
 }

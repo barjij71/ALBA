@@ -152,4 +152,18 @@
     <string name="settings_memory_empty">لا شيء محفوظ بعد</string>
     <string name="settings_memory_clear">انسَ كل شيء</string>
     <string name="settings_memory_delete">انسَ هذا</string>
+    <string name="settings_usage_title">الاستعمال والتوكنات</string>
+    <string name="settings_usage_empty">لا مكالمات مسجلة بعد</string>
+    <string name="settings_usage_format">%1$s — %2$d مكالمة · دخل %3$d · خرج %4$d</string>
+    <string name="settings_usage_reset">صفّر العدادات</string>
+    <string name="settings_tasks_title">سجل المهام</string>
+    <string name="settings_tasks_hint">كل ما نفذته ألبا عبر محرك مهامها</string>
+    <string name="settings_tasks_empty">لا مهام بعد</string>
+    <string name="task_state_created">أُنشئت</string>
+    <string name="task_state_queued">في الانتظار</string>
+    <string name="task_state_running">قيد التنفيذ</string>
+    <string name="task_state_waiting">بانتظار الموافقة</string>
+    <string name="task_state_completed">اكتملت</string>
+    <string name="task_state_failed">فشلت</string>
+    <string name="task_state_cancelled">أُلغيت</string>
 </resources>

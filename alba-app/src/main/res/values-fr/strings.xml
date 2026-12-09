@@ -152,4 +152,18 @@
     <string name="settings_memory_empty">Rien de mémorisé pour le moment</string>
     <string name="settings_memory_clear">Tout oublier</string>
     <string name="settings_memory_delete">Oublier ceci</string>
+    <string name="settings_usage_title">Utilisation et jetons</string>
+    <string name="settings_usage_empty">Aucun appel enregistré pour le moment</string>
+    <string name="settings_usage_format">%1$s — %2$d appels · %3$d entrants · %4$d sortants</string>
+    <string name="settings_usage_reset">Réinitialiser les compteurs</string>
+    <string name="settings_tasks_title">Historique des tâches</string>
+    <string name="settings_tasks_hint">Tout ce que ALBA a exécuté via son moteur de tâches</string>
+    <string name="settings_tasks_empty">Aucune tâche pour le moment</string>
+    <string name="task_state_created">Créée</string>
+    <string name="task_state_queued">En attente</string>
+    <string name="task_state_running">En cours</string>
+    <string name="task_state_waiting">En attente d\'approbation</string>
+    <string name="task_state_completed">Terminée</string>
+    <string name="task_state_failed">Échouée</string>
+    <string name="task_state_cancelled">Annulée</string>
 </resources>

@@ -17,6 +17,7 @@ class GeminiEngine(
     private val defaultModel: String = DEFAULT_MODEL,
     private val modelOverride: () -> String? = { null },
     private val streamingTransport: com.alba.ai.transport.StreamingTransport? = null,
+    private val usageSink: UsageSink = UsageSink.NONE,
 ) : ConversationalEngine {
 
     override val id: String = "gemini"
@@ -222,8 +223,21 @@ class GeminiEngine(
         if (result.status !in 200..299) {
             throw EngineException("Gemini request failed (HTTP ${result.status})${errorHint(result.body)}")
         }
-        return MiniJson.parse(result.body) as? Map<*, *>
+        val root = MiniJson.parse(result.body) as? Map<*, *>
             ?: throw EngineException("Gemini returned an unreadable response")
+        // Every generateContent path funnels through here —
+        // chat, search grounding, attachments — so the usage
+        // block is reported exactly once per real call.
+        val usage = root["usageMetadata"] as? Map<*, *>
+        if (usage != null) {
+            usageSink.record(
+                id,
+                modelId,
+                jsonInt(usage, "promptTokenCount"),
+                jsonInt(usage, "candidatesTokenCount"),
+            )
+        }
+        return root
     }
 
     /** The reply text of a generateContent response root. */

@@ -17,6 +17,7 @@ class OpenAiEngine(
     private val defaultModel: String = DEFAULT_MODEL,
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val modelOverride: () -> String? = { null },
+    private val usageSink: UsageSink = UsageSink.NONE,
 ) : ConversationalEngine {
 
     override val id: String = "openai"
@@ -74,8 +75,21 @@ class OpenAiEngine(
         val choices = root["choices"] as? List<*>
         val message = (choices?.firstOrNull() as? Map<*, *>)?.get("message") as? Map<*, *>
         val content = message?.get("content") as? String
-        return content?.takeIf { it.isNotBlank() }
+        val text = content?.takeIf { it.isNotBlank() }
             ?: throw EngineException("OpenAI returned an empty reply")
+        recordUsage(root)
+        return text
+    }
+
+    /** Reports the response's own usage block, when it carries one. */
+    private fun recordUsage(root: Map<*, *>) {
+        val usage = root["usage"] as? Map<*, *> ?: return
+        usageSink.record(
+            id,
+            model,
+            jsonInt(usage, "prompt_tokens"),
+            jsonInt(usage, "completion_tokens"),
+        )
     }
 
     /** The account's live model catalog — every model, unfiltered. */

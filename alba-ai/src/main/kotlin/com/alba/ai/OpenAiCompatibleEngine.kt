@@ -19,6 +19,7 @@ class OpenAiCompatibleEngine(
     private val transport: HttpTransport,
     private val modelOverride: () -> String? = { null },
     private val modelFilter: (String) -> Boolean = { true },
+    private val usageSink: UsageSink = UsageSink.NONE,
 ) : ConversationalEngine {
 
     override val model: String
@@ -74,8 +75,21 @@ class OpenAiCompatibleEngine(
         val choices = root["choices"] as? List<*>
         val message = (choices?.firstOrNull() as? Map<*, *>)?.get("message") as? Map<*, *>
         val content = message?.get("content") as? String
-        return content?.takeIf { it.isNotBlank() }
+        val text = content?.takeIf { it.isNotBlank() }
             ?: throw EngineException("$displayName returned an empty reply")
+        recordUsage(root)
+        return text
+    }
+
+    /** Reports the response's own usage block, when it carries one. */
+    private fun recordUsage(root: Map<*, *>) {
+        val usage = root["usage"] as? Map<*, *> ?: return
+        usageSink.record(
+            id,
+            model,
+            jsonInt(usage, "prompt_tokens"),
+            jsonInt(usage, "completion_tokens"),
+        )
     }
 
     /** The account's live model catalog, filtered to chat models. */
