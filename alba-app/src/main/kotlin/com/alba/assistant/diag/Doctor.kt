@@ -50,7 +50,7 @@ object Doctor {
         val messages: Int,
         val facts: Int,
         val dailyWeatherHour: Int?,
-        val morningBriefingHour: Int?,
+        val morningBriefingHour: Int? = null,
         val recentErrors: List<String>,
     )
 
