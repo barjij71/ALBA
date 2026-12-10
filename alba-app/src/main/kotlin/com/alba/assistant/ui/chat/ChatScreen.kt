@@ -91,7 +91,6 @@ import com.alba.voice.speech.ReplyProvider
 @Composable
 fun ChatScreen(
     onVoiceCall: () -> Unit,
-    onOpenDrawer: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val graph = remember { AppGraph.get(context) }
@@ -198,15 +197,6 @@ fun ChatScreen(
                 .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The drawer handle: her side drawer (chat, voice,
-            // settings) swipes in from the edge too — this
-            // button is its visible door.
-            IconButton(onClick = onOpenDrawer) {
-                Icon(
-                    imageVector = Icons.Filled.Menu,
-                    contentDescription = stringResource(R.string.nav_menu),
-                )
-            }
             IconButton(onClick = { showHistory = !showHistory }) {
                 Icon(
                     imageVector = Icons.Filled.History,

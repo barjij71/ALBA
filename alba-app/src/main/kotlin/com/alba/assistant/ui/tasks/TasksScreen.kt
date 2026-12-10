@@ -60,7 +60,7 @@ private fun taskStateLabel(state: TaskState): String = when (state) {
  * earlier sessions underneath.
  */
 @Composable
-fun TasksScreen(onOpenDrawer: () -> Unit) {
+fun TasksScreen(onOpenAutomations: () -> Unit) {
     val context = LocalContext.current
     val graph = remember { AppGraph.get(context) }
     val scope = rememberCoroutineScope()
@@ -109,19 +109,19 @@ fun TasksScreen(onOpenDrawer: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onOpenDrawer) {
-                Icon(
-                    imageVector = Icons.Filled.Menu,
-                    contentDescription = stringResource(R.string.nav_tasks),
-                )
-            }
-            Text(
-                text = stringResource(R.string.nav_tasks),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+        Text(
+            text = stringResource(R.string.nav_tasks),
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        com.alba.assistant.ui.common.DawnTabs(
+            labels = listOf(
+                stringResource(R.string.nav_tasks),
+                stringResource(R.string.nav_automations),
+            ),
+            selected = 0,
+            onSelect = { if (it == 1) onOpenAutomations() },
+            modifier = Modifier.padding(top = 14.dp),
+        )
         if (all.isEmpty()) {
             Text(
                 text = stringResource(R.string.settings_tasks_empty),

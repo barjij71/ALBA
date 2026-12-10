@@ -36,7 +36,7 @@ import com.alba.assistant.ui.common.matteCard
  * governed.
  */
 @Composable
-fun AutomationsScreen(onOpenDrawer: () -> Unit) {
+fun AutomationsScreen(onOpenTasks: () -> Unit) {
     val context = LocalContext.current
     val routineStore = remember {
         com.alba.assistant.settings.RoutineStore(context)
@@ -50,19 +50,19 @@ fun AutomationsScreen(onOpenDrawer: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onOpenDrawer) {
-                Icon(
-                    imageVector = Icons.Filled.Menu,
-                    contentDescription = stringResource(R.string.nav_automations),
-                )
-            }
-            Text(
-                text = stringResource(R.string.nav_automations),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+        Text(
+            text = stringResource(R.string.nav_automations),
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        com.alba.assistant.ui.common.DawnTabs(
+            labels = listOf(
+                stringResource(R.string.nav_tasks),
+                stringResource(R.string.nav_automations),
+            ),
+            selected = 1,
+            onSelect = { if (it == 0) onOpenTasks() },
+            modifier = Modifier.padding(top = 14.dp),
+        )
         Text(
             text = stringResource(R.string.automations_hint),
             style = MaterialTheme.typography.bodySmall,

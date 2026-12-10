@@ -47,7 +47,6 @@ import com.alba.assistant.ui.common.matteCard
  */
 @Composable
 fun HomeScreen(
-    onOpenDrawer: () -> Unit,
     onOpenChat: () -> Unit,
     onOpenVoice: () -> Unit,
     onOpenTasks: () -> Unit,
@@ -81,12 +80,6 @@ fun HomeScreen(
             .padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onOpenDrawer) {
-                Icon(
-                    imageVector = Icons.Filled.Menu,
-                    contentDescription = stringResource(R.string.nav_home),
-                )
-            }
             Image(
                 painter = painterResource(R.drawable.alba_face),
                 contentDescription = null,

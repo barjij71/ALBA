@@ -26,3 +26,19 @@ fun Modifier.matteCard(
         .background(fill)
         .border(1.dp, HoloBorder, shape)
 }
+
+/**
+ * The Dawn block (Phase 10): an elevated surface with NO
+ * border — tone alone separates it from the background.
+ * The default container now; matteCard survives for the few
+ * places a hairline still earns its keep.
+ */
+fun Modifier.surfaceBlock(
+    radius: Dp = 22.dp,
+    fill: Color = NebulaSurface,
+): Modifier {
+    val shape = RoundedCornerShape(radius)
+    return this
+        .clip(shape)
+        .background(fill)
+}
