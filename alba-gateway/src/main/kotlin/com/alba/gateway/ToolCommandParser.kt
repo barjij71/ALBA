@@ -58,6 +58,7 @@ object ToolCommandParser {
         }
 
         parseAppCommand(text, lower)?.let { return it }
+        parseTermuxCommand(text, lower)?.let { return it }
 
         for (prefix in openPrefixes) {
             if (lower.startsWith(prefix)) {
@@ -113,6 +114,30 @@ object ToolCommandParser {
         return normalizeExpression(text)?.let {
             ToolCall(TOOL_CALCULATOR, mapOf("expression" to it))
         }
+    }
+
+    /**
+     * Explicit terminal requests only. A bare mention of Termux is
+     * conversation; the command is extracted only after an execution verb.
+     */
+    private fun parseTermuxCommand(text: String, lower: String): ToolCall? {
+        val prefixes = listOf(
+            "نفذ في تيرمكس:", "نفذ في ترمكس:", "شغل في تيرمكس:",
+            "شغلي في تيرمكس:", "نفذ في termux:", "شغل في termux:",
+            "run in termux:", "execute in termux:", "termux run:",
+            "run in termux ", "execute in termux ",
+        )
+        val prefix = prefixes.firstOrNull { lower.startsWith(it) } ?: return null
+        val command = text.substring(prefix.length).trim()
+        if (command.isBlank() || command.length > 8_000) return null
+        return ToolCall(
+            TOOL_TERMUX_RUN,
+            mapOf(
+                "command" to command,
+                "workdir" to "~/",
+                "detail" to "Run this command in Termux after approval:\\n$command",
+            ),
+        )
     }
 
     private val notificationPhrases = listOf(
@@ -589,4 +614,5 @@ object ToolCommandParser {
     const val TOOL_SCREEN_READ = "screen.read"
     const val TOOL_SCREEN_TAP = "screen.tap"
     const val TOOL_SCREEN_SCROLL = "screen.scroll"
+    const val TOOL_TERMUX_RUN = "termux.run"
 }
