@@ -1,5 +1,12 @@
 package com.alba.assistant.ui.automation
 
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alba.assistant.R
-import com.alba.assistant.ui.common.matteCard
+import com.alba.assistant.ui.common.surfaceBlock
 
 /**
  * The Automations destination (Phase 9 §7): her standing
@@ -82,16 +89,21 @@ fun AutomationsScreen(onOpenTasks: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 16.dp)
-                    .matteCard()
+                    .surfaceBlock(radius = 18.dp)
                     .padding(16.dp),
             ) {
+                RoutineMedallion(
+                    icon = androidx.compose.material.icons.Icons.Filled.WbSunny,
+                )
                 Text(
                     text = stringResource(
                         R.string.settings_routine_daily_weather,
                         "%02d:00".format(hour),
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp),
                 )
                 OutlinedButton(
                     onClick = {
@@ -109,16 +121,21 @@ fun AutomationsScreen(onOpenTasks: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 16.dp)
-                    .matteCard()
+                    .surfaceBlock(radius = 18.dp)
                     .padding(16.dp),
             ) {
+                RoutineMedallion(
+                    icon = androidx.compose.material.icons.Icons.Filled.Event,
+                )
                 Text(
                     text = stringResource(
                         R.string.settings_routine_daily_agenda,
                         "%02d:00".format(hour),
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp),
                 )
                 OutlinedButton(
                     onClick = {
@@ -130,5 +147,24 @@ fun AutomationsScreen(onOpenTasks: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** A routine's identity medallion: its icon on a quiet tinted disc. */
+@Composable
+private fun RoutineMedallion(icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(com.alba.assistant.theme.NebulaSurfaceVariant),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = com.alba.assistant.theme.NebulaPrimary,
+            modifier = Modifier.size(21.dp),
+        )
     }
 }

@@ -1,5 +1,13 @@
 package com.alba.assistant.ui.tasks
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,7 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alba.assistant.AppGraph
 import com.alba.assistant.R
-import com.alba.assistant.ui.common.matteCard
+import com.alba.assistant.ui.common.surfaceBlock
 import com.alba.core.task.AlbaTask
 import com.alba.core.task.TaskRisk
 import com.alba.core.task.TaskState
@@ -140,13 +148,31 @@ fun TasksScreen(onOpenAutomations: () -> Unit) {
                 val whenLabel = Instant.ofEpochMilli(task.createdAtEpochMs)
                     .atZone(ZoneId.systemDefault())
                     .format(timeFormat)
-                Column(
+                // Phase 10: a borderless block with a state
+                // rail — the color at the start edge IS the
+                // status (amber waiting, violet working, green
+                // done, red failed), readable at a glance
+                // without reading a word.
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)
-                        .matteCard()
+                        .height(IntrinsicSize.Max)
+                        .surfaceBlock(radius = 18.dp)
                         .padding(14.dp),
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .width(4.dp)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(taskStateColor(task.state)),
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp),
+                    ) {
                     Text(
                         text = task.title,
                         style = MaterialTheme.typography.titleSmall,
@@ -200,8 +226,21 @@ fun TasksScreen(onOpenAutomations: () -> Unit) {
                             Text(stringResource(R.string.tasks_retry))
                         }
                     }
+                    }
                 }
             }
         }
     }
 }
+
+/** The state rail's color: the status, readable at a glance. */
+private fun taskStateColor(state: TaskState): androidx.compose.ui.graphics.Color =
+    when (state) {
+        TaskState.WAITING_APPROVAL -> com.alba.assistant.theme.NebulaPrimary
+        TaskState.RUNNING, TaskState.QUEUED, TaskState.CREATED ->
+            com.alba.assistant.theme.NebulaAccent
+        TaskState.COMPLETED -> com.alba.assistant.theme.DawnSuccess
+        TaskState.FAILED -> com.alba.assistant.theme.DawnError
+        TaskState.CANCELLED ->
+            com.alba.assistant.theme.NebulaOnSurface.copy(alpha = 0.35f)
+    }

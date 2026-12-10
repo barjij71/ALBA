@@ -222,11 +222,11 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
 
         Spacer(Modifier.height(24.dp))
 
-        // Status and live caption live on one matte card.
+        // Status and live caption live on one Dawn block.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .matteCard(radius = 18.dp)
+                .surfaceBlock(radius = 18.dp)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
