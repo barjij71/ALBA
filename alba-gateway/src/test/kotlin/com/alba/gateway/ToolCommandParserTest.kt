@@ -294,17 +294,17 @@ class ToolCommandParserTest {
         )
         val tap = ToolCommandParser.parse("اضغط على الإعدادات")
         assertEquals("screen.tap", tap?.toolId)
-        assertEquals("الإعدادات", tap?.args?.get("target"))
+        assertEquals("الإعدادات", tap?.arguments?.get("target"))
         val tapEn = ToolCommandParser.parse("tap Wi-Fi")
         assertEquals("screen.tap", tapEn?.toolId)
-        assertEquals("Wi-Fi", tapEn?.args?.get("target"))
+        assertEquals("Wi-Fi", tapEn?.arguments?.get("target"))
         assertEquals(
             "down",
-            ToolCommandParser.parse("مرر لتحت")?.args?.get("direction"),
+            ToolCommandParser.parse("مرر لتحت")?.arguments?.get("direction"),
         )
         assertEquals(
             "up",
-            ToolCommandParser.parse("scroll up")?.args?.get("direction"),
+            ToolCommandParser.parse("scroll up")?.arguments?.get("direction"),
         )
     }
 
