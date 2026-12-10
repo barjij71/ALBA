@@ -63,7 +63,7 @@ import com.alba.assistant.theme.NebulaGlow
 import com.alba.assistant.theme.NebulaPrimary
 import com.alba.assistant.theme.holoLinearBrush
 import com.alba.assistant.theme.holoSweepBrush
-import com.alba.assistant.ui.common.matteCard
+import com.alba.assistant.ui.common.surfaceBlock
 import com.alba.voice.session.VoicePhase
 import kotlin.math.abs
 import kotlin.math.sin
