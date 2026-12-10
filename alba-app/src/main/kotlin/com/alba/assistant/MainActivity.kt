@@ -292,12 +292,21 @@ private fun AlbaNavShell() {
     // Automations as its segmented sibling), Settings. The
     // drawer is retired; every destination is one tap away
     // and the current one is always visible.
+    // While he types, the bar steps aside: it must never ride
+    // above the keyboard and squeeze the input out of reach
+    // (proven on the rig, 2026-12-10: with the bar and the
+    // briefing both present, the chat input vanished entirely
+    // on a short screen).
+    val imeVisible = androidx.compose.foundation.layout.WindowInsets
+        .isImeVisible
     Scaffold(
         bottomBar = {
-            DawnBottomBar(
-                currentRoute = currentRoute,
-                onNavigate = { navController.navigateTo(it) },
-            )
+            if (!imeVisible) {
+                DawnBottomBar(
+                    currentRoute = currentRoute,
+                    onNavigate = { navController.navigateTo(it) },
+                )
+            }
         },
     ) { padding ->
         NavHost(

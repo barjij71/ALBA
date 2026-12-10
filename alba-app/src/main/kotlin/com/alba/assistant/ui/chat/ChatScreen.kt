@@ -433,7 +433,12 @@ fun ChatScreen(
                 briefing = graph.briefingLines().takeIf { it.isNotEmpty() }
             }
         }
-        briefing?.let { lines ->
+        // While the keyboard is open the briefing steps aside
+        // too — it is a morning greeting, not something worth
+        // pushing his input (or an approval card) off-screen.
+        val imeVisible = androidx.compose.foundation.layout.WindowInsets
+            .isImeVisible
+        briefing?.takeIf { !imeVisible }?.let { lines ->
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
