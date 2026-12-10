@@ -72,6 +72,9 @@ class AppGraph private constructor(context: Context) {
 
     val taskHistoryStore = com.alba.assistant.settings.TaskHistoryStore(context)
 
+    /** Tasks parked at his approval card, kept across process death (Phase 14). */
+    val parkedTaskStore = com.alba.assistant.settings.ParkedTaskStore(context)
+
     /** His chosen speaking speed for every voice she has. */
     fun speechRate(): Float =
         com.alba.assistant.settings.VoiceStore(appContext).speechRate()
@@ -833,6 +836,37 @@ class AppGraph private constructor(context: Context) {
                     seen = seen + fresh.map { it.id }
                     fresh.forEach { taskHistoryStore.record(it) }
                 }
+                // Parked-task memory (Phase 14): what waits at
+                // his card is written down; what finished is
+                // struck off. If the process dies between, the
+                // next launch restores the wait — it never
+                // executes on its own.
+                tasks.forEach { task ->
+                    when {
+                        task.state == com.alba.core.task.TaskState.WAITING_APPROVAL ->
+                            parkedTaskStore.save(task)
+                        task.isTerminal -> parkedTaskStore.remove(task.id)
+                    }
+                }
+            }
+        }
+        // Restore whatever was parked when the last process
+        // died, and drive the queue so each one parks at his
+        // card again for a fresh decision.
+        val parked = parkedTaskStore.load()
+        if (parked.isNotEmpty()) {
+            engineScope.launch {
+                var restored = 0
+                parked.forEach { task ->
+                    if (taskEngine.restore(task)) restored++
+                }
+                if (restored > 0) {
+                    com.alba.assistant.diag.AlbaLog.info(
+                        "Tasks",
+                        "restored $restored parked task(s) after restart — awaiting his decision",
+                    )
+                    taskEngine.processQueue()
+                }
             }
         }
     }
@@ -1574,6 +1608,9 @@ class AppGraph private constructor(context: Context) {
                 "You switch " +
                 "your AI engine (Gemini, OpenAI, Anthropic, Groq, NVIDIA, " +
                 "or a provider he added) when he asks. " +
+                "A sensitive action waiting for his approval survives " +
+                "the app closing or the phone restarting: the card " +
+                "returns for his decision, and nothing runs without it. " +
                 "You remember your conversations with him across restarts, " +
                 "and you keep long-term facts he asks you to remember " +
                 "(«تذكري أن…»). When he asks for a link, write the full URL " +

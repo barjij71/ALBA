@@ -220,4 +220,88 @@ class TaskEngineTest {
         assertTrue(!engine.cancel(task.id))
         assertEquals(TaskState.COMPLETED, engine.taskById(task.id)!!.state)
     }
+
+    @Test
+    fun `a parked task restored after process death parks again and runs only on approval`() = runBlocking {
+        // First life: the task parks at the card, then the
+        // process dies before any decision.
+        val firstBroker = ApprovalBroker()
+        val firstEngine = newEngine(ScriptedExecutor(), firstBroker)
+        val submitted = firstEngine.submit(
+            sessionId = "s1",
+            title = "daily weather routine",
+            risk = TaskRisk.SENSITIVE,
+            payload = mapOf("tool" to "routine.daily_weather", "detail" to "every day at 09:00"),
+        )
+        val firstRun = launch { firstEngine.processQueue() }
+        awaitState(firstEngine, submitted.id, TaskState.WAITING_APPROVAL)
+        val parked = firstEngine.taskById(submitted.id)!!
+        firstRun.cancel()
+
+        // Second life: a fresh engine and broker restore it.
+        val executor = ScriptedExecutor(ExecutionOutcome(success = true, output = "routine set"))
+        val broker = ApprovalBroker()
+        val engine = newEngine(executor, broker)
+        assertTrue(engine.restore(parked))
+        val secondRun = launch { engine.processQueue() }
+        awaitState(engine, submitted.id, TaskState.WAITING_APPROVAL)
+        // Nothing executed on the strength of the old park.
+        assertEquals(0, executor.calls.get())
+
+        val pending = broker.pendingFor(submitted.id)!!
+        assertEquals("every day at 09:00", pending.detail)
+        broker.decide(pending.id, ApprovalDecision.APPROVED)
+        secondRun.join()
+
+        assertEquals(TaskState.COMPLETED, engine.taskById(submitted.id)!!.state)
+        assertEquals(1, executor.calls.get())
+        assertEquals("routine.daily_weather", executor.seenTasks.single().payload["tool"])
+    }
+
+    @Test
+    fun `a restored parked task denied after restart never executes`() = runBlocking {
+        val parked = AlbaTask(
+            id = "task-1",
+            sessionId = "s1",
+            title = "open link",
+            risk = TaskRisk.SENSITIVE,
+            state = TaskState.WAITING_APPROVAL,
+            attempt = 1,
+            attemptId = "attempt-1",
+            payload = mapOf("tool" to "device.open_url", "detail" to "https://example.com"),
+            createdAtEpochMs = 1L,
+            updatedAtEpochMs = 2L,
+        )
+        val executor = ScriptedExecutor()
+        val broker = ApprovalBroker()
+        val engine = newEngine(executor, broker)
+        assertTrue(engine.restore(parked))
+        val run = launch { engine.processQueue() }
+        awaitState(engine, parked.id, TaskState.WAITING_APPROVAL)
+        broker.decide(broker.pendingFor(parked.id)!!.id, ApprovalDecision.DENIED)
+        run.join()
+
+        assertEquals(TaskState.CANCELLED, engine.taskById(parked.id)!!.state)
+        assertEquals(0, executor.calls.get())
+    }
+
+    @Test
+    fun `restore refuses terminal and duplicate tasks`() = runBlocking {
+        val engine = newEngine(ScriptedExecutor())
+        val done = AlbaTask(
+            id = "task-done",
+            sessionId = "s1",
+            title = "finished",
+            risk = TaskRisk.READ_ONLY,
+            state = TaskState.COMPLETED,
+            attempt = 1,
+            attemptId = "attempt-1",
+            createdAtEpochMs = 1L,
+            updatedAtEpochMs = 2L,
+        )
+        assertTrue(!engine.restore(done))
+        val open = done.copy(id = "task-open", state = TaskState.WAITING_APPROVAL)
+        assertTrue(engine.restore(open))
+        assertTrue(!engine.restore(open))
+    }
 }

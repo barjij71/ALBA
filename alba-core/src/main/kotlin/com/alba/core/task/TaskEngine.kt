@@ -134,6 +134,32 @@ class TaskEngine(
         }
     }
 
+    /**
+     * Restores a task that was still open when the previous
+     * process died (Phase 14) — typically one parked at the
+     * approval card. It re-enters as QUEUED with its identity,
+     * attempt and payload intact, and [processQueue] parks it
+     * at the broker again: resuming means re-presenting it for
+     * the user's decision, never executing it on the strength
+     * of a decision that was never made. Terminal tasks and
+     * tasks already known are refused.
+     */
+    suspend fun restore(task: AlbaTask): Boolean {
+        if (task.isTerminal) return false
+        mutex.withLock {
+            if (_tasks.value.any { it.id == task.id }) return false
+            val restored = task.copy(
+                state = TaskState.QUEUED,
+                resultText = null,
+                updatedAtEpochMs = clock(),
+            )
+            _tasks.value = _tasks.value + restored
+            recordLocked(restored, TaskState.QUEUED, "restored after restart — awaiting decision again")
+            queue.addLast(task.id)
+        }
+        return true
+    }
+
     fun taskById(taskId: String): AlbaTask? = _tasks.value.firstOrNull { it.id == taskId }
 
     private suspend fun runTask(taskId: String) {
