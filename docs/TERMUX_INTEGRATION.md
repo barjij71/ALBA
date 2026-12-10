@@ -28,8 +28,8 @@ In ALBA, issue an explicit request such as:
 ```
 
 Every terminal command is classified as SENSITIVE and must pass ALBA's
-approval card unless the user has deliberately configured an autonomy rule
-for that exact tool. The command is bounded by a 90-second shell timeout.
+approval card. Terminal commands are explicitly excluded from standing
+auto-approval rules. The command is bounded by a 90-second shell timeout.
 ALBA records the returned exit status and caps displayed stdout/stderr to
 protect the conversation from oversized output.
 
