@@ -3,6 +3,7 @@ package com.alba.assistant.ui.home
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -188,11 +189,16 @@ fun HomeScreen(
         }
 
         // Real suggestions: each lands in the chat input.
-        Row(modifier = Modifier.padding(top = 14.dp)) {
+        Row(
+            modifier = Modifier
+                .padding(top = 14.dp)
+                .horizontalScroll(rememberScrollState()),
+        ) {
             listOf(chipWeather, chipSearch, chipMemory).forEach { chip ->
                 Text(
                     text = chip,
                     style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                     modifier = Modifier
                         .padding(end = 8.dp)

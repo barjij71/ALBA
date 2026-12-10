@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import com.alba.assistant.ui.common.matteCard
+import com.alba.assistant.ui.common.surfaceBlock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -197,7 +198,6 @@ fun ChatScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
                 .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -438,7 +438,7 @@ fun ChatScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 6.dp)
-                    .matteCard(radius = 18.dp)
+                    .surfaceBlock(radius = 20.dp)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 Text(
@@ -626,7 +626,7 @@ fun ChatScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 4.dp)
-                    .matteCard(radius = 18.dp)
+                    .surfaceBlock(radius = 20.dp)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 Text(
@@ -691,7 +691,7 @@ fun ChatScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp)
-                .matteCard(radius = 24.dp)
+                .surfaceBlock(radius = 28.dp)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
             TextField(
@@ -1078,94 +1078,135 @@ private fun MessageBubble(
                     .atZone(java.time.ZoneId.systemDefault()),
             )
     }
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
-        Column(
-            modifier = Modifier
-                .background(
-                    color = if (isUser) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    },
-                    shape = RoundedCornerShape(18.dp),
-                )
-                .border(
-                    width = 1.dp,
-                    color = if (isUser) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                    } else {
-                        com.alba.assistant.theme.HoloBorder
-                    },
-                    shape = RoundedCornerShape(18.dp),
-                )
-                .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
+    // The footer both presentations share: time, copy, and
+    // retry/regenerate where they belong.
+    @Composable
+    fun BubbleFooter(endAligned: Boolean) {
+        Row(
+            modifier = if (endAligned) {
+                Modifier.fillMaxWidth()
+            } else {
+                Modifier
+            },
+            horizontalArrangement = if (endAligned) {
+                androidx.compose.foundation.layout.Arrangement.End
+            } else {
+                androidx.compose.foundation.layout.Arrangement.Start
+            },
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            androidx.compose.foundation.text.selection.SelectionContainer {
-                Text(
-                    text = linkifiedText(message.text),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(end = 6.dp),
+            Text(
+                text = timeText,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+            )
+            IconButton(
+                onClick = {
+                    clipboard.setText(
+                        androidx.compose.ui.text.AnnotatedString(message.text),
+                    )
+                    copied = true
+                },
+                modifier = Modifier.size(26.dp),
+            ) {
+                Icon(
+                    imageVector = if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy,
+                    contentDescription = stringResource(R.string.chat_copy_message),
+                    modifier = Modifier.size(14.dp),
+                    tint = if (copied) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                    },
                 )
             }
-            Row(
-                modifier = Modifier.align(Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = timeText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                )
+            if (failed) {
                 IconButton(
-                    onClick = {
-                        clipboard.setText(
-                            androidx.compose.ui.text.AnnotatedString(message.text),
-                        )
-                        copied = true
-                    },
+                    onClick = onRetry,
                     modifier = Modifier.size(26.dp),
                 ) {
                     Icon(
-                        imageVector = if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy,
-                        contentDescription = stringResource(R.string.chat_copy_message),
-                        modifier = Modifier.size(14.dp),
-                        tint = if (copied) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-                        },
+                        imageVector = Icons.Filled.Refresh,
+                        contentDescription = stringResource(R.string.chat_retry),
+                        modifier = Modifier.size(15.dp),
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
-                if (failed) {
-                    IconButton(
-                        onClick = onRetry,
-                        modifier = Modifier.size(26.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Refresh,
-                            contentDescription = stringResource(R.string.chat_retry),
-                            modifier = Modifier.size(15.dp),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
+            }
+            if (!failed && onRegenerate != null) {
+                IconButton(
+                    onClick = onRegenerate,
+                    modifier = Modifier.size(26.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Autorenew,
+                        contentDescription = stringResource(R.string.chat_regenerate),
+                        modifier = Modifier.size(15.dp),
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                    )
                 }
-                if (!failed && onRegenerate != null) {
-                    IconButton(
-                        onClick = onRegenerate,
-                        modifier = Modifier.size(26.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Autorenew,
-                            contentDescription = stringResource(R.string.chat_regenerate),
-                            modifier = Modifier.size(15.dp),
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                        )
-                    }
+            }
+        }
+    }
+
+    if (isUser) {
+        // His words keep a bubble: a soft dawn-tinted shape,
+        // unmistakably his side of the conversation.
+        Box(
+            modifier = modifier.fillMaxWidth(),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            Column(
+                modifier = Modifier
+                    .background(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(22.dp),
+                    )
+                    .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
+            ) {
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(
+                        text = linkifiedText(message.text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
                 }
+                BubbleFooter(endAligned = true)
+            }
+        }
+    } else {
+        // Her words wear NO box (Phase 10): open text on the
+        // background with her small face as the only marker —
+        // the modern assistant presentation, nothing like a
+        // messaging app.
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+        ) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.alba_face),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier
+                    .padding(top = 3.dp)
+                    .size(26.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape),
+            )
+            Column(
+                modifier = Modifier
+                    .padding(start = 10.dp)
+                    .weight(1f),
+            ) {
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(
+                        text = linkifiedText(message.text),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                BubbleFooter(endAligned = false)
             }
         }
     }
