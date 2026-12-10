@@ -246,4 +246,6 @@
     <string name="logcat_voice">الصوت</string>
     <string name="logcat_chat">المحادثة</string>
     <string name="logcat_system">النظام</string>
+    <string name="chat_regenerate">إعادة توليد الرد</string>
+    <string name="voice_settings">إعدادات الصوت</string>
 </resources>

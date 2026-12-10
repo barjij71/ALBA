@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -77,7 +78,7 @@ import kotlin.math.sin
  * Errors appear as themselves; nothing is staged.
  */
 @Composable
-fun VoiceScreen(onClose: () -> Unit) {
+fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val graph = remember { AppGraph.get(context) }
     val voiceViewModel: VoiceViewModel = viewModel { VoiceViewModel(context, graph) }
@@ -122,6 +123,12 @@ fun VoiceScreen(onClose: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            IconButton(onClick = onOpenSettings) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.voice_settings),
+                )
+            }
             IconButton(onClick = {
                 voiceViewModel.stopAll()
                 onClose()

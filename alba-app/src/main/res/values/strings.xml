@@ -246,4 +246,6 @@
     <string name="logcat_voice">Voice</string>
     <string name="logcat_chat">Chat</string>
     <string name="logcat_system">System</string>
+    <string name="chat_regenerate">Regenerate reply</string>
+    <string name="voice_settings">Voice settings</string>
 </resources>

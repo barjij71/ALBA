@@ -160,6 +160,30 @@ class ChatViewModel(
         }
     }
 
+    /**
+     * Regenerates her last reply (Phase 9 §8): the reply is
+     * removed and his last message is answered again, through
+     * the same whole-reply path retry uses. Failed replies
+     * keep their own retry; user messages never regenerate.
+     */
+    fun regenerateLast(strings: ChatStrings) {
+        val provider = replyProvider ?: return
+        val sessionId = sessionManager.requireCurrentSession().id
+        val last = messages.value.lastOrNull { it.sessionId == sessionId } ?: return
+        if (last.author != MessageAuthor.ALBA) return
+        if (last.id in _failedMessageIds.value) return
+        conversationStore.removeMessage(sessionId, last.id)
+        viewModelScope.launch {
+            val (reply, failed) = answerOrFailure(strings) { provider.replyTo("") }
+            val appended = append(sessionId, MessageAuthor.ALBA, reply)
+            if (failed) {
+                _failedMessageIds.value = _failedMessageIds.value + appended.id
+            } else {
+                speakReply(reply)
+            }
+        }
+    }
+
     private val _engineStatus = MutableStateFlow<EngineStatus>(EngineStatus.NoEngineConnected)
 
     /** Last probed engine status; the header shows this, not a claim. */

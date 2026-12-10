@@ -435,7 +435,10 @@ private fun AlbaNavShell() {
                 )
             }
             composable(Routes.VOICE) {
-                VoiceScreen(onClose = { navController.popBackStack() })
+                VoiceScreen(
+                    onClose = { navController.popBackStack() },
+                    onOpenSettings = { navController.navigateTo(Routes.SETTINGS) },
+                )
             }
             composable(Routes.TASKS) {
                 com.alba.assistant.ui.tasks.TasksScreen(

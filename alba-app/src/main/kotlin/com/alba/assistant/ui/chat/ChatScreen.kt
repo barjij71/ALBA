@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -607,6 +608,16 @@ fun ChatScreen(
                             onRetry = {
                                 chatViewModel.retryFailed(row.message.id, chatStrings)
                             },
+                            onRegenerate = if (
+                                row.message.author == MessageAuthor.ALBA &&
+                                row.message.id == rows.filterIsInstance<ChatRow.MessageRow>()
+                                    .lastOrNull { it.message.author == MessageAuthor.ALBA }
+                                    ?.message?.id
+                            ) {
+                                { chatViewModel.regenerateLast(chatStrings) }
+                            } else {
+                                null
+                            },
                         )
                     }
                 }
@@ -1055,6 +1066,7 @@ private fun MessageBubble(
     failed: Boolean,
     modifier: Modifier = Modifier,
     onRetry: () -> Unit,
+    onRegenerate: (() -> Unit)? = null,
 ) {
     val isUser = message.author == MessageAuthor.USER
     val clipboard = LocalClipboardManager.current
@@ -1144,6 +1156,19 @@ private fun MessageBubble(
                             contentDescription = stringResource(R.string.chat_retry),
                             modifier = Modifier.size(15.dp),
                             tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                if (!failed && onRegenerate != null) {
+                    IconButton(
+                        onClick = onRegenerate,
+                        modifier = Modifier.size(26.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Autorenew,
+                            contentDescription = stringResource(R.string.chat_regenerate),
+                            modifier = Modifier.size(15.dp),
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                         )
                     }
                 }
