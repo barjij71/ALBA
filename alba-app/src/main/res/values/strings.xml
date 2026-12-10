@@ -94,6 +94,11 @@
     <string name="settings_read_aloud_hint">ALBA speaks her chat replies as they arrive</string>
     <string name="voice_wake_word">Wake by name</string>
     <string name="voice_wake_word_hint">While this screen is open, saying “Alba” starts a live conversation</string>
+    <string name="instructions_title">Standing instructions</string>
+    <string name="instructions_hint">Prompts she carries into every conversation. Written for her, yours to change or delete.</string>
+    <string name="instructions_add_hint">Write a new instruction…</string>
+    <string name="instructions_add">Add instruction</string>
+    <string name="chat_instruction_saved">Saved as a standing instruction: %1$s</string>
     <string name="wake_ears_title">Wake ears — always listening for her name</string>
     <string name="wake_ears_hint">Say “Alba” anywhere and she opens the voice screen. A persistent notification shows while she listens; turn it off here anytime.</string>
     <string name="wake_channel_name">Wake ears</string>

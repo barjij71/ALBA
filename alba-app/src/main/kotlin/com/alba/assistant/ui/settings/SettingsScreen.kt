@@ -36,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -484,6 +485,74 @@ fun SettingsScreen() {
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
             )
+        }
+        // Standing instructions (Phase 17): prompts written
+        // for her, carried into every conversation — his to
+        // add to, delete from, or clear.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .surfaceBlock()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.instructions_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+            Text(
+                text = stringResource(R.string.instructions_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            val instructionsStore = remember {
+                com.alba.assistant.settings.InstructionsStore(context)
+            }
+            var instructions by remember {
+                mutableStateOf(instructionsStore.all())
+            }
+            instructions.forEach { instruction ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                ) {
+                    Text(
+                        text = instruction,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = {
+                            instructionsStore.remove(instruction)
+                            instructions = instructionsStore.all()
+                        },
+                    ) {
+                        Text("✕")
+                    }
+                }
+            }
+            var draft by remember { mutableStateOf("") }
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                label = { Text(stringResource(R.string.instructions_add_hint)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+            )
+            Button(
+                onClick = {
+                    if (instructionsStore.add(draft)) {
+                        instructions = instructionsStore.all()
+                        draft = ""
+                    }
+                },
+                modifier = Modifier.padding(top = 10.dp),
+            ) {
+                Text(stringResource(R.string.instructions_add))
+            }
         }
             }
             "voice" -> {

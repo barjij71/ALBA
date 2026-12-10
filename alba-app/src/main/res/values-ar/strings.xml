@@ -94,6 +94,11 @@
     <string name="settings_read_aloud_hint">ألبا كتقرا ردود المحادثة بصوتها ملي كيوصلو</string>
     <string name="voice_wake_word">النداء بالاسم</string>
     <string name="voice_wake_word_hint">ملي هاد الشاشة محلولة، قول «ألبا» باش تبدا محادثة حية</string>
+    <string name="instructions_title">التعليمات الدائمة</string>
+    <string name="instructions_hint">برومبتات تحملها في كل محادثة. مكتوبة لها، ولك تغييرها أو حذفها.</string>
+    <string name="instructions_add_hint">اكتب تعليمة جديدة…</string>
+    <string name="instructions_add">زيد التعليمة</string>
+    <string name="chat_instruction_saved">تحفظت كتعليمة دائمة: %1$s</string>
     <string name="wake_ears_title">أذنا الاستيقاظ — كتسمع لاسمها دائمًا</string>
     <string name="wake_ears_hint">قول «ألبا» في أي بلاصة وهي تحل شاشة الصوت. إشعار دائم كيبين ملي كتسمع؛ طفيها من هنا في أي وقت.</string>
     <string name="wake_channel_name">أذنا الاستيقاظ</string>

@@ -207,6 +207,10 @@ class AppGraph private constructor(context: Context) {
     /** Facts she remembers about Hassan across conversations. */
     val factsStore = com.alba.assistant.settings.FactsStore(context)
 
+    /** Standing instructions (Phase 17), seeded once, his to edit. */
+    val instructionsStore =
+        com.alba.assistant.settings.InstructionsStore(context)
+
     /** The names he gives his conversations (Phase 5). */
     val titleStore = com.alba.assistant.settings.TitleStore(context)
 
@@ -1212,6 +1216,15 @@ class AppGraph private constructor(context: Context) {
                 return localized.getString(R.string.chat_engine_switched, name)
             }
         }
+        // «تعليمة دائمة: …» — he develops her by prompt,
+        // saved into her standing instructions (Phase 17).
+        standingInstruction(lastUserText)?.let { instruction ->
+            instructionsStore.add(instruction)
+            return localized.getString(
+                R.string.chat_instruction_saved,
+                instruction,
+            )
+        }
         // «اسألي المجلس …» — several engines, one question,
         // disagreement flagged (Phase 15).
         councilQuestion(lastUserText)?.let { question ->
@@ -1270,6 +1283,26 @@ class AppGraph private constructor(context: Context) {
      * first, then Arabic, English, French — the same shapes
      * every intent here speaks.
      */
+    /** The instruction after a standing-instruction trigger, or null. */
+    private fun standingInstruction(text: String): String? {
+        val trimmed = text.trim()
+        val lower = trimmed.lowercase()
+        val prefixes = listOf(
+            "تعليمة دائمة", "تعليمات دائمة",
+            "standing instruction", "instruction permanente",
+        )
+        for (prefix in prefixes) {
+            if (lower.startsWith(prefix)) {
+                val instruction = trimmed.drop(prefix.length)
+                    .trim()
+                    .trimStart(':', '：')
+                    .trim()
+                return instruction.takeIf { it.isNotBlank() }
+            }
+        }
+        return null
+    }
+
     private fun councilQuestion(text: String): String? {
         val trimmed = text.trim()
         val lower = trimmed.lowercase()
@@ -1528,6 +1561,21 @@ class AppGraph private constructor(context: Context) {
             )
             com.alba.assistant.settings.ReplyStyle.BALANCED -> null
         }
+        // Standing instructions (Phase 17): prompts written
+        // for her — seeded by Muse, owned and editable by
+        // Hassan — carried into every conversation.
+        val instructions = instructionsStore.all()
+        val instructionsTurn = if (instructions.isEmpty()) {
+            null
+        } else {
+            ChatTurn(
+                ChatRole.SYSTEM,
+                "Hassan's standing instructions — they govern " +
+                    "every reply until he changes them in " +
+                    "Settings:\n" +
+                    instructions.joinToString("\n") { "- $it" },
+            )
+        }
         val facts = factsStore.all()
         val factsTurn = if (facts.isEmpty()) {
             null
@@ -1541,7 +1589,7 @@ class AppGraph private constructor(context: Context) {
             )
         }
         return listOf(ChatTurn(ChatRole.SYSTEM, SYSTEM_PROMPT)) +
-            listOfNotNull(languagePin, factsTurn, styleTurn) + history +
+            listOfNotNull(languagePin, instructionsTurn, factsTurn, styleTurn) + history +
             listOfNotNull(extraUserText?.let { ChatTurn(ChatRole.USER, it) })
     }
 

@@ -94,6 +94,11 @@
     <string name="settings_read_aloud_hint">ALBA lit ses réponses de chat dès leur arrivée</string>
     <string name="voice_wake_word">Réveil par le nom</string>
     <string name="voice_wake_word_hint">Sur cet écran, dire « Alba » lance une conversation en direct</string>
+    <string name="instructions_title">Instructions permanentes</string>
+    <string name="instructions_hint">Des prompts qu’elle porte dans chaque conversation. Écrits pour elle, à vous de les changer ou supprimer.</string>
+    <string name="instructions_add_hint">Écrire une nouvelle instruction…</string>
+    <string name="instructions_add">Ajouter l’instruction</string>
+    <string name="chat_instruction_saved">Enregistrée comme instruction permanente : %1$s</string>
     <string name="wake_ears_title">Oreilles d’éveil — toujours à l’écoute de son nom</string>
     <string name="wake_ears_hint">Dites « Alba » n’importe où et elle ouvre l’écran vocal. Une notification permanente le montre ; désactivez ici à tout moment.</string>
     <string name="wake_channel_name">Oreilles d’éveil</string>
