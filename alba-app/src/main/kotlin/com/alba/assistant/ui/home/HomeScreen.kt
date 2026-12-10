@@ -136,10 +136,11 @@ fun HomeScreen(
         ) {
             StatusDot(active = anyKey)
             Text(
-                text = if (preferredEngine != null) {
-                    stringResource(R.string.home_engine_format, preferredEngine.displayName)
-                } else {
-                    stringResource(R.string.home_engine_auto)
+                text = when {
+                    preferredEngine != null ->
+                        stringResource(R.string.home_answering_format, preferredEngine.displayName)
+                    anyKey -> stringResource(R.string.home_ready)
+                    else -> stringResource(R.string.home_no_engine)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),

@@ -249,4 +249,7 @@
     <string name="chat_regenerate">Regenerate reply</string>
     <string name="voice_settings">Voice settings</string>
     <string name="home_ask_hint">Ask ALBA…</string>
+    <string name="home_answering_format">Answering with %1$s</string>
+    <string name="home_ready">Ready when you are</string>
+    <string name="home_no_engine">No engine connected</string>
 </resources>
