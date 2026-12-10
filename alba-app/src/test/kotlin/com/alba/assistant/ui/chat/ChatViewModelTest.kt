@@ -27,7 +27,7 @@ class ChatViewModelTest {
             approval = "needs approval",
             rateLimited = "rate limited",
             searchNeedsGemini = "search needs gemini",
-            visionNeedsGemini = "vision needs gemini",
+            visionNeedsEngine = "vision needs gemini",
             emptyReply = "empty reply",
         )
     }
