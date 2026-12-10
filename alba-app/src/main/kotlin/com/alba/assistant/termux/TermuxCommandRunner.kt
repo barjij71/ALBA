@@ -160,6 +160,8 @@ object TermuxCommandRunner {
             return ToolResult.Failure(
                 "Termux did not return a result within 100 seconds. The shell wrapper stops the command after 90 seconds.",
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: SecurityException) {
             return ToolResult.Failure(
                 "Android blocked the Termux request. Confirm ALBA's Run commands in Termux permission and Termux's external-app policy.",
