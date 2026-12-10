@@ -89,6 +89,16 @@ fun NotificationsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    // While he watches this screen, new arrivals appear on
+    // their own — the record is a small local read.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(3_000)
+            accessEnabled = AlbaNotificationListener.isEnabled(context)
+            entries = store.recent(100)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
