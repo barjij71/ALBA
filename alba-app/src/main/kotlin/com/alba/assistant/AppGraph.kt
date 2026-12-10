@@ -219,6 +219,27 @@ class AppGraph private constructor(context: Context) {
         registerTool(CalculatorTool.descriptor) { args -> CalculatorTool.evaluate(args) }
         val timeTool = TimeTool()
         registerTool(timeTool.descriptor) { args -> timeTool.run(args) }
+        // Arbitrary shell commands are SENSITIVE and pass through
+        // the same approval card, task journal and result verifier.
+        registerTool(
+            ToolDescriptor(
+                "termux.run",
+                "Run an approved command in Termux",
+                com.alba.core.task.TaskRisk.SENSITIVE,
+            ),
+        ) { args ->
+            val command = args["command"]?.trim().orEmpty()
+            val workdir = args["workdir"]?.trim().orEmpty().ifBlank { "~/" }
+            if (command.isBlank()) {
+                ToolResult.Failure("the Termux command is empty")
+            } else {
+                com.alba.assistant.termux.TermuxCommandRunner.run(
+                    appContext,
+                    command,
+                    workdir,
+                )
+            }
+        }
         registerTool(ToolDescriptor("device.battery", "Battery level")) {
             val manager = context.getSystemService(ContextWrapper.BATTERY_SERVICE) as? BatteryManager
             val level = manager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
@@ -1728,7 +1749,8 @@ class AppGraph private constructor(context: Context) {
                 "and you answer aloud; with wake ears on in Settings you " +
                 "listen for your name and open the voice screen when he " +
                 "calls «Alba»); you calculate, tell the time, read " +
-                "his battery, give live weather, open websites, search the " +
+                "his battery, give live weather, and, when Termux is installed and configured, " +
+                "run shell commands in its background only after his approval; open websites, search the " +
                 "live web with sources when he asks («ابحث لي عن…»), summarize " +
                 "links he pastes, read files and images he attaches, read his " +
                 "calendar for today, set reminders he approves («ذكرني غدا…»), " +
