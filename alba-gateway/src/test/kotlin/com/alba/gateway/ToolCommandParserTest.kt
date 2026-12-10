@@ -41,6 +41,20 @@ class ToolCommandParserTest {
     }
 
     @Test
+    fun `explicit Termux execution requests preserve the command`() {
+        val darija = ToolCommandParser.parse("نفذ في تيرمكس: pwd && ls -la")
+        assertEquals("termux.run", darija?.toolId)
+        assertEquals("pwd && ls -la", darija?.arguments?.get("command"))
+        assertEquals("~/", darija?.arguments?.get("workdir"))
+
+        val english = ToolCommandParser.parse("run in termux: python --version")
+        assertEquals("termux.run", english?.toolId)
+        assertEquals("python --version", english?.arguments?.get("command"))
+
+        assertNull(ToolCommandParser.parse("I installed Termux yesterday"))
+    }
+
+    @Test
     fun `ordinary conversation is not a command`() {
         assertNull(ToolCommandParser.parse("أهلا، كيف دايرة اليوم؟"))
         assertNull(ToolCommandParser.parse("tell me a story about 7 cats"))
