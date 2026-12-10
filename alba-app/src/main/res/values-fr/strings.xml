@@ -226,4 +226,24 @@
     <string name="routing_title">Routage IA</string>
     <string name="routing_hint_short">Quel moteur répond, et le repli</string>
     <string name="routing_hint">Si le moteur choisi ne réussit pas son test en direct, ALBA répond automatiquement avec le premier moteur qui le réussit. Le mode automatique laisse le routeur choisir le premier moteur fonctionnel.</string>
+    <string name="diag_tab_dashboard">Tableau de bord</string>
+    <string name="diag_health_title">Santé du système</string>
+    <string name="diag_health_log_format">%1$d entrées de journal · %2$d erreurs</string>
+    <string name="diag_health_no_errors">Aucune erreur enregistrée</string>
+    <string name="diag_health_last_error">Dernière erreur</string>
+    <string name="diag_engines_title">Moteurs IA</string>
+    <string name="diag_key_present">clé enregistrée</string>
+    <string name="diag_key_missing">sans clé</string>
+    <string name="diag_memory_title">Mémoire</string>
+    <string name="diag_memory_format">%1$d conversations · %2$d faits mémorisés</string>
+    <string name="diag_mode_user">Utilisateur</string>
+    <string name="diag_mode_dev">Développeur</string>
+    <string name="diag_filter_all">Tout</string>
+    <string name="diag_filter_errors">Erreurs</string>
+    <string name="logcat_app">Application</string>
+    <string name="logcat_providers">Fournisseurs</string>
+    <string name="logcat_agent">Agent et outils</string>
+    <string name="logcat_voice">Voix</string>
+    <string name="logcat_chat">Discussion</string>
+    <string name="logcat_system">Système</string>
 </resources>

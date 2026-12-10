@@ -226,4 +226,24 @@
     <string name="routing_title">AI Routing</string>
     <string name="routing_hint_short">Which engine answers, and the fallback</string>
     <string name="routing_hint">If the chosen engine does not pass its live check, ALBA automatically answers with the first engine that does. Automatic lets the router pick the first working engine.</string>
+    <string name="diag_tab_dashboard">Dashboard</string>
+    <string name="diag_health_title">System health</string>
+    <string name="diag_health_log_format">%1$d log entries · %2$d errors</string>
+    <string name="diag_health_no_errors">No errors recorded</string>
+    <string name="diag_health_last_error">Last error</string>
+    <string name="diag_engines_title">AI engines</string>
+    <string name="diag_key_present">key saved</string>
+    <string name="diag_key_missing">no key</string>
+    <string name="diag_memory_title">Memory</string>
+    <string name="diag_memory_format">%1$d conversations · %2$d remembered facts</string>
+    <string name="diag_mode_user">User</string>
+    <string name="diag_mode_dev">Developer</string>
+    <string name="diag_filter_all">All</string>
+    <string name="diag_filter_errors">Errors</string>
+    <string name="logcat_app">Application</string>
+    <string name="logcat_providers">Providers</string>
+    <string name="logcat_agent">Agent &amp; tools</string>
+    <string name="logcat_voice">Voice</string>
+    <string name="logcat_chat">Chat</string>
+    <string name="logcat_system">System</string>
 </resources>

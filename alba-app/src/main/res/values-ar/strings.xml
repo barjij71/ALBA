@@ -226,4 +226,24 @@
     <string name="routing_title">توجيه الذكاء الاصطناعي</string>
     <string name="routing_hint_short">أي محرك يجاوب، والبديل عند الفشل</string>
     <string name="routing_hint">إذا لم يجتز المحرك المختار فحصه الحي، تجاوب ألبا تلقائيًا بأول محرك يجتازه. والوضع التلقائي يترك للموجّه اختيار أول محرك خدام.</string>
+    <string name="diag_tab_dashboard">لوحة الصحة</string>
+    <string name="diag_health_title">صحة النظام</string>
+    <string name="diag_health_log_format">%1$d إدخالًا في السجل · %2$d خطأ</string>
+    <string name="diag_health_no_errors">لا أخطاء مسجلة</string>
+    <string name="diag_health_last_error">آخر خطأ</string>
+    <string name="diag_engines_title">محركات الذكاء</string>
+    <string name="diag_key_present">المفتاح محفوظ</string>
+    <string name="diag_key_missing">بلا مفتاح</string>
+    <string name="diag_memory_title">الذاكرة</string>
+    <string name="diag_memory_format">%1$d محادثة · %2$d حقيقة محفوظة</string>
+    <string name="diag_mode_user">مستخدم</string>
+    <string name="diag_mode_dev">مطوّر</string>
+    <string name="diag_filter_all">الكل</string>
+    <string name="diag_filter_errors">الأخطاء</string>
+    <string name="logcat_app">التطبيق</string>
+    <string name="logcat_providers">المزودون</string>
+    <string name="logcat_agent">الوكيل والأدوات</string>
+    <string name="logcat_voice">الصوت</string>
+    <string name="logcat_chat">المحادثة</string>
+    <string name="logcat_system">النظام</string>
 </resources>
