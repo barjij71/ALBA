@@ -109,7 +109,12 @@
     <string name="settings_routine_daily_weather">Météo quotidienne à %1$s</string>
     <string name="settings_routine_cancel">Annuler la routine</string>
     <string name="chat_search_needs_gemini">La recherche web passe par Gemini — ajoutez sa clé dans Réglages, Fournisseurs.</string>
-    <string name="chat_vision_needs_gemini">La lecture des fichiers et images passe par Gemini — ajoutez sa clé dans Réglages, Fournisseurs.</string>
+    <string name="chat_vision_needs_engine">Lire fichiers et images demande un moteur qui voit — Gemini, OpenAI ou Anthropic — avec une clé valide dans Réglages, Fournisseurs.</string>
+    <string name="chat_council_header">🏛️ Le conseil a répondu (%1$d moteurs) :</string>
+    <string name="chat_council_agreement">✅ Ils sont substantiellement d’accord.</string>
+    <string name="chat_council_disagreement">⚠️ Ils ne sont pas d’accord — lisez les deux avant de décider.</string>
+    <string name="chat_council_needs_two">Le conseil demande au moins deux moteurs qui répondent. Ajoutez une autre clé dans Réglages, Fournisseurs, puis réessayez.</string>
+    <string name="chat_council_failed">%1$s n’a pas pu répondre.</string>
     <string name="chat_attach_file">Joindre un fichier</string>
     <string name="chat_remove_attachment">Retirer la pièce jointe</string>
     <string name="chat_copy_message">Copier le message</string>

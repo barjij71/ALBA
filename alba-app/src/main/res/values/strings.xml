@@ -109,7 +109,12 @@
     <string name="settings_routine_daily_weather">Daily weather at %1$s</string>
     <string name="settings_routine_cancel">Cancel routine</string>
     <string name="chat_search_needs_gemini">Web search runs on Gemini — add its key in Settings, Providers.</string>
-    <string name="chat_vision_needs_gemini">Seeing files and images runs on Gemini — add its key in Settings, Providers.</string>
+    <string name="chat_vision_needs_engine">Seeing files and images needs a vision-capable engine — Gemini, OpenAI or Anthropic — with a working key in Settings, Providers.</string>
+    <string name="chat_council_header">🏛️ The council answered (%1$d engines):</string>
+    <string name="chat_council_agreement">✅ They substantially agree.</string>
+    <string name="chat_council_disagreement">⚠️ They disagree — read both before deciding.</string>
+    <string name="chat_council_needs_two">The council needs at least two answering engines. Add another provider key in Settings, Providers, and ask again.</string>
+    <string name="chat_council_failed">%1$s could not answer.</string>
     <string name="chat_attach_file">Attach a file</string>
     <string name="chat_remove_attachment">Remove attachment</string>
     <string name="chat_copy_message">Copy message</string>

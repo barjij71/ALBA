@@ -124,4 +124,66 @@ class EngineRouterTest {
         assertEquals(EngineStatus.NoEngineConnected, router.status())
         assertTrue(engine.probeCalls >= 2)
     }
+
+    private class EyesEngine(
+        override val id: String,
+        private val probeResult: Boolean,
+        override val capabilities: Set<EngineCapability>,
+    ) : AttachmentEngine {
+        override val displayName: String = id
+        override val model: String = "stub-model"
+        override suspend fun probe(): Boolean = probeResult
+        override suspend fun chat(turns: List<ChatTurn>): String = "from $id"
+        override suspend fun chatWithAttachment(
+            turns: List<ChatTurn>,
+            mimeType: String,
+            base64Data: String,
+        ): String = "saw it via $id"
+    }
+
+    @Test
+    fun `capability work goes to a capable probing engine, not merely the preferred one`() = runBlocking {
+        val router = routerWith(
+            StubEngine("groq", true),
+            EyesEngine("openai", true, setOf(EngineCapability.VISION)),
+            EyesEngine("gemini", true, setOf(EngineCapability.VISION, EngineCapability.DOCUMENT)),
+        )
+        router.switchTo("groq")
+        // Preferred groq has no eyes; first capable that probes serves.
+        assertEquals("openai", router.activeEngineFor(EngineCapability.VISION)?.id)
+        // Only gemini reads documents.
+        assertEquals("gemini", router.activeEngineFor(EngineCapability.DOCUMENT)?.id)
+    }
+
+    @Test
+    fun `a preferred capable engine wins capability work`() = runBlocking {
+        val router = routerWith(
+            EyesEngine("openai", true, setOf(EngineCapability.VISION)),
+            EyesEngine("gemini", true, setOf(EngineCapability.VISION)),
+        )
+        router.switchTo("gemini")
+        assertEquals("gemini", router.activeEngineFor(EngineCapability.VISION)?.id)
+    }
+
+    @Test
+    fun `no capable probing engine means honestly none`() = runBlocking {
+        val router = routerWith(
+            StubEngine("groq", true),
+            EyesEngine("gemini", false, setOf(EngineCapability.VISION)),
+        )
+        assertNull(router.activeEngineFor(EngineCapability.VISION))
+    }
+
+    @Test
+    fun `the council seats probing engines, preferred first, capped`() = runBlocking {
+        val router = routerWith(
+            StubEngine("a", true),
+            StubEngine("b", false),
+            StubEngine("c", true),
+            StubEngine("d", true),
+            StubEngine("e", true),
+        )
+        router.switchTo("c")
+        assertEquals(listOf("c", "a", "d"), router.councilEngines().map { it.id })
+    }
 }

@@ -18,10 +18,14 @@ class OpenAiEngine(
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val modelOverride: () -> String? = { null },
     private val usageSink: UsageSink = UsageSink.NONE,
-) : ConversationalEngine {
+) : AttachmentEngine {
 
     override val id: String = "openai"
     override val displayName: String = "OpenAI"
+
+    /** Images yes; PDFs are not accepted by chat completions. */
+    override val capabilities: Set<EngineCapability> =
+        setOf(EngineCapability.VISION)
 
     /** The user's chosen model wins; the built-in default is the fallback. */
     override val model: String
@@ -45,20 +49,52 @@ class OpenAiEngine(
         }
     }
 
-    override suspend fun chat(turns: List<ChatTurn>): String {
+    override suspend fun chat(turns: List<ChatTurn>): String =
+        send(turns, imageDataUri = null)
+
+    /**
+     * Her eyes through OpenAI (Phase 15): the image rides as a
+     * data-URI image_url part in the last user turn. PDFs are
+     * not accepted by chat completions — DOCUMENT is not
+     * declared, so routing never sends one here.
+     */
+    override suspend fun chatWithAttachment(
+        turns: List<ChatTurn>,
+        mimeType: String,
+        base64Data: String,
+    ): String {
+        if (!mimeType.startsWith("image/")) {
+            throw EngineException("OpenAI cannot read $mimeType attachments")
+        }
+        return send(turns, imageDataUri = "data:$mimeType;base64,$base64Data")
+    }
+
+    private suspend fun send(turns: List<ChatTurn>, imageDataUri: String?): String {
         val key = apiKeyProvider()?.takeIf { it.isNotBlank() }
             ?: throw EngineException("OpenAI API key is not configured")
+        val lastUserIndex = turns.indexOfLast { it.role == ChatRole.USER }
         val payload = mapOf(
             "model" to model,
-            "messages" to turns.map { turn ->
-                mapOf(
-                    "role" to when (turn.role) {
-                        ChatRole.SYSTEM -> "system"
-                        ChatRole.USER -> "user"
-                        ChatRole.ASSISTANT -> "assistant"
-                    },
-                    "content" to turn.text,
-                )
+            "messages" to turns.mapIndexed { index, turn ->
+                val role = when (turn.role) {
+                    ChatRole.SYSTEM -> "system"
+                    ChatRole.USER -> "user"
+                    ChatRole.ASSISTANT -> "assistant"
+                }
+                if (imageDataUri != null && index == lastUserIndex) {
+                    mapOf(
+                        "role" to role,
+                        "content" to listOf(
+                            mapOf("type" to "text", "text" to turn.text),
+                            mapOf(
+                                "type" to "image_url",
+                                "image_url" to mapOf("url" to imageDataUri),
+                            ),
+                        ),
+                    )
+                } else {
+                    mapOf("role" to role, "content" to turn.text)
+                }
             },
         )
         val result = RateLimits.postWithRetry(

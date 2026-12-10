@@ -61,7 +61,7 @@ data class ChatStrings(
     val approval: String,
     val rateLimited: String,
     val searchNeedsGemini: String,
-    val visionNeedsGemini: String,
+    val visionNeedsEngine: String,
     val emptyReply: String,
 )
 
@@ -396,7 +396,7 @@ class ChatViewModel(
             e.message == AppGraph.TOOL_APPROVAL_REQUIRED -> strings.approval to false
             e.message == AppGraph.NO_ENGINE_CONNECTED -> strings.notConnected to true
             e.message == AppGraph.SEARCH_NEEDS_GEMINI -> strings.searchNeedsGemini to true
-            e.message == AppGraph.VISION_NEEDS_GEMINI -> strings.visionNeedsGemini to true
+            e.message == AppGraph.VISION_NEEDS_ENGINE -> strings.visionNeedsEngine to true
             e.message == com.alba.ai.RateLimits.RATE_LIMITED -> strings.rateLimited to true
             // A provider's raw "…API key is not configured"
             // must never reach his screen as an English error
@@ -404,7 +404,7 @@ class ChatViewModel(
             // image): the honest sentence names the remedy —
             // the key, in Settings, Providers.
             e.message?.endsWith("API key is not configured") == true ->
-                strings.visionNeedsGemini to true
+                strings.visionNeedsEngine to true
             else -> (e.message ?: strings.notConnected) to true
         }
 

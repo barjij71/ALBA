@@ -24,10 +24,13 @@ class AnthropicEngine(
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val modelOverride: () -> String? = { null },
     private val usageSink: UsageSink = UsageSink.NONE,
-) : ConversationalEngine {
+) : AttachmentEngine {
 
     override val id: String = "anthropic"
     override val displayName: String = "Anthropic"
+
+    override val capabilities: Set<EngineCapability> =
+        setOf(EngineCapability.VISION, EngineCapability.DOCUMENT)
 
     /** The user's chosen model wins; the built-in default is the fallback. */
     override val model: String
@@ -46,15 +49,69 @@ class AnthropicEngine(
         }
     }
 
-    override suspend fun chat(turns: List<ChatTurn>): String {
+    override suspend fun chat(turns: List<ChatTurn>): String =
+        send(turns, attachmentBlock = null)
+
+    /**
+     * Her eyes through Claude (Phase 15): images ride as image
+     * blocks, PDFs as document blocks, in the last user turn.
+     */
+    override suspend fun chatWithAttachment(
+        turns: List<ChatTurn>,
+        mimeType: String,
+        base64Data: String,
+    ): String {
+        val blockType = when {
+            mimeType.startsWith("image/") -> "image"
+            mimeType == "application/pdf" -> "document"
+            else -> throw EngineException("Anthropic cannot read $mimeType attachments")
+        }
+        return send(
+            turns,
+            attachmentBlock = mapOf(
+                "type" to blockType,
+                "source" to mapOf(
+                    "type" to "base64",
+                    "media_type" to mimeType,
+                    "data" to base64Data,
+                ),
+            ),
+        )
+    }
+
+    private suspend fun send(
+        turns: List<ChatTurn>,
+        attachmentBlock: Map<String, Any?>?,
+    ): String {
         val key = apiKeyProvider()?.takeIf { it.isNotBlank() }
             ?: throw EngineException("Anthropic API key is not configured")
         val system = turns.filter { it.role == ChatRole.SYSTEM }
             .joinToString("\n\n") { it.text }
             .takeIf { it.isNotBlank() }
-        val messages = anthropicMessages(turns)
-        if (messages.isEmpty()) {
+        val plain = anthropicMessages(turns)
+        if (plain.isEmpty()) {
             throw EngineException("Anthropic needs a user turn to answer")
+        }
+        val messages: List<Map<String, Any?>> = if (attachmentBlock == null) {
+            plain
+        } else {
+            val lastUserIndex = plain.indexOfLast { it["role"] == "user" }
+            if (lastUserIndex < 0) {
+                throw EngineException("Anthropic needs a user turn to answer")
+            }
+            plain.mapIndexed { index, message ->
+                if (index == lastUserIndex) {
+                    mapOf(
+                        "role" to "user",
+                        "content" to listOf(
+                            attachmentBlock,
+                            mapOf("type" to "text", "text" to (message["content"] ?: "")),
+                        ),
+                    )
+                } else {
+                    message
+                }
+            }
         }
         val payload = mutableMapOf<String, Any>(
             "model" to model,

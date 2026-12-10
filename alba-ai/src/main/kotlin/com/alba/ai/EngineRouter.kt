@@ -84,6 +84,42 @@ class EngineRouter(
     }
 
     /**
+     * The engine for work needing [capability] (Phase 15 —
+     * her eyes): the user's preferred engine when it declares
+     * the capability and probes true, otherwise the first
+     * registered engine that does both, otherwise null. The
+     * everyday probe cache is untouched: capability work is
+     * rarer and its choice must be capability-true, not
+     * cache-true.
+     */
+    suspend fun activeEngineFor(capability: EngineCapability): AttachmentEngine? {
+        val capable = registry.registeredEngines()
+            .filterIsInstance<AttachmentEngine>()
+            .filter { capability in it.capabilities }
+        val preferred = preferredId?.let { id -> capable.firstOrNull { it.id == id } }
+        if (preferred != null && preferred.probe()) return preferred
+        return capable.firstOrNull { it.probe() }
+    }
+
+    /**
+     * Up to [limit] engines that probe true right now, the
+     * preferred one first — the model council's membership.
+     * Fewer than two means no council; the caller says so
+     * honestly instead of dressing one voice as many.
+     */
+    suspend fun councilEngines(limit: Int = 3): List<ConversationalEngine> {
+        val conversational = registry.registeredEngines()
+            .filterIsInstance<ConversationalEngine>()
+        val ordered = conversational.sortedByDescending { it.id == preferredId }
+        val members = mutableListOf<ConversationalEngine>()
+        for (engine in ordered) {
+            if (members.size >= limit) break
+            if (engine.probe()) members += engine
+        }
+        return members
+    }
+
+    /**
      * Truthful status, cache-respecting: Connected only for an
      * engine that probes true, with the probe at most
      * [PROBE_CACHE_TTL_MS] old. (This used to invalidate the

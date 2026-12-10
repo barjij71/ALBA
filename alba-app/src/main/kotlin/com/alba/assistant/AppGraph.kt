@@ -1205,6 +1205,11 @@ class AppGraph private constructor(context: Context) {
                 return localized.getString(R.string.chat_engine_switched, name)
             }
         }
+        // «اسألي المجلس …» — several engines, one question,
+        // disagreement flagged (Phase 15).
+        councilQuestion(lastUserText)?.let { question ->
+            return councilReply(sessionId, question)
+        }
         toolReplyFor(sessionId, lastUserText)?.let { return it }
         // Several intents in one breath — the agent planner
         // breaks them into tool steps and executes the plan.
@@ -1253,6 +1258,76 @@ class AppGraph private constructor(context: Context) {
      * capability in this house; without its key it honestly
      * cannot run.
      */
+    /**
+     * The question after a council trigger, or null. Darija
+     * first, then Arabic, English, French — the same shapes
+     * every intent here speaks.
+     */
+    private fun councilQuestion(text: String): String? {
+        val trimmed = text.trim()
+        val lower = trimmed.lowercase()
+        val prefixes = listOf(
+            "اسألي المجلس", "سولي المجلس", "اسأل المجلس",
+            "قارني بين النماذج", "قارن بين النماذج",
+            "ask the council", "demande au conseil",
+        )
+        for (prefix in prefixes) {
+            if (lower.startsWith(prefix)) {
+                val question = trimmed.drop(prefix.length)
+                    .trim()
+                    .trimStart(':', '：', '؟', '?')
+                    .trim()
+                return question.takeIf { it.isNotBlank() }
+            }
+        }
+        return null
+    }
+
+    /**
+     * The model council (Phase 15): up to three probe-verified
+     * engines answer the same question; answers are attributed
+     * and the deterministic verdict is stated plainly. Fewer
+     * than two answering engines is said honestly — one voice
+     * is never dressed as a council.
+     */
+    private suspend fun councilReply(sessionId: String, question: String): String {
+        val members = router.councilEngines()
+        if (members.size < 2) {
+            return localized.getString(R.string.chat_council_needs_two)
+        }
+        val turns = buildTurns(sessionId, extraUserText = question, replyLanguageTag = null)
+        val result = com.alba.ai.ModelCouncil.ask(members, turns)
+        if (result.answers.size < 2) {
+            return localized.getString(R.string.chat_council_needs_two)
+        }
+        com.alba.assistant.diag.AlbaLog.info(
+            "Council",
+            "${result.answers.size} answered, verdict ${result.verdict}",
+        )
+        val builder = StringBuilder()
+        builder.appendLine(
+            localized.getString(R.string.chat_council_header, result.answers.size),
+        )
+        result.answers.forEach { answer ->
+            builder.appendLine()
+            builder.appendLine("**${answer.displayName}:** ${answer.text}")
+        }
+        result.failedEngines.forEach { name ->
+            builder.appendLine()
+            builder.appendLine(localized.getString(R.string.chat_council_failed, name))
+        }
+        builder.appendLine()
+        builder.append(
+            localized.getString(
+                when (result.verdict) {
+                    com.alba.ai.CouncilVerdict.AGREEMENT -> R.string.chat_council_agreement
+                    else -> R.string.chat_council_disagreement
+                },
+            ),
+        )
+        return builder.toString()
+    }
+
     private suspend fun searchReply(sessionId: String, replyLanguageTag: String?): String {
         if (!vault.has(KeystoreVault.KEY_GEMINI)) {
             throw EngineException(SEARCH_NEEDS_GEMINI)
@@ -1335,10 +1410,21 @@ class AppGraph private constructor(context: Context) {
                 }
             }
             is com.alba.assistant.ui.chat.PendingAttachment.BinaryFile -> {
-                if (!vault.has(KeystoreVault.KEY_GEMINI)) {
-                    throw EngineException(VISION_NEEDS_GEMINI)
+                // Capability routing (Phase 15): her eyes are
+                // whichever capable engine truly answers —
+                // Gemini, OpenAI or Anthropic — not Gemini alone.
+                val capability = if (attachment.mimeType == "application/pdf") {
+                    com.alba.ai.EngineCapability.DOCUMENT
+                } else {
+                    com.alba.ai.EngineCapability.VISION
                 }
-                geminiEngine.chatWithAttachment(turns, attachment.mimeType, attachment.base64)
+                val eyes = router.activeEngineFor(capability)
+                    ?: throw EngineException(VISION_NEEDS_ENGINE)
+                com.alba.assistant.diag.AlbaLog.info(
+                    "Vision",
+                    "attachment ${attachment.mimeType} routed to ${eyes.id}",
+                )
+                eyes.chatWithAttachment(turns, attachment.mimeType, attachment.base64)
             }
         }
     }
@@ -1566,7 +1652,7 @@ class AppGraph private constructor(context: Context) {
         const val NO_ENGINE_CONNECTED = "NO_ENGINE_CONNECTED"
         const val TOOL_APPROVAL_REQUIRED = "TOOL_APPROVAL_REQUIRED"
         const val SEARCH_NEEDS_GEMINI = "SEARCH_NEEDS_GEMINI"
-        const val VISION_NEEDS_GEMINI = "VISION_NEEDS_GEMINI"
+        const val VISION_NEEDS_ENGINE = "VISION_NEEDS_ENGINE"
 
         private val TERMINAL_TASK_STATES = setOf(
             com.alba.core.task.TaskState.COMPLETED,
@@ -1607,7 +1693,11 @@ class AppGraph private constructor(context: Context) {
                 "apps for him. " +
                 "You switch " +
                 "your AI engine (Gemini, OpenAI, Anthropic, Groq, NVIDIA, " +
-                "or a provider he added) when he asks. " +
+                "or a provider he added) when he asks, you route attached " +
+                "images and PDFs to whichever of Gemini, OpenAI or " +
+                "Anthropic truly answers, and when he asks the council " +
+                "(«اسألي المجلس…») several engines answer the same " +
+                "question and you flag any disagreement honestly. " +
                 "A sensitive action waiting for his approval survives " +
                 "the app closing or the phone restarting: the card " +
                 "returns for his decision, and nothing runs without it. " +

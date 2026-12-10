@@ -109,7 +109,12 @@
     <string name="settings_routine_daily_weather">الطقس اليومي على %1$s</string>
     <string name="settings_routine_cancel">ألغي الروتين</string>
     <string name="chat_search_needs_gemini">البحث في الويب كيخدم بـGemini — زيد المفتاح ديالو في الإعدادات، المزوّدون</string>
-    <string name="chat_vision_needs_gemini">رؤية الملفات والصور كتخدم بـGemini — زيد المفتاح ديالو في الإعدادات، المزوّدون</string>
+    <string name="chat_vision_needs_engine">رؤية الملفات والصور خاصها محرك كيشوف — Gemini ولا OpenAI ولا Anthropic — بمفتاح خدام في الإعدادات، المزوّدون</string>
+    <string name="chat_council_header">🏛️ المجلس جاوب (%1$d محركات):</string>
+    <string name="chat_council_agreement">✅ متفقين في الجوهر.</string>
+    <string name="chat_council_disagreement">⚠️ مختلفين — قرا الجوج قبل ما تقرر.</string>
+    <string name="chat_council_needs_two">المجلس خاصو على الأقل جوج محركات كيجاوبو. زيد مفتاح مزوّد آخر في الإعدادات، المزوّدون، وعاود سول.</string>
+    <string name="chat_council_failed">%1$s ما قدرش يجاوب.</string>
     <string name="chat_attach_file">أرفق ملفًا</string>
     <string name="chat_remove_attachment">حيّد المرفق</string>
     <string name="chat_copy_message">نسخ الرسالة</string>

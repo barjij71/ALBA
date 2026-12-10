@@ -18,10 +18,13 @@ class GeminiEngine(
     private val modelOverride: () -> String? = { null },
     private val streamingTransport: com.alba.ai.transport.StreamingTransport? = null,
     private val usageSink: UsageSink = UsageSink.NONE,
-) : ConversationalEngine {
+) : AttachmentEngine {
 
     override val id: String = "gemini"
     override val displayName: String = "Gemini"
+
+    override val capabilities: Set<EngineCapability> =
+        setOf(EngineCapability.VISION, EngineCapability.DOCUMENT)
 
     /** The user's chosen model wins; the built-in default is the fallback. */
     override val model: String
@@ -166,7 +169,7 @@ class GeminiEngine(
      * file (image or PDF) as inline data — «حللي هذا الملف».
      * Gemini is the vision engine of this house.
      */
-    suspend fun chatWithAttachment(
+    override suspend fun chatWithAttachment(
         turns: List<ChatTurn>,
         mimeType: String,
         base64Data: String,

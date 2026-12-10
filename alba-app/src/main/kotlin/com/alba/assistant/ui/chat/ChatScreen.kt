@@ -149,7 +149,7 @@ fun ChatScreen(
         approval = stringResource(R.string.chat_tool_needs_approval),
         rateLimited = stringResource(R.string.chat_rate_limited),
         searchNeedsGemini = stringResource(R.string.chat_search_needs_gemini),
-        visionNeedsGemini = stringResource(R.string.chat_vision_needs_gemini),
+        visionNeedsEngine = stringResource(R.string.chat_vision_needs_engine),
         emptyReply = stringResource(R.string.chat_empty_reply),
     )
 
