@@ -53,6 +53,22 @@ class ApprovalBrokerTest {
     }
 
     @Test
+    fun `a waiter cancelled while parked leaves no zombie behind`() = runBlocking {
+        val broker = ApprovalBroker()
+        val waiting = async { broker.request("task-zombie", "routine", "") }
+        repeat(100) { if (broker.pending.value.isNotEmpty()) return@repeat; yield(); delay(5) }
+        assertEquals(1, broker.pending.value.size)
+
+        waiting.cancel()
+        repeat(100) { if (broker.pending.value.isEmpty()) return@repeat; yield(); delay(5) }
+        assertTrue(
+            "a cancelled waiter's card must be swept, not left tappable-but-dead",
+            broker.pending.value.isEmpty(),
+        )
+        assertTrue(waiting.isCancelled)
+    }
+
+    @Test
     fun `request ids are unique across requests`() = runBlocking {
         val broker = ApprovalBroker()
         val first = async { broker.request("t1", "a", "") }

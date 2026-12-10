@@ -59,7 +59,22 @@ class ApprovalBroker(
                 requestedAtEpochMs = clock(),
             )
         }
-        return deferred.await()
+        return try {
+            deferred.await()
+        } finally {
+            // If the waiter died while parked (its coroutine
+            // was cancelled — navigation, a newer request, the
+            // engine moving on), the card must die with it: a
+            // pending entry nobody can resolve is a zombie
+            // button on his screen. A decided request already
+            // removed itself; this only sweeps the abandoned.
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                mutex.withLock {
+                    waiters.remove(id)
+                    _pending.value = _pending.value.filterNot { it.id == id }
+                }
+            }
+        }
     }
 
     /** Resolves the request [id] with [decision]. False if unknown. */
