@@ -66,6 +66,18 @@ class AgentPlanTest {
     }
 
     @Test
+    fun `Termux commands are accepted as explicit plan steps`() {
+        val steps = AgentPlan.parsePlan(
+            """{"steps":[{"tool":"termux.run","args":{"command":"pwd","workdir":"~/"}}]}""",
+            nowMs,
+        )
+        assertNotNull(steps)
+        assertEquals("termux.run", steps!![0].toolId)
+        assertEquals("pwd", steps[0].args["command"])
+        assertEquals("~/", steps[0].args["workdir"])
+    }
+
+    @Test
     fun `plans are capped and an empty plan is a valid no-op`() {
         val six = (1..6).joinToString(",") { """{"tool":"device.battery","args":{}}""" }
         assertNull(AgentPlan.parsePlan("""{"steps":[$six]}""", nowMs))
