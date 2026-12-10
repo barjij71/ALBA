@@ -145,6 +145,10 @@ fun ChatScreen(
     val pendingApprovals by chatViewModel.pendingApprovals.collectAsState()
     val engineStatus by chatViewModel.engineStatus.collectAsState()
     var input by remember { mutableStateOf("") }
+    // A home-screen suggestion lands here, ready to send.
+    LaunchedEffect(Unit) {
+        graph.consumeChatDraft()?.let { draft -> input = draft }
+    }
     var showHistory by remember { mutableStateOf(false) }
     // Summaries re-derive whenever the conversation grows.
     val historyTick = messages.size

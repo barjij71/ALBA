@@ -248,4 +248,5 @@
     <string name="logcat_system">Système</string>
     <string name="chat_regenerate">Régénérer la réponse</string>
     <string name="voice_settings">Réglages vocaux</string>
+    <string name="home_ask_hint">Demandez à ALBA…</string>
 </resources>

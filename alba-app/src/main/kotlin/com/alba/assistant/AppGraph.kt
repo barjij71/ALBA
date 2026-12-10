@@ -1253,6 +1253,20 @@ class AppGraph private constructor(context: Context) {
 
     fun consumeOpenVoice(): Boolean = openVoiceRequested.also { openVoiceRequested = false }
 
+    // ---- Chat draft inbox (Phase 10): a suggestion chip on
+    // ---- the home screen drops its text into the chat input,
+    // ---- once — a suggestion that lands ready to send, not
+    // ---- a dead navigation.
+
+    @Volatile
+    private var pendingChatDraft: String? = null
+
+    fun offerChatDraft(text: String) {
+        pendingChatDraft = text
+    }
+
+    fun consumeChatDraft(): String? = pendingChatDraft.also { pendingChatDraft = null }
+
     // ---- Share-sheet inbox (Phase 2): content other apps
     // ---- hand to ALBA lands here once and is consumed once.
 
