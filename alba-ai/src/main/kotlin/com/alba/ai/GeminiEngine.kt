@@ -57,8 +57,22 @@ class GeminiEngine(
         }
     }
 
-    override suspend fun chat(turns: List<ChatTurn>): String =
-        replyText(callGemini(buildPayload(turns)))
+    override suspend fun chat(turns: List<ChatTurn>): String {
+        // An empty reply from Gemini is usually transient (a
+        // candidate with no parts and no block reason — seen
+        // live on Hassan's phone in a voice turn, 2026-12-10).
+        // One honest retry before the failure reaches him.
+        val payload = buildPayload(turns)
+        return try {
+            replyText(callGemini(payload))
+        } catch (e: EngineException) {
+            if (e.message?.startsWith("Gemini returned an empty reply") == true) {
+                replyText(callGemini(payload))
+            } else {
+                throw e
+            }
+        }
+    }
 
     /**
      * The same conversation, streamed: [onText] receives the
@@ -251,8 +265,25 @@ class GeminiEngine(
         val text = parts
             ?.mapNotNull { (it as? Map<*, *>)?.get("text") as? String }
             ?.joinToString("")
-        return text?.takeIf { it.isNotBlank() }
-            ?: throw EngineException("Gemini returned an empty reply")
+        if (!text.isNullOrBlank()) return text
+        // An empty reply must explain itself in the log he
+        // sends me: WHY Gemini answered nothing (a safety
+        // block, a token ceiling, or no reason at all).
+        val candidate = (root["candidates"] as? List<*>)?.firstOrNull() as? Map<*, *>
+        val finishReason = candidate?.get("finishReason") as? String
+        val feedback = root["promptFeedback"] as? Map<*, *>
+        val blockReason = feedback?.get("blockReason") as? String
+        val why = listOfNotNull(
+            finishReason?.let { "finishReason=$it" },
+            blockReason?.let { "blockReason=$it" },
+        ).joinToString(", ")
+        throw EngineException(
+            if (why.isEmpty()) {
+                "Gemini returned an empty reply"
+            } else {
+                "Gemini returned an empty reply ($why)"
+            },
+        )
     }
 
     /**

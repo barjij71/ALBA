@@ -181,4 +181,32 @@ class GeminiEngineTest {
         }
         Unit
     }
+
+    @Test
+    fun `an empty reply is retried once and can still answer`() = runBlocking {
+        val transport = FakeTransport(
+            HttpResult(200, """{"candidates":[]}"""),
+            HttpResult(200, replyJson),
+        )
+        val engine = GeminiEngine({ "k" }, transport)
+        assertEquals(
+            "Hello from Gemini",
+            engine.chat(listOf(ChatTurn(ChatRole.USER, "hi"))),
+        )
+        assertEquals(2, transport.requests.size)
+        Unit
+    }
+
+    @Test
+    fun `an empty reply names its finish reason`() = runBlocking {
+        val body = """{"candidates":[{"finishReason":"SAFETY","content":{"role":"model","parts":[]}}]}"""
+        val engine = GeminiEngine({ "k" }, FakeTransport(HttpResult(200, body)))
+        try {
+            engine.chat(listOf(ChatTurn(ChatRole.USER, "hi")))
+            fail("chat must throw on an empty reply")
+        } catch (e: EngineException) {
+            assertTrue(e.message!!.contains("finishReason=SAFETY"))
+        }
+        Unit
+    }
 }
