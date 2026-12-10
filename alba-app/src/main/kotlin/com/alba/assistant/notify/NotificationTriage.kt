@@ -32,7 +32,9 @@ object NotificationTriage {
 
     private val moneyWords = listOf(
         "بنك", "banque", "bank", "cih", "attijari", "bmce",
-        "bank of africa", "barid", "compte", "حسابك", "solde",
+        "bank of africa", "barid", "compte", "حسابك",
+        // Not bare "solde": "soldes" (sales) contains it.
+        "votre solde", "solde:", "solde :",
         "رصيد", "خصم", "débit", "debit", "virement", "تحويل",
         "paiement", "دفع", "reçu", "توصلت", "استلمت", "retrait",
         "سحب", "dépôt", "إيداع", "crédit", "شراء", "achat",
