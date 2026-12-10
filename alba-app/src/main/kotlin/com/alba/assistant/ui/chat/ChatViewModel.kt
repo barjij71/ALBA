@@ -280,6 +280,15 @@ class ChatViewModel(
                 speakReply(finalText)
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
+            // A cancelled turn is never written into the
+            // conversation — and that now includes the empty
+            // placeholder: it is persisted the moment it is
+            // appended, so a process death while a tool sat
+            // parked at the approval gate left a permanent
+            // empty bubble on his phone (2026-12-10, 01:24).
+            // Remove it on the way out; the task itself still
+            // reports its real outcome when decided.
+            conversationStore.removeMessage(sessionId, placeholder.id)
             throw e
         } catch (e: Exception) {
             val (mapped, failed) = failureText(e, strings)

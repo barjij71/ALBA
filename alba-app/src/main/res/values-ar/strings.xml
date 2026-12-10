@@ -61,7 +61,7 @@
     <string name="settings_back">رجوع</string>
     <string name="settings_voice_language">لغة التعرف الصوتي</string>
     <string name="voice_lang_darija">الدارجة المغربية</string>
-    <string name="chat_tool_needs_approval">هاد العملية خاصها موافقتك أولًا — بطاقات الموافقة جاية لهاد المحادثة قريبًا.</string>
+    <string name="chat_tool_needs_approval">هاد العملية كتسنّى موافقتك — البطاقة فوق شريط الكتابة مباشرة.</string>
     <string name="chat_tool_failed">الأداة ما قدراتش تدير هادشي.</string>
     <string name="chat_rate_limited">المحرك وصل لحدّه اللحظي للطلبات — استنّي شوية ثواني وعاود المحاولة</string>
     <string name="approval_needed">خاصها موافقتك</string>

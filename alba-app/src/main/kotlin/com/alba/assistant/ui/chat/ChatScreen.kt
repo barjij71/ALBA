@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import com.alba.assistant.ui.common.matteCard
 import com.alba.assistant.ui.common.surfaceBlock
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -436,8 +438,7 @@ fun ChatScreen(
         // While the keyboard is open the briefing steps aside
         // too — it is a morning greeting, not something worth
         // pushing his input (or an approval card) off-screen.
-        val imeVisible = androidx.compose.foundation.layout.WindowInsets.ime
-            .getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+        val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         briefing?.takeIf { !imeVisible }?.let { lines ->
             Column(
                 modifier = Modifier

@@ -61,7 +61,7 @@
     <string name="settings_back">Back</string>
     <string name="settings_voice_language">Voice recognition language</string>
     <string name="voice_lang_darija">Moroccan Darija</string>
-    <string name="chat_tool_needs_approval">That action needs your approval first — approval cards are coming to this conversation soon.</string>
+    <string name="chat_tool_needs_approval">That action is waiting on your approval — the card sits just above the input bar.</string>
     <string name="chat_tool_failed">The tool could not do that.</string>
     <string name="chat_rate_limited">The engine hit its momentary request limit — give it a few seconds and try again.</string>
     <string name="approval_needed">Approval needed</string>
