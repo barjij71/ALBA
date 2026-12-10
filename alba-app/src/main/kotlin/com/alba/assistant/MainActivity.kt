@@ -288,6 +288,9 @@ private fun LockScreen(error: String?, onUnlock: () -> Unit) {
     }
 }
 
+/** Keyboard visibility, shared with screens that must step aside while he types. */
+val LocalImeVisible = androidx.compose.runtime.compositionLocalOf { false }
+
 @Composable
 private fun AlbaNavShell() {
     val navController = rememberNavController()
@@ -323,6 +326,9 @@ private fun AlbaNavShell() {
             }
         },
     ) { padding ->
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalImeVisible provides imeVisible,
+        ) {
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
@@ -391,6 +397,7 @@ private fun AlbaNavShell() {
             composable(Routes.SETTINGS) {
                 SettingsScreen()
             }
+        }
         }
     }
 }

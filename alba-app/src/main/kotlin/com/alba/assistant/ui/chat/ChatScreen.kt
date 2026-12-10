@@ -433,7 +433,12 @@ fun ChatScreen(
                 briefing = graph.briefingLines().takeIf { it.isNotEmpty() }
             }
         }
-        briefing?.let { lines ->
+        // While he types, the briefing steps aside — on a
+        // short screen it is tall enough to push the input
+        // (or an approval card) under the keyboard entirely
+        // (proven on the rig, 2026-12-10).
+        val imeVisible = com.alba.assistant.LocalImeVisible.current
+        briefing?.takeIf { !imeVisible }?.let { lines ->
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
