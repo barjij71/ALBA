@@ -45,7 +45,7 @@ class BriefingRoutineWorker(
             .importantSince(System.currentTimeMillis() - 24 * 60 * 60 * 1000L)
             .size
         val importantLine = if (important > 0) {
-            applicationContext.getString(
+            com.alba.assistant.settings.LanguageStore.wrap(applicationContext, com.alba.assistant.settings.LanguageStore.current(applicationContext)).getString(
                 R.string.briefing_important_notifications,
                 important,
             )
@@ -129,7 +129,7 @@ class BriefingRoutineWorker(
         )
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(
-                applicationContext.getString(R.string.briefing_notification_title),
+                com.alba.assistant.settings.LanguageStore.wrap(applicationContext, com.alba.assistant.settings.LanguageStore.current(applicationContext)).getString(R.string.briefing_notification_title),
             )
             .setContentText(text.lineSequence().firstOrNull().orEmpty())
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

@@ -25,7 +25,7 @@ class AgendaRoutineWorker(
         if (!access.canRead()) return Result.success()
         val events = access.todaysEvents()
         val text = if (events.isEmpty()) {
-            applicationContext.getString(R.string.chat_calendar_empty_today)
+            com.alba.assistant.settings.LanguageStore.wrap(applicationContext, com.alba.assistant.settings.LanguageStore.current(applicationContext)).getString(R.string.chat_calendar_empty_today)
         } else {
             events.take(4).joinToString(" · ") { "${it.timeLabel} ${it.title}" }
         }

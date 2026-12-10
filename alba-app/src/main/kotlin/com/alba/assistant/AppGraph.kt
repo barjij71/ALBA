@@ -44,6 +44,16 @@ class AppGraph private constructor(context: Context) {
 
     private val appContext = context.applicationContext
 
+    /**
+     * Tool answers speak the language he chose in the app,
+     * not the phone's system locale.
+     */
+    private val localized: android.content.Context
+        get() = com.alba.assistant.settings.LanguageStore.wrap(
+            appContext,
+            com.alba.assistant.settings.LanguageStore.current(appContext),
+        )
+
     val vault = KeystoreVault(context)
 
     private val transport = UrlConnectionTransport()
@@ -266,7 +276,7 @@ class AppGraph private constructor(context: Context) {
         registerTool(ToolDescriptor("notifications.recent", "Recent notifications")) {
             if (!com.alba.assistant.notify.AlbaNotificationListener.isEnabled(appContext)) {
                 ToolResult.Success(
-                    appContext.getString(R.string.chat_notifications_permission_needed),
+                    localized.getString(R.string.chat_notifications_permission_needed),
                 )
             } else {
                 val recent = com.alba.assistant.notify.NotificationStore(appContext)
@@ -278,7 +288,7 @@ class AppGraph private constructor(context: Context) {
                     .take(8)
                 if (recent.isEmpty()) {
                     ToolResult.Success(
-                        appContext.getString(R.string.chat_notifications_empty),
+                        localized.getString(R.string.chat_notifications_empty),
                     )
                 } else {
                     ToolResult.Success(
@@ -295,7 +305,7 @@ class AppGraph private constructor(context: Context) {
                                 entry.category ==
                                 com.alba.assistant.notify.NotificationTriage.Category.CODE
                             ) {
-                                appContext.getString(R.string.chat_notifications_code_masked)
+                                localized.getString(R.string.chat_notifications_code_masked)
                             } else {
                                 listOf(entry.title, entry.text)
                                     .filter { it.isNotBlank() }
@@ -318,11 +328,11 @@ class AppGraph private constructor(context: Context) {
             )
             if (totals.movements == 0) {
                 ToolResult.Success(
-                    appContext.getString(R.string.chat_expenses_empty),
+                    localized.getString(R.string.chat_expenses_empty),
                 )
             } else {
                 ToolResult.Success(
-                    appContext.getString(
+                    localized.getString(
                         R.string.chat_expenses_summary,
                         "%.2f".format(totals.outgoing),
                         "%.2f".format(totals.incoming),
@@ -342,12 +352,12 @@ class AppGraph private constructor(context: Context) {
         registerTool(ToolDescriptor("calendar.today", "Today's calendar")) {
             if (!calendarAccess.canRead()) {
                 ToolResult.Success(
-                    appContext.getString(R.string.chat_calendar_permission_needed),
+                    localized.getString(R.string.chat_calendar_permission_needed),
                 )
             } else {
                 val events = calendarAccess.todaysEvents()
                 if (events.isEmpty()) {
-                    ToolResult.Success(appContext.getString(R.string.chat_calendar_empty_today))
+                    ToolResult.Success(localized.getString(R.string.chat_calendar_empty_today))
                 } else {
                     ToolResult.Success(
                         events.joinToString("\n") { "• ${it.timeLabel} — ${it.title}" },
@@ -369,10 +379,10 @@ class AppGraph private constructor(context: Context) {
                     ToolResult.Failure("the reminder is missing its title or time")
                 !calendarAccess.canWrite() ->
                     ToolResult.Success(
-                        appContext.getString(R.string.chat_calendar_permission_needed),
+                        localized.getString(R.string.chat_calendar_permission_needed),
                     )
                 calendarAccess.createReminder(title, atMs) ->
-                    ToolResult.Success(appContext.getString(R.string.chat_reminder_set, title))
+                    ToolResult.Success(localized.getString(R.string.chat_reminder_set, title))
                 else ->
                     ToolResult.Failure("no writable calendar was found on this phone")
             }
@@ -389,7 +399,7 @@ class AppGraph private constructor(context: Context) {
             val hour = args["hour"]?.toIntOrNull()?.takeIf { it in 0..23 } ?: 8
             RoutineScheduler.scheduleDailyWeather(appContext, hour)
             ToolResult.Success(
-                appContext.getString(R.string.chat_routine_set, "%02d:00".format(hour)),
+                localized.getString(R.string.chat_routine_set, "%02d:00".format(hour)),
             )
         }
         // The second standing routine (Phase 6): his agenda,
@@ -404,7 +414,7 @@ class AppGraph private constructor(context: Context) {
             val hour = args["hour"]?.toIntOrNull()?.takeIf { it in 0..23 } ?: 8
             RoutineScheduler.scheduleDailyAgenda(appContext, hour)
             ToolResult.Success(
-                appContext.getString(R.string.chat_routine_agenda_set, "%02d:00".format(hour)),
+                localized.getString(R.string.chat_routine_agenda_set, "%02d:00".format(hour)),
             )
         }
         // The third standing routine (Phase 11): the
@@ -421,7 +431,7 @@ class AppGraph private constructor(context: Context) {
             val hour = args["hour"]?.toIntOrNull()?.takeIf { it in 0..23 } ?: 8
             RoutineScheduler.scheduleMorningBriefing(appContext, hour)
             ToolResult.Success(
-                appContext.getString(R.string.chat_routine_briefing_set, "%02d:00".format(hour)),
+                localized.getString(R.string.chat_routine_briefing_set, "%02d:00".format(hour)),
             )
         }
         // Reads a page's text — the planner's research step
@@ -458,7 +468,7 @@ class AppGraph private constructor(context: Context) {
                         }
                     when (match) {
                         null -> ToolResult.Success(
-                            appContext.getString(R.string.chat_app_not_found, name),
+                            localized.getString(R.string.chat_app_not_found, name),
                         )
                         else -> try {
                             val launch = android.content.Intent(android.content.Intent.ACTION_MAIN)
@@ -467,7 +477,7 @@ class AppGraph private constructor(context: Context) {
                                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                             appContext.startActivity(launch)
                             ToolResult.Success(
-                                appContext.getString(
+                                localized.getString(
                                     R.string.chat_app_opened,
                                     match.loadLabel(pm).toString(),
                                 ),
@@ -486,13 +496,13 @@ class AppGraph private constructor(context: Context) {
             when {
                 query.isEmpty() -> ToolResult.Failure("whose number?")
                 !hasContactsPermission() -> ToolResult.Success(
-                    appContext.getString(R.string.chat_contacts_permission_needed),
+                    localized.getString(R.string.chat_contacts_permission_needed),
                 )
                 else -> {
                     val found = searchContacts(query)
                     if (found.isEmpty()) {
                         ToolResult.Success(
-                            appContext.getString(R.string.chat_contacts_none, query),
+                            localized.getString(R.string.chat_contacts_none, query),
                         )
                     } else {
                         ToolResult.Success(found.joinToString("\n") { "• $it" })
@@ -558,7 +568,7 @@ class AppGraph private constructor(context: Context) {
         if (calendarAccess.canRead()) {
             val events = calendarAccess.todaysEvents()
             if (events.isEmpty()) {
-                lines += "📅 " + appContext.getString(R.string.chat_calendar_empty_today)
+                lines += "📅 " + localized.getString(R.string.chat_calendar_empty_today)
             } else {
                 events.take(4).forEach { lines += "📅 ${it.timeLabel} — ${it.title}" }
             }
@@ -567,7 +577,7 @@ class AppGraph private constructor(context: Context) {
             .importantSince(System.currentTimeMillis() - 24 * 60 * 60 * 1000L)
             .size
         if (important > 0) {
-            lines += "📬 " + appContext.getString(
+            lines += "📬 " + localized.getString(
                 R.string.briefing_important_notifications,
                 important,
             )
@@ -920,7 +930,7 @@ class AppGraph private constructor(context: Context) {
         arguments: Map<String, String>,
     ): ToolTaskOutcome {
         val descriptor = toolGateway.availableTools().firstOrNull { it.id == toolId }
-            ?: return ToolTaskOutcome.Failed(appContext.getString(R.string.chat_tool_failed))
+            ?: return ToolTaskOutcome.Failed(localized.getString(R.string.chat_tool_failed))
         val task = taskEngine.submit(
             sessionId = sessionId,
             title = descriptor.displayName,
@@ -938,7 +948,7 @@ class AppGraph private constructor(context: Context) {
             com.alba.core.task.TaskState.COMPLETED -> {
                 com.alba.assistant.diag.AlbaLog.info("Tool", "$toolId completed")
                 ToolTaskOutcome.Completed(
-                    finished.resultText ?: appContext.getString(R.string.chat_tool_failed),
+                    finished.resultText ?: localized.getString(R.string.chat_tool_failed),
                 )
             }
             com.alba.core.task.TaskState.WAITING_APPROVAL -> {
@@ -951,7 +961,7 @@ class AppGraph private constructor(context: Context) {
                     "$toolId ended ${finished.state}: ${finished.detail ?: "no detail"}",
                 )
                 ToolTaskOutcome.Failed(
-                    finished.detail ?: appContext.getString(R.string.chat_tool_failed),
+                    finished.detail ?: localized.getString(R.string.chat_tool_failed),
                 )
             }
         }
@@ -998,7 +1008,7 @@ class AppGraph private constructor(context: Context) {
             "executing plan of ${steps.size} steps: ${steps.joinToString { it.toolId }}",
         )
         val lines = mutableListOf(
-            appContext.getString(R.string.chat_plan_header, steps.size),
+            localized.getString(R.string.chat_plan_header, steps.size),
         )
         for (step in steps) {
             val name = toolGateway.availableTools()
@@ -1006,7 +1016,7 @@ class AppGraph private constructor(context: Context) {
             when (val outcome = runToolTask(sessionId, step.toolId, step.args)) {
                 is ToolTaskOutcome.Completed -> lines += "✓ $name: ${outcome.text}"
                 ToolTaskOutcome.WaitingApproval -> {
-                    lines += "⏸ $name: " + appContext.getString(R.string.chat_plan_waiting)
+                    lines += "⏸ $name: " + localized.getString(R.string.chat_plan_waiting)
                     break
                 }
                 is ToolTaskOutcome.Failed -> lines += "✗ $name: ${outcome.text}"
@@ -1052,7 +1062,7 @@ class AppGraph private constructor(context: Context) {
             if (router.switchTo(target)) {
                 val name = registry.registeredEngines()
                     .firstOrNull { it.id == target }?.displayName ?: target
-                return appContext.getString(R.string.chat_engine_switched, name)
+                return localized.getString(R.string.chat_engine_switched, name)
             }
         }
         toolReplyFor(sessionId, lastUserText)?.let { return it }
