@@ -74,6 +74,15 @@ import com.alba.assistant.ui.voice.VoiceScreen
  */
 class MainActivity : ComponentActivity() {
 
+    /**
+     * Whether the software keyboard is up, watched at the
+     * window (the Compose WindowInsets.ime property does not
+     * resolve in this Compose version; the platform listener
+     * is unambiguous). The bottom bar reads this and steps
+     * aside while he types.
+     */
+    val imeVisibleState = androidx.compose.runtime.mutableStateOf(false)
+
     companion object {
         /** Widget taps carry this: open straight into her voice screen. */
         const val EXTRA_OPEN_VOICE = "com.alba.assistant.OPEN_VOICE"
@@ -91,6 +100,11 @@ class MainActivity : ComponentActivity() {
         com.alba.assistant.diag.AlbaLog.init(this)
         com.alba.assistant.diag.AlbaLog.installCrashHandler()
         com.alba.assistant.diag.AlbaLog.info("App", "started")
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets ->
+            imeVisibleState.value =
+                insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime())
+            insets
+        }
         handleShareIntent(intent)
         // Her routines speak through notifications — ask once,
         // at first launch, the way any assistant must.
@@ -298,7 +312,7 @@ private fun AlbaNavShell() {
     // (proven on the rig, 2026-12-10: with the bar and the
     // briefing both present, the chat input vanished entirely
     // on a short screen).
-    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val imeVisible = (context as? MainActivity)?.imeVisibleState?.value ?: false
     Scaffold(
         bottomBar = {
             if (!imeVisible) {
