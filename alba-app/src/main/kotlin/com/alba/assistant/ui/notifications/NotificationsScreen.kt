@@ -302,11 +302,12 @@ private fun NotificationRow(entry: CapturedNotification) {
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(16.dp),
                     )
+                    val flagLabels = entry.scamFlags.map { flag ->
+                        stringResource(flagLabelRes(flag))
+                    }
                     Text(
                         text = stringResource(R.string.notify_flag_warning) +
-                            " · " + entry.scamFlags.joinToString(" · ") { flag ->
-                            stringResource(flagLabelRes(flag))
-                        },
+                            " · " + flagLabels.joinToString(" · "),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(start = 6.dp),
