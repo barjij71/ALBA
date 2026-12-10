@@ -104,8 +104,9 @@ object TermuxCommandRunner {
 
         val callbackIntent = Intent(context, TermuxResultReceiver::class.java)
             .putExtra(EXTRA_EXECUTION_ID, executionId)
-        val pendingFlags = PendingIntent.FLAG_ONE_SHOT or
+        val mutabilityFlag =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+        val pendingFlags = PendingIntent.FLAG_ONE_SHOT or mutabilityFlag
         val callback = PendingIntent.getBroadcast(
             context,
             executionId,
