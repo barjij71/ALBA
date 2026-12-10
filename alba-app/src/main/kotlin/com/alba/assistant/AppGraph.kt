@@ -815,9 +815,9 @@ class AppGraph private constructor(context: Context) {
         approvals = approvalBroker,
         verifier = ResultVerifier(),
         autoApprove = { task ->
-            autonomyStore.autoApproves(
-                task.payload[GatewayTaskExecutor.PAYLOAD_TOOL_KEY].orEmpty(),
-            )
+            val toolId = task.payload[GatewayTaskExecutor.PAYLOAD_TOOL_KEY].orEmpty()
+            // Arbitrary shell execution never inherits a standing auto-approve rule.
+            toolId != "termux.run" && autonomyStore.autoApproves(toolId)
         },
     )
 
@@ -1103,12 +1103,21 @@ class AppGraph private constructor(context: Context) {
     ): ToolTaskOutcome {
         val descriptor = toolGateway.availableTools().firstOrNull { it.id == toolId }
             ?: return ToolTaskOutcome.Failed(localized.getString(R.string.chat_tool_failed))
+        // The approval card must show the exact shell command, not
+        // merely the generic tool label. Never let a model-supplied detail
+        // field hide or replace the command the user is approving.
+        val taskArguments = if (toolId == "termux.run") {
+            val command = arguments["command"]?.trim().orEmpty()
+            arguments + ("detail" to "Termux command awaiting approval:\\n$command")
+        } else {
+            arguments
+        }
         val task = taskEngine.submit(
             sessionId = sessionId,
             title = descriptor.displayName,
             risk = GatewayTaskExecutor.riskFor(descriptor),
             requiredEvidence = GatewayTaskExecutor.requiredEvidence,
-            payload = GatewayTaskExecutor.payloadFor(toolId, arguments),
+            payload = GatewayTaskExecutor.payloadFor(toolId, taskArguments),
         )
         driveTasks()
         val finished = taskEngine.tasks
