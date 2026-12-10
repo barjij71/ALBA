@@ -341,6 +341,112 @@ class AppGraph private constructor(context: Context) {
                 )
             }
         }
+        // Her hands inside apps (Phase 13): reading the
+        // screen is free; acting on it parks at his
+        // approval card like every sensitive tool.
+        registerTool(ToolDescriptor("screen.read", "Read the screen")) {
+            val service = com.alba.assistant.access.AlbaAccessibilityService.instance
+            if (service == null) {
+                ToolResult.Success(
+                    localized.getString(R.string.chat_screen_permission_needed),
+                )
+            } else {
+                val live = service.readActiveWindow()
+                val snapshot =
+                    com.alba.assistant.access.AlbaAccessibilityService.lastOtherSnapshot
+                val chosen = when {
+                    live != null && live.packageName != appContext.packageName -> live
+                    snapshot != null -> snapshot
+                    else -> live
+                }
+                if (chosen == null || chosen.elements.isEmpty()) {
+                    ToolResult.Success(
+                        localized.getString(R.string.chat_screen_empty),
+                    )
+                } else {
+                    val lines = mutableListOf<String>()
+                    val ageMinutes =
+                        (System.currentTimeMillis() - chosen.timestampMs) / 60_000
+                    lines += if (chosen === snapshot && ageMinutes >= 1) {
+                        localized.getString(
+                            R.string.chat_screen_header_snapshot,
+                            chosen.appLabel,
+                            ageMinutes.toInt(),
+                        )
+                    } else {
+                        localized.getString(
+                            R.string.chat_screen_header,
+                            chosen.appLabel,
+                        )
+                    }
+                    com.alba.assistant.access.ScreenSummary
+                        .readableLines(chosen.elements)
+                        .forEach { lines += "• $it" }
+                    val tappable = com.alba.assistant.access.ScreenSummary
+                        .tappableLabels(chosen.elements)
+                    if (tappable.isNotEmpty()) {
+                        lines += localized.getString(
+                            R.string.chat_screen_tappable,
+                            tappable.joinToString(" · "),
+                        )
+                    }
+                    ToolResult.Success(lines.joinToString("\n"))
+                }
+            }
+        }
+        registerTool(
+            ToolDescriptor(
+                "screen.tap",
+                "Tap on screen",
+                com.alba.core.task.TaskRisk.SENSITIVE,
+            ),
+        ) { args ->
+            val service = com.alba.assistant.access.AlbaAccessibilityService.instance
+            val target = args["target"].orEmpty()
+            when {
+                service == null -> ToolResult.Success(
+                    localized.getString(R.string.chat_screen_permission_needed),
+                )
+                target.isBlank() -> ToolResult.Failure("no tap target")
+                else -> {
+                    val tapped = service.tapByName(target)
+                    if (tapped != null) {
+                        ToolResult.Success(
+                            localized.getString(R.string.chat_screen_tapped, tapped),
+                        )
+                    } else {
+                        ToolResult.Success(
+                            localized.getString(R.string.chat_screen_not_found, target),
+                        )
+                    }
+                }
+            }
+        }
+        registerTool(
+            ToolDescriptor(
+                "screen.scroll",
+                "Scroll the screen",
+                com.alba.core.task.TaskRisk.SENSITIVE,
+            ),
+        ) { args ->
+            val service = com.alba.assistant.access.AlbaAccessibilityService.instance
+            if (service == null) {
+                ToolResult.Success(
+                    localized.getString(R.string.chat_screen_permission_needed),
+                )
+            } else {
+                val down = args["direction"] != "up"
+                if (service.scroll(down)) {
+                    ToolResult.Success(
+                        localized.getString(R.string.chat_screen_scrolled),
+                    )
+                } else {
+                    ToolResult.Success(
+                        localized.getString(R.string.chat_screen_empty),
+                    )
+                }
+            }
+        }
         // Real weather from Open-Meteo — no key, no account.
         registerTool(ToolDescriptor("info.weather", "Weather")) { args ->
             fetchWeather(args["city"] ?: "Fes")
@@ -1460,6 +1566,11 @@ class AppGraph private constructor(context: Context) {
                 "and track his spending from bank notifications " +
                 "(«شحال صرفت؟») — all on-device, and you never repeat a " +
                 "verification code in chat. " +
+                "With his permission in Android's accessibility " +
+                "settings, you can also see the screen he is on " +
+                "(«شنو كاين في الشاشة؟») and, only after his approval " +
+                "on your card, tap («اضغط على…») or scroll inside " +
+                "apps for him. " +
                 "You switch " +
                 "your AI engine (Gemini, OpenAI, Anthropic, Groq, NVIDIA, " +
                 "or a provider he added) when he asks. " +

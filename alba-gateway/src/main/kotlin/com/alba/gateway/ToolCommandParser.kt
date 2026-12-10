@@ -78,6 +78,13 @@ object ToolCommandParser {
         if (isExpensesCommand(lower)) {
             return ToolCall(TOOL_EXPENSES, emptyMap())
         }
+        // Her hands inside apps (Phase 13): read the screen,
+        // tap by name, scroll — acting stays approval-gated.
+        if (isScreenReadCommand(lower)) {
+            return ToolCall(TOOL_SCREEN_READ, emptyMap())
+        }
+        parseScreenScroll(lower)?.let { return it }
+        parseScreenTap(text, lower)?.let { return it }
         parseYouTubeSearch(text, lower)?.let { return it }
         parseRememberCommand(text, lower)?.let { return it }
         if (isRecallCommand(lower)) {
@@ -123,6 +130,58 @@ object ToolCommandParser {
         "how much did i spend", "my expenses", "mes dépenses",
         "combien j'ai dépensé",
     )
+
+    private fun isScreenReadCommand(lower: String): Boolean =
+        listOf(
+            "شنو كاين في الشاشة", "شنو في الشاشة", "اش كاين في الشاشة",
+            "اقرأ الشاشة", "اقراي الشاشة", "شاشتي", "الشاشة شنو فيها",
+            "what's on my screen", "what is on my screen",
+            "what's on the screen", "what is on the screen",
+            "read my screen", "read the screen",
+            "lis mon écran", "lis l'écran", "sur mon écran",
+            "qu'est-ce qu'il y a sur l'écran",
+        ).any { lower.contains(it) }
+
+    private fun parseScreenScroll(lower: String): ToolCall? {
+        val down = listOf(
+            "مرر لتحت", "مرري لتحت", "نزل لتحت", "هبط لتحت",
+            "scroll down", "fais défiler vers le bas", "défile vers le bas",
+        ).any { lower.contains(it) }
+        val up = listOf(
+            "مرر لفوق", "مرري لفوق", "طلع لفوق", "رجع لفوق",
+            "scroll up", "fais défiler vers le haut", "défile vers le haut",
+        ).any { lower.contains(it) }
+        if (!down && !up) return null
+        val direction = if (down) "down" else "up"
+        return ToolCall(
+            TOOL_SCREEN_SCROLL,
+            mapOf("direction" to direction, "detail" to "Scroll $direction on screen"),
+        )
+    }
+
+    private fun parseScreenTap(text: String, lower: String): ToolCall? {
+        val prefixes = listOf(
+            "اضغطي على ", "اضغط على ", "كليكي على ", "انقر على ",
+            "tap on ", "tap ", "click on ", "click ", "press ",
+            "appuie sur ", "clique sur ",
+        )
+        for (prefix in prefixes) {
+            if (lower.startsWith(prefix)) {
+                val target = text.substring(prefix.length)
+                    .trim().trimEnd('.', '!', '؟', '?')
+                if (target.isNotEmpty() && target.length <= 60) {
+                    return ToolCall(
+                        TOOL_SCREEN_TAP,
+                        mapOf(
+                            "target" to target,
+                            "detail" to "Tap on screen: $target",
+                        ),
+                    )
+                }
+            }
+        }
+        return null
+    }
 
     private fun isExpensesCommand(lower: String): Boolean =
         expensePhrases.any { lower.contains(it) }
@@ -527,4 +586,7 @@ object ToolCommandParser {
     const val TOOL_ROUTINE_BRIEFING = "routine.morning_briefing"
     const val TOOL_NOTIFICATIONS = "notifications.recent"
     const val TOOL_EXPENSES = "expenses.summary"
+    const val TOOL_SCREEN_READ = "screen.read"
+    const val TOOL_SCREEN_TAP = "screen.tap"
+    const val TOOL_SCREEN_SCROLL = "screen.scroll"
 }

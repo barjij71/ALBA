@@ -877,6 +877,69 @@ fun SettingsScreen() {
                 }
             }
         }
+        // Screen hands (Phase 13): accessibility access so
+        // she can see the screen he is on and, only through
+        // his approval card, tap and scroll inside apps.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .surfaceBlock()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.access_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            Text(
+                text = stringResource(R.string.access_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+            )
+            var accessOn by remember {
+                mutableStateOf(
+                    com.alba.assistant.access.AlbaAccessibilityService
+                        .isEnabled(context),
+                )
+            }
+            val accessLifecycleOwner =
+                androidx.compose.ui.platform.LocalLifecycleOwner.current
+            androidx.compose.runtime.DisposableEffect(accessLifecycleOwner) {
+                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                        accessOn = com.alba.assistant.access
+                            .AlbaAccessibilityService.isEnabled(context)
+                    }
+                }
+                accessLifecycleOwner.lifecycle.addObserver(observer)
+                onDispose {
+                    accessLifecycleOwner.lifecycle.removeObserver(observer)
+                }
+            }
+            if (accessOn) {
+                Text(
+                    text = stringResource(R.string.access_granted),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            } else {
+                Button(
+                    onClick = {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.provider.Settings
+                                    .ACTION_ACCESSIBILITY_SETTINGS,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.padding(top = 12.dp),
+                ) {
+                    Text(stringResource(R.string.access_grant))
+                }
+            }
+        }
             }
             "security" -> {
         // App lock: fingerprint / device credential at start.

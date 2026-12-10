@@ -41,6 +41,7 @@ object AgentPlan {
         "web.read",
         "notifications.recent",
         "expenses.summary",
+        "screen.read",
     )
 
     private val explicitPhrases = listOf(
@@ -88,6 +89,7 @@ object AgentPlan {
         - web.read {"url":"<https url>"}
         - notifications.recent {}
         - expenses.summary {}
+        - screen.read {}
         Today is $todayLabel. If no tool is needed, reply {"steps":[]}.
         User request: $userText
         """.trimIndent()
