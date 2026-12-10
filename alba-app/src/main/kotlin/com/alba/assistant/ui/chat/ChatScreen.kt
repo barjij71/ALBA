@@ -124,20 +124,11 @@ fun ChatScreen(
                 }
             },
             pendingApprovals = graph.approvalBroker.pending,
-            onApprovalDecision = { approvalId, approved ->
-                // decide() suspends on the broker's mutex — it
-                // runs on the screen's scope, never blocking UI.
-                screenScope.launch {
-                    graph.approvalBroker.decide(
-                        approvalId,
-                        if (approved) {
-                            com.alba.core.approval.ApprovalDecision.APPROVED
-                        } else {
-                            com.alba.core.approval.ApprovalDecision.DENIED
-                        },
-                    )
-                }
-            },
+            // Decisions run on the view model's own scope
+            // (see ChatViewModel.approvalBroker): a composition
+            // scope captured here died on first navigation and
+            // silently swallowed every later decision.
+            approvalBroker = graph.approvalBroker,
             taskStates = graph.taskEngine.tasks,
             approvalDeniedReply = approvalDeniedText,
         )

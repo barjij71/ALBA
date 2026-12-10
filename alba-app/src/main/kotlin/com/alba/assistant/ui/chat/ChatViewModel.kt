@@ -78,6 +78,20 @@ class ChatViewModel(
     val pendingApprovals: StateFlow<List<com.alba.core.approval.PendingApproval>> =
         MutableStateFlow(emptyList()),
     private val onApprovalDecision: (String, Boolean) -> Unit = { _, _ -> },
+    /**
+     * The broker itself, when wired: decisions are launched
+     * on viewModelScope — NEVER on a composition scope. The
+     * old wiring captured the chat screen's
+     * rememberCoroutineScope in this view model's factory;
+     * that scope dies the first time he navigates away, while
+     * this view model (kept by the back stack) lives on — so
+     * every Approve/Deny after any navigation silently
+     * launched into a cancelled scope and the card never
+     * resolved (his phone, 2026-12-10 01:24; reproduced on
+     * the rig the same night: first visit approves, revisit
+     * is dead).
+     */
+    private val approvalBroker: com.alba.core.approval.ApprovalBroker? = null,
     /** The management engine's tasks, watched for approved results. */
     private val taskStates: StateFlow<List<com.alba.core.task.AlbaTask>> =
         MutableStateFlow(emptyList()),
@@ -125,7 +139,21 @@ class ChatViewModel(
 
     /** The user's decision on one approval card. */
     fun decideApproval(approvalId: String, approved: Boolean) {
-        onApprovalDecision(approvalId, approved)
+        val broker = approvalBroker
+        if (broker != null) {
+            viewModelScope.launch {
+                broker.decide(
+                    approvalId,
+                    if (approved) {
+                        com.alba.core.approval.ApprovalDecision.APPROVED
+                    } else {
+                        com.alba.core.approval.ApprovalDecision.DENIED
+                    },
+                )
+            }
+        } else {
+            onApprovalDecision(approvalId, approved)
+        }
     }
 
     private val _failedMessageIds = MutableStateFlow<Set<String>>(emptySet())

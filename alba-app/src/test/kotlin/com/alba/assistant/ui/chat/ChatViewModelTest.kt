@@ -4,6 +4,10 @@ import com.alba.core.session.SessionManager
 import com.alba.memory.InMemoryConversationStore
 import com.alba.memory.MessageAuthor
 import com.alba.voice.speech.ReplyProvider
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -181,6 +185,39 @@ class ChatViewModelTest {
         assertEquals(
             listOf("one", "reply", "two", "reply"),
             viewModel.messages.value.map { it.text },
+        )
+    }
+
+    @Test
+    fun `an approval decision reaches the broker on the view model scope`() = runBlocking {
+        // The 2026-12-10 dead-buttons bug: decisions were
+        // launched on the chat screen's composition scope,
+        // which dies on first navigation while this view
+        // model lives on — every later Approve/Deny silently
+        // did nothing. With the broker wired, the decision
+        // must land through viewModelScope alone.
+        val broker = com.alba.core.approval.ApprovalBroker()
+        val vm = ChatViewModel(
+            sessionManager = SessionManager(),
+            conversationStore = InMemoryConversationStore(),
+            pendingApprovals = broker.pending,
+            approvalBroker = broker,
+        )
+        val decision = async {
+            broker.request("task-1", "Daily weather routine", "every day at 07:00")
+        }
+        // Let the request register, then decide through the VM.
+        var pending = broker.pending.value
+        var guard = 0
+        while (pending.isEmpty() && guard++ < 100) {
+            delay(10)
+            pending = broker.pending.value
+        }
+        assertEquals(1, pending.size)
+        vm.decideApproval(pending.single().id, approved = true)
+        assertEquals(
+            com.alba.core.approval.ApprovalDecision.APPROVED,
+            withTimeout(5_000) { decision.await() },
         )
     }
 }
