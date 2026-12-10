@@ -297,8 +297,8 @@ private fun AlbaNavShell() {
     // (proven on the rig, 2026-12-10: with the bar and the
     // briefing both present, the chat input vanished entirely
     // on a short screen).
-    val imeVisible = androidx.compose.foundation.layout.WindowInsets
-        .isImeVisible
+    val imeVisible = androidx.compose.foundation.layout.WindowInsets.ime
+        .getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
     Scaffold(
         bottomBar = {
             if (!imeVisible) {

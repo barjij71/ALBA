@@ -436,8 +436,8 @@ fun ChatScreen(
         // While the keyboard is open the briefing steps aside
         // too — it is a morning greeting, not something worth
         // pushing his input (or an approval card) off-screen.
-        val imeVisible = androidx.compose.foundation.layout.WindowInsets
-            .isImeVisible
+        val imeVisible = androidx.compose.foundation.layout.WindowInsets.ime
+            .getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
         briefing?.takeIf { !imeVisible }?.let { lines ->
             Column(
                 modifier = Modifier
