@@ -87,6 +87,9 @@ class WakeListenerService : Service() {
             }
             if (hardFailures >= 3) {
                 AlbaLog.warn("Voice", "wake ears stopped: no usable speech recognizer")
+                // The toggle must tell the truth too.
+                com.alba.assistant.settings.VoiceStore(this)
+                    .setWakeServiceEnabled(false)
                 stopSelf()
                 return
             }
