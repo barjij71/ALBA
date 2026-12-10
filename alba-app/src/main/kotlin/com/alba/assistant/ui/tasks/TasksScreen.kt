@@ -185,7 +185,13 @@ fun TasksScreen(onOpenAutomations: () -> Unit) {
                             onClick = {
                                 scope.launch {
                                     graph.taskEngine.retry(task.id)
-                                    graph.taskEngine.processQueue()
+                                    // The queue is driven on
+                                    // the graph's engine scope —
+                                    // a retried sensitive task
+                                    // parks at the approval gate
+                                    // without holding this
+                                    // screen's scope hostage.
+                                    graph.driveTasks()
                                     tick++
                                 }
                             },

@@ -578,6 +578,31 @@ class AppGraph private constructor(context: Context) {
         },
     )
 
+    /** The engine's driver seat: queue processing lives here, on a scope that outlives every screen and every chat turn. */
+    private val engineScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default,
+    )
+
+    /**
+     * Drives the task queue on [engineScope] — NEVER inline
+     * in the caller's coroutine. processQueue() runs a
+     * sensitive task by suspending inside the approval
+     * request; called inline from runToolTask, the caller's
+     * "wait for the outcome" only started after the decision
+     * had already been made, so a parked task never surfaced
+     * as parked: the reply coroutine hung at the gate, the
+     * conversation's placeholder stayed empty (a permanent
+     * empty bubble if the process died there), and the result
+     * was then reported twice — once by the reply flow and
+     * once by the task collector (his phone and the rig,
+     * 2026-12-10). Driven from here, the wait observes
+     * WAITING_APPROVAL as designed and the collector is the
+     * single reporter of the outcome.
+     */
+    fun driveTasks() {
+        engineScope.launch { taskEngine.processQueue() }
+    }
+
     init {
         sessionManager.startNewSession()
         // Durable task history: every task that reaches a
@@ -804,7 +829,7 @@ class AppGraph private constructor(context: Context) {
             requiredEvidence = GatewayTaskExecutor.requiredEvidence,
             payload = GatewayTaskExecutor.payloadFor(toolId, arguments),
         )
-        taskEngine.processQueue()
+        driveTasks()
         val finished = taskEngine.tasks
             .first { list ->
                 list.firstOrNull { it.id == task.id }?.state in TERMINAL_TASK_STATES
