@@ -36,6 +36,13 @@ class VoiceStore(context: Context) {
         prefs.edit().putBoolean(KEY_WAKE_WORD, enabled).apply()
     }
 
+    /** Always-present wake ears service (Phase 16). */
+    fun wakeServiceEnabled(): Boolean = prefs.getBoolean(KEY_WAKE_SERVICE, false)
+
+    fun setWakeServiceEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_WAKE_SERVICE, enabled).apply()
+    }
+
     companion object {
         const val DEFAULT_TAG = "ar-MA"
         const val TAG_DARIJA = "ar-MA"
@@ -45,6 +52,7 @@ class VoiceStore(context: Context) {
         private const val PREFS_NAME = "alba_voice"
         private const val KEY_RECOGNITION_TAG = "recognition_tag"
         private const val KEY_WAKE_WORD = "wake_word_enabled"
+        private const val KEY_WAKE_SERVICE = "wake_service_enabled"
         private const val KEY_SPEECH_RATE = "speech_rate"
     }
 }

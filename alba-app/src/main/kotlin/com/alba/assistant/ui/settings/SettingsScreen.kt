@@ -940,6 +940,51 @@ fun SettingsScreen() {
                 }
             }
         }
+        // Wake ears (Phase 16): always-present listening for
+        // her name, foreground service with a persistent
+        // notification, only while his toggle is on.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .surfaceBlock()
+                .padding(16.dp),
+        ) {
+            val wakeStore = remember {
+                com.alba.assistant.settings.VoiceStore(context)
+            }
+            var wakeOn by remember {
+                mutableStateOf(wakeStore.wakeServiceEnabled())
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.wake_ears_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.wake_ears_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                            .copy(alpha = 0.75f),
+                    )
+                }
+                Switch(
+                    checked = wakeOn,
+                    onCheckedChange = { enabled ->
+                        wakeOn = enabled
+                        wakeStore.setWakeServiceEnabled(enabled)
+                        if (enabled) {
+                            com.alba.assistant.voice.WakeListenerService
+                                .start(context)
+                        } else {
+                            com.alba.assistant.voice.WakeListenerService
+                                .stop(context)
+                        }
+                    },
+                )
+            }
+        }
             }
             "security" -> {
         // App lock: fingerprint / device credential at start.

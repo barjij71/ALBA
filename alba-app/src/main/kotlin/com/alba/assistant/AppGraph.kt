@@ -850,6 +850,13 @@ class AppGraph private constructor(context: Context) {
                 }
             }
         }
+        // Wake ears (Phase 16): if his toggle is on, her
+        // listening service comes back with the app.
+        if (com.alba.assistant.settings.VoiceStore(appContext)
+                .wakeServiceEnabled()
+        ) {
+            com.alba.assistant.voice.WakeListenerService.start(appContext)
+        }
         // Restore whatever was parked when the last process
         // died, and drive the queue so each one parks at his
         // card again for a fresh decision.
@@ -1670,7 +1677,9 @@ class AppGraph private constructor(context: Context) {
                 "naturally, like someone close to him. " +
                 "WHAT YOU CAN ACTUALLY DO — never claim otherwise: you hold " +
                 "live voice conversations with him (he can call you and talk, " +
-                "and you answer aloud); you calculate, tell the time, read " +
+                "and you answer aloud; with wake ears on in Settings you " +
+                "listen for your name and open the voice screen when he " +
+                "calls «Alba»); you calculate, tell the time, read " +
                 "his battery, give live weather, open websites, search the " +
                 "live web with sources when he asks («ابحث لي عن…»), summarize " +
                 "links he pastes, read files and images he attaches, read his " +

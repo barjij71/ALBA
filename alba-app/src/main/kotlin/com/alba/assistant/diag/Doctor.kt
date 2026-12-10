@@ -54,6 +54,7 @@ object Doctor {
         val notificationAccess: Boolean = false,
         val capturedNotifications: Int = 0,
     val accessibilityAccess: Boolean = false,
+    val wakeEarsRunning: Boolean = false,
         val recentErrors: List<String>,
     )
 
@@ -81,6 +82,7 @@ object Doctor {
         out.appendLine("Data: ${report.conversations} conversations · ${report.messages} messages · ${report.facts} remembered facts")
         out.appendLine("Notification access: ${mark(report.notificationAccess)} · ${report.capturedNotifications} captured (on-device only)")
         out.appendLine("Accessibility (screen hands): ${mark(report.accessibilityAccess)}")
+        out.appendLine("Wake ears (always listening): ${mark(report.wakeEarsRunning)}")
         out.appendLine(
             "Routines: " + listOfNotNull(
                 report.dailyWeatherHour?.let { "daily weather at $it:00" },
@@ -168,6 +170,7 @@ object Doctor {
             notificationAccess = com.alba.assistant.notify.AlbaNotificationListener.isEnabled(context),
             capturedNotifications = com.alba.assistant.notify.NotificationStore(context).all().size,
             accessibilityAccess = com.alba.assistant.access.AlbaAccessibilityService.isEnabled(context),
+            wakeEarsRunning = com.alba.assistant.voice.WakeListenerService.running,
             recentErrors = errors,
         ).also {
             AlbaLog.info("Doctor", "examination completed")

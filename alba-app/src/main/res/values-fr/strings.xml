@@ -94,6 +94,11 @@
     <string name="settings_read_aloud_hint">ALBA lit ses réponses de chat dès leur arrivée</string>
     <string name="voice_wake_word">Réveil par le nom</string>
     <string name="voice_wake_word_hint">Sur cet écran, dire « Alba » lance une conversation en direct</string>
+    <string name="wake_ears_title">Oreilles d’éveil — toujours à l’écoute de son nom</string>
+    <string name="wake_ears_hint">Dites « Alba » n’importe où et elle ouvre l’écran vocal. Une notification permanente le montre ; désactivez ici à tout moment.</string>
+    <string name="wake_channel_name">Oreilles d’éveil</string>
+    <string name="wake_notification_title">ALBA écoute son nom</string>
+    <string name="wake_notification_text">Dites « Alba » pour parler. Désactivation dans Réglages, Intégrations.</string>
     <string name="widget_talk">Parler à ALBA</string>
     <string name="chat_calendar_permission_needed">J\'ai besoin de l\'accès au calendrier pour cela — accordez-le dans Réglages, Accès au calendrier.</string>
     <string name="chat_calendar_empty_today">Rien à votre calendrier aujourd\'hui.</string>

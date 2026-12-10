@@ -94,6 +94,11 @@
     <string name="settings_read_aloud_hint">ألبا كتقرا ردود المحادثة بصوتها ملي كيوصلو</string>
     <string name="voice_wake_word">النداء بالاسم</string>
     <string name="voice_wake_word_hint">ملي هاد الشاشة محلولة، قول «ألبا» باش تبدا محادثة حية</string>
+    <string name="wake_ears_title">أذنا الاستيقاظ — كتسمع لاسمها دائمًا</string>
+    <string name="wake_ears_hint">قول «ألبا» في أي بلاصة وهي تحل شاشة الصوت. إشعار دائم كيبين ملي كتسمع؛ طفيها من هنا في أي وقت.</string>
+    <string name="wake_channel_name">أذنا الاستيقاظ</string>
+    <string name="wake_notification_title">ألبا كتسمع لاسمها</string>
+    <string name="wake_notification_text">قول «ألبا» باش تهضر معها. الطفيان في الإعدادات، التكاملات.</string>
     <string name="widget_talk">تحدث مع ألبا</string>
     <string name="chat_calendar_permission_needed">خاصني إذن التقويم لهذا — تقدر تعطيه في الإعدادات، الوصول إلى التقويم</string>
     <string name="chat_calendar_empty_today">ما عندك حتى موعد اليوم</string>

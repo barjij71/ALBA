@@ -203,7 +203,7 @@ class VoiceViewModel(
                     )
                     break
                 }
-                if (heard != null && heard.lowercase().contains("alba")) {
+                if (heard != null && com.alba.voice.speech.WakeWord.matches(heard)) {
                     startLive()
                 }
                 kotlinx.coroutines.delay(350)
