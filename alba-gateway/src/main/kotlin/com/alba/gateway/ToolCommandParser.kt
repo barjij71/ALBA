@@ -50,6 +50,10 @@ object ToolCommandParser {
         if (text.isEmpty()) return null
         val lower = text.lowercase()
 
+        // Explicit shell requests take precedence over keyword tools:
+        // the command itself may mention words like "battery" or "time".
+        parseTermuxCommand(text, lower)?.let { return it }
+
         if (batteryWords.any { lower.contains(it) }) {
             return ToolCall(TOOL_BATTERY, emptyMap())
         }
@@ -58,7 +62,6 @@ object ToolCommandParser {
         }
 
         parseAppCommand(text, lower)?.let { return it }
-        parseTermuxCommand(text, lower)?.let { return it }
 
         for (prefix in openPrefixes) {
             if (lower.startsWith(prefix)) {
@@ -135,7 +138,7 @@ object ToolCommandParser {
             mapOf(
                 "command" to command,
                 "workdir" to "~/",
-                "detail" to "Run this command in Termux after approval:\\n$command",
+                "detail" to "Run this command in Termux after approval:\n$command",
             ),
         )
     }
