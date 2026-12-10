@@ -51,6 +51,11 @@ class ToolCommandParserTest {
         assertEquals("termux.run", english?.toolId)
         assertEquals("python --version", english?.arguments?.get("command"))
 
+        // Tool keywords inside the shell command must not steal the request.
+        val keyword = ToolCommandParser.parse("run in termux: echo battery && date")
+        assertEquals("termux.run", keyword?.toolId)
+        assertEquals("echo battery && date", keyword?.arguments?.get("command"))
+
         assertNull(ToolCommandParser.parse("I installed Termux yesterday"))
     }
 
