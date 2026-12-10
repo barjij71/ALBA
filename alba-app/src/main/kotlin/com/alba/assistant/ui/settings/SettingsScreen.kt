@@ -816,6 +816,67 @@ fun SettingsScreen() {
                 }
             }
         }
+        // Notification access (Phase 12): her ear on the
+        // shade — triage, scam flags, spending from bank
+        // notifications. The grant lives in Android's own
+        // settings; she only opens the door, he decides.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .surfaceBlock()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.notifications_access_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            Text(
+                text = stringResource(R.string.notifications_access_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+            )
+            var notifyAccess by remember {
+                mutableStateOf(
+                    com.alba.assistant.notify.AlbaNotificationListener.isEnabled(context),
+                )
+            }
+            val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+            androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                        notifyAccess =
+                            com.alba.assistant.notify.AlbaNotificationListener
+                                .isEnabled(context)
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
+            if (notifyAccess) {
+                Text(
+                    text = stringResource(R.string.notifications_access_granted),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            } else {
+                Button(
+                    onClick = {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.provider.Settings
+                                    .ACTION_NOTIFICATION_LISTENER_SETTINGS,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.padding(top = 12.dp),
+                ) {
+                    Text(stringResource(R.string.notifications_access_grant))
+                }
+            }
+        }
             }
             "security" -> {
         // App lock: fingerprint / device credential at start.

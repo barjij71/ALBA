@@ -234,6 +234,7 @@ private object Routes {
     const val VOICE = "voice"
     const val TASKS = "tasks"
     const val AUTOMATIONS = "automations"
+    const val NOTIFICATIONS = "notifications"
     const val SETTINGS = "settings"
 }
 
@@ -387,11 +388,19 @@ private fun AlbaNavShell() {
             composable(Routes.TASKS) {
                 com.alba.assistant.ui.tasks.TasksScreen(
                     onOpenAutomations = { navController.navigateTo(Routes.AUTOMATIONS) },
+                    onOpenNotifications = { navController.navigateTo(Routes.NOTIFICATIONS) },
                 )
             }
             composable(Routes.AUTOMATIONS) {
                 com.alba.assistant.ui.automation.AutomationsScreen(
                     onOpenTasks = { navController.navigateTo(Routes.TASKS) },
+                    onOpenNotifications = { navController.navigateTo(Routes.NOTIFICATIONS) },
+                )
+            }
+            composable(Routes.NOTIFICATIONS) {
+                com.alba.assistant.ui.notifications.NotificationsScreen(
+                    onOpenTasks = { navController.navigateTo(Routes.TASKS) },
+                    onOpenAutomations = { navController.navigateTo(Routes.AUTOMATIONS) },
                 )
             }
             composable(Routes.SETTINGS) {
@@ -456,7 +465,8 @@ private fun DawnBottomBar(
                 icon = Icons.Filled.Assignment,
                 label = stringResource(R.string.nav_tasks),
                 selected = currentRoute == Routes.TASKS ||
-                    currentRoute == Routes.AUTOMATIONS,
+                    currentRoute == Routes.AUTOMATIONS ||
+                    currentRoute == Routes.NOTIFICATIONS,
                 onClick = { onNavigate(Routes.TASKS) },
             )
             DawnNavItem(

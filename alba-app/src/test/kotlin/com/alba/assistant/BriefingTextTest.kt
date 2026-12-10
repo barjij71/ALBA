@@ -21,6 +21,18 @@ class BriefingTextTest {
     }
 
     @Test
+    fun `the important-notifications line is a count, never content`() {
+        val lines = BriefingText.lines(
+            weather = null,
+            events = emptyList(),
+            fact = null,
+            importantLine = "3 important notifications since yesterday",
+        )
+        assertEquals(1, lines.size)
+        assertTrue(lines.single().contains("3 important"))
+    }
+
+    @Test
     fun `missing sources are absent, never padded`() {
         assertEquals(
             listOf("📅 09:00 Dentist"),

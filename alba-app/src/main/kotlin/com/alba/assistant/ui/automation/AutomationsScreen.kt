@@ -44,7 +44,7 @@ import com.alba.assistant.ui.common.surfaceBlock
  * governed.
  */
 @Composable
-fun AutomationsScreen(onOpenTasks: () -> Unit) {
+fun AutomationsScreen(onOpenTasks: () -> Unit, onOpenNotifications: () -> Unit) {
     val context = LocalContext.current
     val routineStore = remember {
         com.alba.assistant.settings.RoutineStore(context)
@@ -67,9 +67,15 @@ fun AutomationsScreen(onOpenTasks: () -> Unit) {
             labels = listOf(
                 stringResource(R.string.nav_tasks),
                 stringResource(R.string.nav_automations),
+                stringResource(R.string.nav_notifications),
             ),
             selected = 1,
-            onSelect = { if (it == 0) onOpenTasks() },
+            onSelect = {
+                when (it) {
+                    0 -> onOpenTasks()
+                    2 -> onOpenNotifications()
+                }
+            },
             modifier = Modifier.padding(top = 14.dp),
         )
         Text(

@@ -263,6 +263,26 @@ class ToolCommandParserTest {
     }
 
     @Test
+    fun `notifications and expenses parse in Darija and English`() {
+        assertEquals(
+            "notifications.recent",
+            ToolCommandParser.parse("شنو وصلني اليوم؟")?.toolId,
+        )
+        assertEquals(
+            "notifications.recent",
+            ToolCommandParser.parse("what did I miss?")?.toolId,
+        )
+        assertEquals(
+            "expenses.summary",
+            ToolCommandParser.parse("شحال صرفت هاد الشهر؟")?.toolId,
+        )
+        assertEquals(
+            "expenses.summary",
+            ToolCommandParser.parse("how much did I spend this month?")?.toolId,
+        )
+    }
+
+    @Test
     fun `a daily weather routine parses with its hour`() {
         val call = ToolCommandParser.parse("قولي لي الطقس كل صباح على 7")
         assertEquals("routine.daily_weather", call?.toolId)

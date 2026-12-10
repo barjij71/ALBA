@@ -68,7 +68,7 @@ private fun taskStateLabel(state: TaskState): String = when (state) {
  * earlier sessions underneath.
  */
 @Composable
-fun TasksScreen(onOpenAutomations: () -> Unit) {
+fun TasksScreen(onOpenAutomations: () -> Unit, onOpenNotifications: () -> Unit) {
     val context = LocalContext.current
     val graph = remember { AppGraph.get(context) }
     val scope = rememberCoroutineScope()
@@ -125,9 +125,15 @@ fun TasksScreen(onOpenAutomations: () -> Unit) {
             labels = listOf(
                 stringResource(R.string.nav_tasks),
                 stringResource(R.string.nav_automations),
+                stringResource(R.string.nav_notifications),
             ),
             selected = 0,
-            onSelect = { if (it == 1) onOpenAutomations() },
+            onSelect = {
+                when (it) {
+                    1 -> onOpenAutomations()
+                    2 -> onOpenNotifications()
+                }
+            },
             modifier = Modifier.padding(top = 14.dp),
         )
         if (all.isEmpty()) {

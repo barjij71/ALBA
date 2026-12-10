@@ -36,6 +36,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Her ear on the shade (Phase 12): captures and
+             triages notifications on-device, only after his
+             explicit grant in Android's notification-access
+             settings. The BIND permission means only the
+             system can bind to it. -->
+        <service
+            android:name=".notify.AlbaNotificationListener"
+            android:label="@string/notify_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- Her home-screen widget: face + mic → voice screen. -->
         <receiver
             android:name=".AlbaWidgetProvider"

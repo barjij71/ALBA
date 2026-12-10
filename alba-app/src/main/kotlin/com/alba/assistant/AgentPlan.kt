@@ -39,6 +39,8 @@ object AgentPlan {
         "device.open_app",
         "contacts.search",
         "web.read",
+        "notifications.recent",
+        "expenses.summary",
     )
 
     private val explicitPhrases = listOf(
@@ -84,6 +86,8 @@ object AgentPlan {
         - device.open_app {"name":"<app name>"}
         - contacts.search {"query":"<person name>"}
         - web.read {"url":"<https url>"}
+        - notifications.recent {}
+        - expenses.summary {}
         Today is $todayLabel. If no tool is needed, reply {"steps":[]}.
         User request: $userText
         """.trimIndent()

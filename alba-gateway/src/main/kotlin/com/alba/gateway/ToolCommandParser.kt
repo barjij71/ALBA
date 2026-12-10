@@ -70,6 +70,14 @@ object ToolCommandParser {
             }
         }
 
+        // Her ear on the shade (Phase 12): what landed, and
+        // what he spent — both read from her local record.
+        if (isNotificationsCommand(lower)) {
+            return ToolCall(TOOL_NOTIFICATIONS, emptyMap())
+        }
+        if (isExpensesCommand(lower)) {
+            return ToolCall(TOOL_EXPENSES, emptyMap())
+        }
         parseYouTubeSearch(text, lower)?.let { return it }
         parseRememberCommand(text, lower)?.let { return it }
         if (isRecallCommand(lower)) {
@@ -99,6 +107,25 @@ object ToolCommandParser {
             ToolCall(TOOL_CALCULATOR, mapOf("expression" to it))
         }
     }
+
+    private val notificationPhrases = listOf(
+        "شنو وصلني", "شنو وصل", "الإشعارات", "الاشعارات",
+        "آخر الإشعارات", "what did i miss", "my notifications",
+        "recent notifications", "mes notifications",
+        "quoi de neuf",
+    )
+
+    private fun isNotificationsCommand(lower: String): Boolean =
+        notificationPhrases.any { lower.contains(it) }
+
+    private val expensePhrases = listOf(
+        "شحال صرفت", "كم صرفت", "مصاريفي", "مصروفاتي",
+        "how much did i spend", "my expenses", "mes dépenses",
+        "combien j'ai dépensé",
+    )
+
+    private fun isExpensesCommand(lower: String): Boolean =
+        expensePhrases.any { lower.contains(it) }
 
     private val appPrefixes = listOf(
         "افتح تطبيق", "افتحي تطبيق", "شغل تطبيق", "شغّل تطبيق",
@@ -498,4 +525,6 @@ object ToolCommandParser {
     const val TOOL_ROUTINE_WEATHER = "routine.daily_weather"
     const val TOOL_ROUTINE_AGENDA = "routine.daily_agenda"
     const val TOOL_ROUTINE_BRIEFING = "routine.morning_briefing"
+    const val TOOL_NOTIFICATIONS = "notifications.recent"
+    const val TOOL_EXPENSES = "expenses.summary"
 }

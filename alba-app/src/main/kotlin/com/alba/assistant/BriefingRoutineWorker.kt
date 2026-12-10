@@ -41,7 +41,18 @@ class BriefingRoutineWorker(
             }
         }
         val fact = FactsStore(applicationContext).all().firstOrNull()
-        val lines = BriefingText.lines(weather, events, fact)
+        val important = com.alba.assistant.notify.NotificationStore(applicationContext)
+            .importantSince(System.currentTimeMillis() - 24 * 60 * 60 * 1000L)
+            .size
+        val importantLine = if (important > 0) {
+            applicationContext.getString(
+                R.string.briefing_important_notifications,
+                important,
+            )
+        } else {
+            null
+        }
+        val lines = BriefingText.lines(weather, events, fact, importantLine)
         if (lines.isEmpty()) {
             AlbaLog.info("Briefing", "morning briefing skipped — nothing to report")
             return Result.success()
@@ -151,10 +162,14 @@ object BriefingText {
         weather: String?,
         events: List<String>,
         fact: String?,
+        importantLine: String? = null,
     ): List<String> {
         val lines = mutableListOf<String>()
         weather?.takeIf { it.isNotBlank() }?.let { lines += "🌤 $it" }
         events.forEach { lines += "📅 $it" }
+        // Count only — notification content (above all
+        // codes) never rides the briefing.
+        importantLine?.takeIf { it.isNotBlank() }?.let { lines += "📬 $it" }
         fact?.takeIf { it.isNotBlank() }?.let { lines += "💭 $it" }
         return lines
     }

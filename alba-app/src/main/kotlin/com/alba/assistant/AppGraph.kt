@@ -258,6 +258,79 @@ class AppGraph private constructor(context: Context) {
                 ToolResult.Success(facts.joinToString("\n") { "• $it" })
             }
         }
+        // Her ear on the shade (Phase 12): what landed, and
+        // what he spent — read from her on-device record.
+        // Codes are masked in chat: the full text lives only
+        // on the Notifications screen, behind his tap and
+        // the app lock, never in persisted chat history.
+        registerTool(ToolDescriptor("notifications.recent", "Recent notifications")) {
+            if (!com.alba.assistant.notify.AlbaNotificationListener.isEnabled(appContext)) {
+                ToolResult.Success(
+                    appContext.getString(R.string.chat_notifications_permission_needed),
+                )
+            } else {
+                val recent = com.alba.assistant.notify.NotificationStore(appContext)
+                    .recent(30)
+                    .filter {
+                        it.category !=
+                            com.alba.assistant.notify.NotificationTriage.Category.PROMO
+                    }
+                    .take(8)
+                if (recent.isEmpty()) {
+                    ToolResult.Success(
+                        appContext.getString(R.string.chat_notifications_empty),
+                    )
+                } else {
+                    ToolResult.Success(
+                        recent.joinToString("\n") { entry ->
+                            val icon = when (entry.category) {
+                                com.alba.assistant.notify.NotificationTriage.Category.MONEY -> "💳"
+                                com.alba.assistant.notify.NotificationTriage.Category.CODE -> "🔑"
+                                com.alba.assistant.notify.NotificationTriage.Category.DELIVERY -> "📦"
+                                com.alba.assistant.notify.NotificationTriage.Category.MESSAGE -> "💬"
+                                else -> "🔔"
+                            }
+                            val warn = if (entry.scamFlags.isNotEmpty()) " ⚠️" else ""
+                            val body = if (
+                                entry.category ==
+                                com.alba.assistant.notify.NotificationTriage.Category.CODE
+                            ) {
+                                appContext.getString(R.string.chat_notifications_code_masked)
+                            } else {
+                                listOf(entry.title, entry.text)
+                                    .filter { it.isNotBlank() }
+                                    .joinToString(" — ")
+                                    .take(140)
+                            }
+                            "$icon ${entry.appLabel}$warn: $body"
+                        },
+                    )
+                }
+            }
+        }
+        registerTool(ToolDescriptor("expenses.summary", "Spending summary")) {
+            val store = com.alba.assistant.notify.NotificationStore(appContext)
+            val now = java.util.Calendar.getInstance()
+            val totals = com.alba.assistant.notify.NotificationLedger.monthTotals(
+                store.all(),
+                now.get(java.util.Calendar.YEAR),
+                now.get(java.util.Calendar.MONTH) + 1,
+            )
+            if (totals.movements == 0) {
+                ToolResult.Success(
+                    appContext.getString(R.string.chat_expenses_empty),
+                )
+            } else {
+                ToolResult.Success(
+                    appContext.getString(
+                        R.string.chat_expenses_summary,
+                        "%.2f".format(totals.outgoing),
+                        "%.2f".format(totals.incoming),
+                        totals.movements,
+                    ),
+                )
+            }
+        }
         // Real weather from Open-Meteo — no key, no account.
         registerTool(ToolDescriptor("info.weather", "Weather")) { args ->
             fetchWeather(args["city"] ?: "Fes")
@@ -489,6 +562,15 @@ class AppGraph private constructor(context: Context) {
             } else {
                 events.take(4).forEach { lines += "📅 ${it.timeLabel} — ${it.title}" }
             }
+        }
+        val important = com.alba.assistant.notify.NotificationStore(appContext)
+            .importantSince(System.currentTimeMillis() - 24 * 60 * 60 * 1000L)
+            .size
+        if (important > 0) {
+            lines += "📬 " + appContext.getString(
+                R.string.briefing_important_notifications,
+                important,
+            )
         }
         factsStore.all().firstOrNull()?.let { lines += "💭 $it" }
         return lines
@@ -1362,6 +1444,12 @@ class AppGraph private constructor(context: Context) {
                 "(«افتح تطبيق…»), find phone numbers in his contacts " +
                 "(«رقم هاتف…»), read web pages, and carry out multi-step " +
                 "requests by planning tool steps and running them in order. " +
+                "With his permission in Android's notification-access " +
+                "settings, you read the notifications that land on his " +
+                "phone («شنو وصلني؟»), sort them, flag suspicious ones, " +
+                "and track his spending from bank notifications " +
+                "(«شحال صرفت؟») — all on-device, and you never repeat a " +
+                "verification code in chat. " +
                 "You switch " +
                 "your AI engine (Gemini, OpenAI, Anthropic, Groq, NVIDIA, " +
                 "or a provider he added) when he asks. " +
