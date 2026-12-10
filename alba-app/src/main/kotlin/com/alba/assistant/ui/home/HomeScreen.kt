@@ -77,6 +77,7 @@ fun HomeScreen(
     }
     val weatherHour = remember { routineStore.dailyWeatherHour() }
     val agendaHour = remember { routineStore.dailyAgendaHour() }
+    val briefingHour = remember { routineStore.morningBriefingHour() }
     val preferredId = graph.router.preferredEngineId()
     val engines = remember { graph.registry.registeredEngines() }
     val preferredEngine = preferredId?.let { id ->
@@ -258,7 +259,7 @@ fun HomeScreen(
                 actionLabel = stringResource(R.string.nav_automations),
                 onAction = onOpenAutomations,
             )
-            if (weatherHour == null && agendaHour == null) {
+            if (weatherHour == null && agendaHour == null && briefingHour == null) {
                 Text(
                     text = stringResource(R.string.settings_routine_none),
                     style = MaterialTheme.typography.bodyMedium,
@@ -279,6 +280,15 @@ fun HomeScreen(
                     AlbaRow(
                         title = stringResource(
                             R.string.settings_routine_daily_agenda,
+                            "%02d:00".format(hour),
+                        ),
+                        onClick = onOpenAutomations,
+                    )
+                }
+                briefingHour?.let { hour ->
+                    AlbaRow(
+                        title = stringResource(
+                            R.string.settings_routine_daily_briefing,
                             "%02d:00".format(hour),
                         ),
                         onClick = onOpenAutomations,

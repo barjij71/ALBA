@@ -1,6 +1,7 @@
 package com.alba.assistant.ui.automation
 
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
@@ -50,6 +51,7 @@ fun AutomationsScreen(onOpenTasks: () -> Unit) {
     }
     var weatherHour by remember { mutableStateOf(routineStore.dailyWeatherHour()) }
     var agendaHour by remember { mutableStateOf(routineStore.dailyAgendaHour()) }
+    var briefingHour by remember { mutableStateOf(routineStore.morningBriefingHour()) }
 
     Column(
         modifier = Modifier
@@ -76,7 +78,7 @@ fun AutomationsScreen(onOpenTasks: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             modifier = Modifier.padding(top = 4.dp),
         )
-        if (weatherHour == null && agendaHour == null) {
+        if (weatherHour == null && agendaHour == null && briefingHour == null) {
             Text(
                 text = stringResource(R.string.settings_routine_none),
                 style = MaterialTheme.typography.bodyMedium,
@@ -141,6 +143,38 @@ fun AutomationsScreen(onOpenTasks: () -> Unit) {
                     onClick = {
                         com.alba.assistant.RoutineScheduler.cancelDailyAgenda(context)
                         agendaHour = null
+                    },
+                ) {
+                    Text(stringResource(R.string.settings_routine_cancel))
+                }
+            }
+        }
+        briefingHour?.let { hour ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp)
+                    .surfaceBlock(radius = 18.dp)
+                    .padding(16.dp),
+            ) {
+                RoutineMedallion(
+                    icon = androidx.compose.material.icons.Icons.Filled.WbTwilight,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.settings_routine_daily_briefing,
+                        "%02d:00".format(hour),
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp),
+                )
+                OutlinedButton(
+                    onClick = {
+                        com.alba.assistant.RoutineScheduler.cancelMorningBriefing(context)
+                        briefingHour = null
                     },
                 ) {
                     Text(stringResource(R.string.settings_routine_cancel))

@@ -653,7 +653,8 @@ fun SettingsScreen() {
             val routineStore = remember { com.alba.assistant.settings.RoutineStore(context) }
             var weatherHour by remember { mutableStateOf(routineStore.dailyWeatherHour()) }
             var agendaHour by remember { mutableStateOf(routineStore.dailyAgendaHour()) }
-            if (weatherHour == null && agendaHour == null) {
+            var briefingHour by remember { mutableStateOf(routineStore.morningBriefingHour()) }
+            if (weatherHour == null && agendaHour == null && briefingHour == null) {
                 Text(
                     text = stringResource(R.string.settings_routine_none),
                     style = MaterialTheme.typography.bodyMedium,
@@ -697,6 +698,29 @@ fun SettingsScreen() {
                         onClick = {
                             com.alba.assistant.RoutineScheduler.cancelDailyAgenda(context)
                             agendaHour = null
+                        },
+                    ) {
+                        Text(stringResource(R.string.settings_routine_cancel))
+                    }
+                }
+            }
+            briefingHour?.let { hour ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 8.dp),
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.settings_routine_daily_briefing,
+                            "%02d:00".format(hour),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            com.alba.assistant.RoutineScheduler.cancelMorningBriefing(context)
+                            briefingHour = null
                         },
                     ) {
                         Text(stringResource(R.string.settings_routine_cancel))

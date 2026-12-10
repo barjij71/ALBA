@@ -182,7 +182,10 @@
     <string name="autonomy_trusted">Automatisation de confiance — actions sensibles sans demander</string>
     <string name="settings_automation_title">Centre d\'automatisation</string>
     <string name="settings_routine_daily_agenda">Agenda quotidien à %1$s</string>
+    <string name="settings_routine_daily_briefing">Briefing du matin à %1$s</string>
     <string name="chat_routine_agenda_set">C\'est fait — je vous apporterai votre agenda chaque jour à %1$s.</string>
+    <string name="chat_routine_briefing_set">C\'est fait — je vous apporterai votre briefing du matin chaque jour à %1$s.</string>
+    <string name="briefing_notification_title">Votre briefing du matin</string>
     <string name="nav_home">Accueil</string>
     <string name="nav_tasks">Tâches</string>
     <string name="nav_automations">Automatisations</string>

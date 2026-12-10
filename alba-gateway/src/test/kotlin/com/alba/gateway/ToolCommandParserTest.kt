@@ -240,6 +240,29 @@ class ToolCommandParserTest {
     }
 
     @Test
+    fun `a morning briefing routine parses apart from weather and agenda`() {
+        val call = ToolCommandParser.parse("عطيني ملخصي الصباحي كل يوم على 7")
+        assertEquals("routine.morning_briefing", call?.toolId)
+        assertEquals("7", call?.arguments?.get("hour"))
+        assertEquals(
+            "routine.morning_briefing",
+            ToolCommandParser.parse("give me a morning briefing every day at 6")?.toolId,
+        )
+        // A briefing that mentions the weather is still the
+        // briefing routine — it composes the weather in.
+        assertEquals(
+            "routine.morning_briefing",
+            ToolCommandParser.parse("ملخص الطقس كل صباح")?.toolId,
+        )
+        // A one-off summary request without a recurring
+        // phrase is not a routine at all.
+        assertEquals(
+            null,
+            ToolCommandParser.parse("عطيني ملخص هاد المقال")?.toolId,
+        )
+    }
+
+    @Test
     fun `a daily weather routine parses with its hour`() {
         val call = ToolCommandParser.parse("قولي لي الطقس كل صباح على 7")
         assertEquals("routine.daily_weather", call?.toolId)

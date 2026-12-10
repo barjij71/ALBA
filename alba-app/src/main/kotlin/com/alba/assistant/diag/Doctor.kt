@@ -50,6 +50,7 @@ object Doctor {
         val messages: Int,
         val facts: Int,
         val dailyWeatherHour: Int?,
+        val morningBriefingHour: Int?,
         val recentErrors: List<String>,
     )
 
@@ -76,7 +77,10 @@ object Doctor {
         out.appendLine("  recognition ${report.recognitionTag} · wake-by-name ${mark(report.wakeEnabled)} · read-aloud ${mark(report.readAloudEnabled)} · app lock ${mark(report.appLockEnabled)} · language ${report.language}")
         out.appendLine("Data: ${report.conversations} conversations · ${report.messages} messages · ${report.facts} remembered facts")
         out.appendLine(
-            "Routines: " + (report.dailyWeatherHour?.let { "daily weather at $it:00" } ?: "none"),
+            "Routines: " + listOfNotNull(
+                report.dailyWeatherHour?.let { "daily weather at $it:00" },
+                report.morningBriefingHour?.let { "morning briefing at $it:00" },
+            ).ifEmpty { listOf("none") }.joinToString(" · "),
         )
         out.appendLine()
         out.appendLine("Recent errors:")
@@ -155,6 +159,7 @@ object Doctor {
             messages = summaries.sumOf { it.messageCount },
             facts = graph.factsStore.all().size,
             dailyWeatherHour = RoutineStore(context).dailyWeatherHour(),
+            morningBriefingHour = RoutineStore(context).morningBriefingHour(),
             recentErrors = errors,
         ).also {
             AlbaLog.info("Doctor", "examination completed")

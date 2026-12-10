@@ -334,6 +334,23 @@ class AppGraph private constructor(context: Context) {
                 appContext.getString(R.string.chat_routine_agenda_set, "%02d:00".format(hour)),
             )
         }
+        // The third standing routine (Phase 11): the
+        // morning briefing — she speaks first, composing
+        // weather, agenda and a remembered fact into one
+        // notification at the chosen hour.
+        registerTool(
+            ToolDescriptor(
+                "routine.morning_briefing",
+                "Morning briefing routine",
+                com.alba.core.task.TaskRisk.SENSITIVE,
+            ),
+        ) { args ->
+            val hour = args["hour"]?.toIntOrNull()?.takeIf { it in 0..23 } ?: 8
+            RoutineScheduler.scheduleMorningBriefing(appContext, hour)
+            ToolResult.Success(
+                appContext.getString(R.string.chat_routine_briefing_set, "%02d:00".format(hour)),
+            )
+        }
         // Reads a page's text — the planner's research step
         // (Phase 7). Same fetcher the link summarizer uses;
         // the output is the page's own words, capped.
@@ -1340,7 +1357,8 @@ class AppGraph private constructor(context: Context) {
                 "live web with sources when he asks («ابحث لي عن…»), summarize " +
                 "links he pastes, read files and images he attaches, read his " +
                 "calendar for today, set reminders he approves («ذكرني غدا…»), " +
-                "run daily weather and agenda routines, open apps he names " +
+                "run daily weather and agenda routines and a morning briefing routine that " +
+                "brings him his day before he asks, open apps he names " +
                 "(«افتح تطبيق…»), find phone numbers in his contacts " +
                 "(«رقم هاتف…»), read web pages, and carry out multi-step " +
                 "requests by planning tool steps and running them in order. " +

@@ -424,6 +424,20 @@ object ToolCommandParser {
                 ),
             )
         }
+        // The morning briefing (Phase 11) is checked before
+        // weather: «ملخص الطقس كل صباح» asks for the composed
+        // briefing, not the bare forecast routine.
+        val briefingWords = listOf("ملخص", "إيجاز", "briefing", "résumé", "resume")
+        if (briefingWords.any { lower.contains(it) }) {
+            return ToolCall(
+                TOOL_ROUTINE_BRIEFING,
+                mapOf(
+                    "hour" to hour.toString(),
+                    "detail" to "Morning briefing routine — every day at " +
+                        hour.toString().padStart(2, '0') + ":00",
+                ),
+            )
+        }
         val weatherWords = listOf("الطقس", "weather", "météo", "meteo")
         if (weatherWords.none { lower.contains(it) }) return null
         return ToolCall(
@@ -483,4 +497,5 @@ object ToolCommandParser {
     const val TOOL_REMINDER = "calendar.remind"
     const val TOOL_ROUTINE_WEATHER = "routine.daily_weather"
     const val TOOL_ROUTINE_AGENDA = "routine.daily_agenda"
+    const val TOOL_ROUTINE_BRIEFING = "routine.morning_briefing"
 }

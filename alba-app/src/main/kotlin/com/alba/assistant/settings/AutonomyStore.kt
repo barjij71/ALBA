@@ -42,12 +42,13 @@ class AutonomyStore(context: Context) {
     fun autoApproves(toolId: String): Boolean = when (level()) {
         AutonomyLevel.ASSISTED -> false
         AutonomyLevel.SUPERVISED ->
-            toolId in setOf("calendar.remind", "routine.daily_weather", "routine.daily_agenda")
+            toolId in setOf("calendar.remind", "routine.daily_weather", "routine.daily_agenda", "routine.morning_briefing")
         AutonomyLevel.ADVANCED ->
             toolId in setOf(
                 "calendar.remind",
                 "routine.daily_weather",
                 "routine.daily_agenda",
+                "routine.morning_briefing",
                 "device.open_url",
             )
         AutonomyLevel.TRUSTED -> true
