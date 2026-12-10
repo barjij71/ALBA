@@ -28,7 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alba.assistant.AppGraph
 import com.alba.assistant.R
-import com.alba.assistant.ui.common.matteCard
+import com.alba.assistant.ui.common.surfaceBlock
 
 /**
  * Memory management (JARVIS program Phase 2): everything
@@ -81,7 +81,7 @@ fun MemoryScreen(onBack: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp)
-                        .matteCard()
+                        .surfaceBlock()
                         .padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

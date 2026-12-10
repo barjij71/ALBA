@@ -1,5 +1,18 @@
 package com.alba.assistant.ui.settings
 
+import com.alba.assistant.ui.common.surfaceBlock
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Autorenew
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -45,7 +58,6 @@ import com.alba.assistant.AppGraph
 import com.alba.assistant.R
 import com.alba.assistant.settings.AppLanguage
 import com.alba.assistant.settings.LanguageStore
-import com.alba.assistant.ui.common.matteCard
 
 /**
  * Settings hub: the language switcher (EN / AR / FR, applied by
@@ -63,6 +75,7 @@ fun SettingsScreen() {
     var showMemory by remember { mutableStateOf(false) }
     var showTasks by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf<String?>(null) }
+    var settingsQuery by remember { mutableStateOf("") }
     var usageTick by remember { mutableStateOf(0) }
     val graph = remember { AppGraph.get(context) }
     val settingsViewModel: SettingsViewModel = viewModel { SettingsViewModel(graph) }
@@ -144,7 +157,52 @@ fun SettingsScreen() {
         }
         when (category) {
             null -> {
-                listOf(
+                // Phase 10: settings search — a real filter
+                // over the eleven categories by their own
+                // localized titles and hints.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp)
+                        .surfaceBlock(radius = 28.dp)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        modifier = Modifier.size(20.dp),
+                    )
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = settingsQuery,
+                        onValueChange = { settingsQuery = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(
+                            com.alba.assistant.theme.NebulaPrimary,
+                        ),
+                        decorationBox = { inner ->
+                            Box {
+                                if (settingsQuery.isEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.settings_search_hint),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                            .copy(alpha = 0.5f),
+                                    )
+                                }
+                                inner()
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 10.dp),
+                    )
+                }
+                val allCategories = listOf(
                     Triple("general", R.string.cat_general, R.string.cat_general_hint),
                     Triple("ai", R.string.cat_ai, R.string.cat_ai_hint),
                     Triple("memory", R.string.cat_memory, R.string.settings_memory_hint),
@@ -156,17 +214,31 @@ fun SettingsScreen() {
                     Triple("backup", R.string.cat_backup, R.string.cat_backup_hint),
                     Triple("diagnostics", R.string.cat_diagnostics, R.string.cat_diagnostics_hint),
                     Triple("about", R.string.cat_about, R.string.cat_about_hint),
-                ).forEach { (id, titleRes, hintRes) ->
+                )
+                val query = settingsQuery.trim()
+                val visibleCategories = if (query.isEmpty()) {
+                    allCategories
+                } else {
+                    allCategories.filter { (_, titleRes, hintRes) ->
+                        stringResource(titleRes).contains(query, ignoreCase = true) ||
+                            stringResource(hintRes).contains(query, ignoreCase = true)
+                    }
+                }
+                visibleCategories.forEach { (id, titleRes, hintRes) ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 16.dp)
-                            .matteCard()
+                            .padding(top = 12.dp)
                             .clickable { category = id }
-                            .padding(16.dp),
+                            .padding(horizontal = 4.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        CategoryMedallion(id)
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 14.dp),
+                        ) {
                             Text(
                                 text = stringResource(titleRes),
                                 style = MaterialTheme.typography.titleMedium,
@@ -190,7 +262,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 24.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -252,7 +324,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -314,7 +386,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .clickable { showProviders = true }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -341,7 +413,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -392,7 +464,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .clickable { showMemory = true }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -421,7 +493,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -457,7 +529,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -492,7 +564,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -525,7 +597,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -570,7 +642,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -641,7 +713,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -685,7 +757,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -729,7 +801,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             val lockStore = remember { com.alba.assistant.settings.LockStore(context) }
@@ -790,7 +862,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -863,7 +935,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .clickable { showTasks = true }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -890,7 +962,7 @@ fun SettingsScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .clickable { showDiag = true }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -917,7 +989,7 @@ fun SettingsScreen() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 24.dp)
-                        .matteCard()
+                        .surfaceBlock()
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -950,5 +1022,37 @@ fun SettingsScreen() {
                 }
             }
         }
+    }
+}
+
+/** A settings category's identity: its icon on a tinted disc. */
+@Composable
+private fun CategoryMedallion(id: String) {
+    val icon = when (id) {
+        "general" -> Icons.Filled.Tune
+        "ai" -> Icons.Filled.Psychology
+        "memory" -> Icons.Filled.Memory
+        "voice" -> Icons.Filled.Mic
+        "agent" -> Icons.Filled.SmartToy
+        "automation" -> Icons.Filled.Autorenew
+        "integrations" -> Icons.Filled.Extension
+        "security" -> Icons.Filled.Shield
+        "backup" -> Icons.Filled.CloudUpload
+        "diagnostics" -> Icons.Filled.MonitorHeart
+        else -> Icons.Filled.Info
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(com.alba.assistant.theme.NebulaSurfaceVariant),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = com.alba.assistant.theme.NebulaPrimary,
+            modifier = Modifier.size(21.dp),
+        )
     }
 }

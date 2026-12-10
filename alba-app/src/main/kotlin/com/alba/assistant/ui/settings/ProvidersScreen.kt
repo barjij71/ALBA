@@ -36,7 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.alba.assistant.R
-import com.alba.assistant.ui.common.matteCard
+import com.alba.assistant.ui.common.surfaceBlock
 
 /**
  * The providers' home (Phase 9 §4): an overview of provider
@@ -114,7 +114,7 @@ fun ProvidersScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .matteCard()
+                    .surfaceBlock()
                     .clickable { selectedId = provider.engineId }
                     .padding(16.dp),
             ) {
@@ -174,7 +174,7 @@ fun ProvidersScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .clickable { showRouting = true }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -257,7 +257,7 @@ private fun ProviderDetailScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -402,7 +402,7 @@ private fun RoutingScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -458,7 +458,7 @@ private fun CustomProviderCard(settingsViewModel: SettingsViewModel) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
-            .matteCard()
+            .surfaceBlock()
             .padding(16.dp),
     ) {
         Text(

@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alba.assistant.AppGraph
 import com.alba.assistant.R
-import com.alba.assistant.ui.common.matteCard
+import com.alba.assistant.ui.common.surfaceBlock
 import com.alba.core.task.TaskState
 import java.time.Instant
 import java.time.ZoneId
@@ -118,7 +118,7 @@ fun TaskHistoryScreen(onBack: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp)
-                        .matteCard()
+                        .surfaceBlock()
                         .padding(14.dp),
                 ) {
                     Text(

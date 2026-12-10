@@ -35,7 +35,7 @@ import com.alba.assistant.R
 import com.alba.assistant.data.KeystoreVault
 import com.alba.assistant.diag.AlbaLog
 import com.alba.assistant.diag.Doctor
-import com.alba.assistant.ui.common.matteCard
+import com.alba.assistant.ui.common.surfaceBlock
 import kotlinx.coroutines.launch
 
 /** One parsed log line: [date time] LEVEL tag: message. */
@@ -384,7 +384,7 @@ private fun DashboardTab(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -426,7 +426,7 @@ private fun DashboardTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
@@ -457,7 +457,7 @@ private fun DashboardTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
-                .matteCard()
+                .surfaceBlock()
                 .padding(16.dp),
         ) {
             Text(
