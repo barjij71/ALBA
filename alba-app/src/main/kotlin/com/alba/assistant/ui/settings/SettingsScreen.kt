@@ -184,7 +184,7 @@ fun SettingsScreen() {
                             color = MaterialTheme.colorScheme.onSurface,
                         ),
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(
-                            com.alba.assistant.theme.NebulaPrimary,
+                            MaterialTheme.colorScheme.primary,
                         ),
                         decorationBox = { inner ->
                             Box {
