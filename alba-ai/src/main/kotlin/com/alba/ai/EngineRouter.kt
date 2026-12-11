@@ -35,6 +35,14 @@ class EngineRouter(
     fun preferredEngineId(): String? = preferredId
 
     /**
+     * Returns the already-probed engine while its cache is fresh.
+     * Diagnostics can inspect routing state without triggering another
+     * network probe or changing the router's cache.
+     */
+    fun cachedEngineId(): String? =
+        cachedEngine?.takeIf { clock() - cachedAtMs < PROBE_CACHE_TTL_MS }?.id
+
+    /**
      * Records the user's engine choice. Returns false when no
      * engine with [engineId] is registered — the choice is not
      * stored, so a later turn never waits on a phantom engine.
