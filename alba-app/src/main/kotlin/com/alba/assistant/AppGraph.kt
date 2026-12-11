@@ -1077,13 +1077,13 @@ class AppGraph private constructor(context: Context) {
         if (toolGateway.availableTools().none { it.id == call.toolId }) return null
         return when (val outcome = runToolTask(sessionId, call.toolId, call.arguments)) {
             is ToolTaskOutcome.Completed -> if (call.toolId == "termux.run") {
-                "Termux command finished. Its output is in the Sandbox panel below.\n${outcome.text}"
+                localized.getString(R.string.chat_termux_success) + "\n" + outcome.text
             } else {
                 outcome.text
             }
             ToolTaskOutcome.WaitingApproval -> throw EngineException(TOOL_APPROVAL_REQUIRED)
             is ToolTaskOutcome.Failed -> if (call.toolId == "termux.run") {
-                "Termux command failed. Its diagnostic output is in the Sandbox panel below.\n${outcome.text}"
+                localized.getString(R.string.chat_termux_failure) + "\n" + outcome.text
             } else {
                 outcome.text
             }
@@ -1203,12 +1203,20 @@ class AppGraph private constructor(context: Context) {
             val name = toolGateway.availableTools()
                 .firstOrNull { it.id == step.toolId }?.displayName ?: step.toolId
             when (val outcome = runToolTask(sessionId, step.toolId, step.args)) {
-                is ToolTaskOutcome.Completed -> lines += "✓ $name: ${outcome.text}"
+                is ToolTaskOutcome.Completed -> lines += if (step.toolId == "termux.run") {
+                    "✓ $name: " + localized.getString(R.string.chat_termux_success) + "\n" + outcome.text
+                } else {
+                    "✓ $name: ${outcome.text}"
+                }
                 ToolTaskOutcome.WaitingApproval -> {
                     lines += "⏸ $name: " + localized.getString(R.string.chat_plan_waiting)
                     break
                 }
-                is ToolTaskOutcome.Failed -> lines += "✗ $name: ${outcome.text}"
+                is ToolTaskOutcome.Failed -> lines += if (step.toolId == "termux.run") {
+                    "✗ $name: " + localized.getString(R.string.chat_termux_failure) + "\n" + outcome.text
+                } else {
+                    "✗ $name: ${outcome.text}"
+                }
             }
         }
         return lines.joinToString("\n")
