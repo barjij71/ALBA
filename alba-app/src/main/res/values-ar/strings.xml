@@ -319,4 +319,6 @@
     <string name="chat_sandbox_output_saved">تم حفظ مخرجات الأمر في مساحة منفصلة</string>
     <string name="chat_sandbox_title">مساحة مخرجات Termux</string>
     <string name="chat_sandbox_close">إغلاق</string>
+    <string name="chat_termux_success">اكتمل أمر Termux. افتح مساحة Sandbox أسفل الرد لعرض المخرجات.</string>
+    <string name="chat_termux_failure">فشل أمر Termux. افتح مساحة Sandbox أسفل الرد لعرض التفاصيل.</string>
 </resources>
