@@ -59,7 +59,7 @@ class DiagnosticsTest {
                 Doctor.EngineLine("NVIDIA", true, "nemotron", "probe error: DNS lookup failed"),
                 Doctor.EngineLine("OpenAI", false, null, "not probed (no key)"),
             ),
-            activeEngine = "no engine connected",
+            activeEngine = "no provider passed the live probe",
             recognitionTag = "ar-MA",
             wakeEnabled = true,
             readAloudEnabled = false,
