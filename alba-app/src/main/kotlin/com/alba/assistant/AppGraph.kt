@@ -288,12 +288,16 @@ class AppGraph private constructor(context: Context) {
                 ToolResult.Success("Remembered: $fact")
             }
         }
-        registerTool(ToolDescriptor("memory.recall", "Recall remembered facts")) {
-            val facts = factsStore.all()
-            if (facts.isEmpty()) {
-                ToolResult.Success("I don't remember anything yet — tell me «تذكري أن…» and I will keep it.")
-            } else {
-                ToolResult.Success(facts.joinToString("\n") { "• $it" })
+        registerTool(ToolDescriptor("memory.recall", "Recall remembered facts")) { args ->
+            val query = args["query"]?.trim().orEmpty()
+            val facts = if (query.isEmpty()) factsStore.all() else factsStore.search(query)
+            when {
+                facts.isNotEmpty() ->
+                    ToolResult.Success(facts.joinToString("\n") { "• $it" })
+                query.isNotEmpty() ->
+                    ToolResult.Success("ما عندي حتى معلومة محفوظة على «$query».")
+                else ->
+                    ToolResult.Success("I don't remember anything yet — tell me «تذكري أن…» and I will keep it.")
             }
         }
         // Her ear on the shade (Phase 12): what landed, and

@@ -45,13 +45,31 @@ class FactsStore(context: Context) {
         replaceAll(all().filterNot { it == fact })
     }
 
+    /**
+     * Keyword search over remembered facts (Master Prompt
+     * P3): every query word must appear, case-insensitive,
+     * Arabic diacritics ignored. Empty query returns all.
+     */
+    fun search(query: String): List<String> {
+        val words = normalize(query).split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (words.isEmpty()) return all()
+        return all().filter { fact ->
+            val normalized = normalize(fact)
+            words.all { it in normalized }
+        }
+    }
+
     /** Forgets everything, on his explicit tap only. */
     fun clear() {
         prefs.edit().remove(KEY_FACTS).apply()
     }
 
-    private companion object {
-        const val PREFS = "alba_facts"
-        const val KEY_FACTS = "facts"
+    companion object {
+        private const val PREFS = "alba_facts"
+        private const val KEY_FACTS = "facts"
+
+        /** Lowercase + strip Arabic diacritics/tatweel for search. */
+        fun normalize(text: String): String =
+            text.lowercase().filterNot { it in 'ً'..'ٟ' || it == 'ٰ' || it == 'ـ' }
     }
 }

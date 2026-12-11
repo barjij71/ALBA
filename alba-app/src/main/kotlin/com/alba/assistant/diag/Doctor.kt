@@ -59,6 +59,9 @@ object Doctor {
         val facts: Int,
         val dailyWeatherHour: Int?,
         val morningBriefingHour: Int? = null,
+        val dailyAgendaHour: Int? = null,
+        val autonomyLevel: String = "ASSISTED",
+        val standingInstructions: Int = 0,
         val notificationAccess: Boolean = false,
         val capturedNotifications: Int = 0,
         val accessibilityAccess: Boolean = false,
@@ -98,6 +101,7 @@ object Doctor {
         out.appendLine("Notification access: ${mark(report.notificationAccess)} · ${report.capturedNotifications} captured (on-device only)")
         out.appendLine("Accessibility (screen hands): ${mark(report.accessibilityAccess)}")
         out.appendLine("Wake ears (always listening): ${mark(report.wakeEarsRunning)}")
+        out.appendLine("Autonomy: ${report.autonomyLevel} · standing instructions: ${report.standingInstructions}")
         out.appendLine("Network validated: ${mark(report.networkAvailable)}")
         out.appendLine("Termux installed: ${mark(report.termuxInstalled)} · command permission: ${mark(report.termuxPermissionGranted)}")
         out.appendLine("Registered tools: ${report.registeredTools.size} · ${report.registeredTools.joinToString(", ")}")
@@ -106,6 +110,7 @@ object Doctor {
             "Routines: " + listOfNotNull(
                 report.dailyWeatherHour?.let { "daily weather at $it:00" },
                 report.morningBriefingHour?.let { "morning briefing at $it:00" },
+                report.dailyAgendaHour?.let { "daily agenda at $it:00" },
             ).ifEmpty { listOf("none") }.joinToString(" · "),
         )
         out.appendLine()
@@ -323,6 +328,9 @@ object Doctor {
             facts = graph.factsStore.all().size,
             dailyWeatherHour = RoutineStore(context).dailyWeatherHour(),
             morningBriefingHour = RoutineStore(context).morningBriefingHour(),
+            dailyAgendaHour = RoutineStore(context).dailyAgendaHour(),
+            autonomyLevel = com.alba.assistant.settings.AutonomyStore(context).level().name,
+            standingInstructions = graph.instructionsStore.all().size,
             notificationAccess = com.alba.assistant.notify.AlbaNotificationListener.isEnabled(context),
             capturedNotifications = com.alba.assistant.notify.NotificationStore(context).all().size,
             accessibilityAccess = com.alba.assistant.access.AlbaAccessibilityService.isEnabled(context),

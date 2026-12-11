@@ -92,7 +92,13 @@ object ToolCommandParser {
         parseYouTubeSearch(text, lower)?.let { return it }
         parseRememberCommand(text, lower)?.let { return it }
         if (isRecallCommand(lower)) {
-            return ToolCall(TOOL_RECALL, emptyMap())
+            // «شنو كتذكري على نجوى؟» searches memory (P3);
+            // a bare recall lists everything.
+            val query = recallQuery(text, lower)
+            return ToolCall(
+                TOOL_RECALL,
+                if (query.isEmpty()) emptyMap() else mapOf("query" to query),
+            )
         }
         // Time commands come before weather on purpose: a
         // reminder ABOUT the weather («ذكرني غدا بالطقس») is a
@@ -395,6 +401,21 @@ object ToolCommandParser {
             "que sais-tu de moi", "qu'est-ce que tu retiens",
         )
         return hints.any { lower.contains(it) }
+    }
+
+    /** The topic after «على / عن / about» in a recall command. */
+    private fun recallQuery(text: String, lower: String): String {
+        val markers = listOf(" على ", " عن ", " about ", " sur ")
+        for (marker in markers) {
+            val at = lower.indexOf(marker)
+            if (at >= 0) {
+                return text.drop(at + marker.length)
+                    .trim()
+                    .trimEnd('؟', '?', '.', ' ')
+                    .take(60)
+            }
+        }
+        return ""
     }
 
     /**
