@@ -137,6 +137,7 @@ class AppGraph private constructor(context: Context) {
                 transport = transport,
                 modelOverride = { modelStore.modelFor("groq") },
                 usageSink = usageSink,
+                streamingTransport = com.alba.ai.transport.UrlConnectionStreamingTransport(),
             ),
         )
         register(
@@ -153,6 +154,7 @@ class AppGraph private constructor(context: Context) {
                 transport = transport,
                 modelOverride = { modelStore.modelFor("nvidia") },
                 usageSink = usageSink,
+                streamingTransport = com.alba.ai.transport.UrlConnectionStreamingTransport(),
             ),
         )
         register(
@@ -183,6 +185,7 @@ class AppGraph private constructor(context: Context) {
             transport = transport,
             modelOverride = { modelStore.modelFor(provider.id) },
             usageSink = usageSink,
+            streamingTransport = com.alba.ai.transport.UrlConnectionStreamingTransport(),
         )
 
     /** Registers (or replaces) a user-added provider at runtime. */
@@ -1688,11 +1691,13 @@ class AppGraph private constructor(context: Context) {
         }
         val engine = router.activeEngine()
             ?: throw EngineException(NO_ENGINE_CONNECTED)
-        if (engine.id != "gemini") return false
-        geminiEngine.chatStreamed(
-            buildTurns(sessionId, extraUserText = null, replyLanguageTag = null),
-            onText,
-        )
+        val turns = buildTurns(sessionId, extraUserText = null, replyLanguageTag = null)
+        when {
+            engine.id == "gemini" -> geminiEngine.chatStreamed(turns, onText)
+            engine is com.alba.ai.OpenAiCompatibleEngine ->
+                engine.chatStreamed(turns, onText)
+            else -> return false
+        }
         return true
     }
 

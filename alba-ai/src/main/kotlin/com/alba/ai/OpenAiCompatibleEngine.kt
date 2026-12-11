@@ -20,6 +20,7 @@ class OpenAiCompatibleEngine(
     private val modelOverride: () -> String? = { null },
     private val modelFilter: (String) -> Boolean = { true },
     private val usageSink: UsageSink = UsageSink.NONE,
+    private val streamingTransport: com.alba.ai.transport.StreamingTransport? = null,
 ) : ConversationalEngine {
 
     override val model: String
@@ -87,6 +88,78 @@ class OpenAiCompatibleEngine(
             ?: throw EngineException("$displayName returned an empty reply")
         recordUsage(root)
         return text
+    }
+
+    /**
+     * The same conversation, streamed over SSE (Master Prompt
+     * P1): delta.content pieces accumulate into [onText].
+     * Reasoning-model thinking (reasoning_content) is never
+     * shown as her words. Without a streaming transport this
+     * degrades honestly to one whole delivery.
+     */
+    suspend fun chatStreamed(
+        turns: List<ChatTurn>,
+        onText: suspend (String) -> Unit,
+    ): String {
+        val streamer = streamingTransport
+        if (streamer == null) {
+            val whole = chat(turns)
+            onText(whole)
+            return whole
+        }
+        val key = apiKeyProvider()?.takeIf { it.isNotBlank() }
+            ?: throw EngineException("$displayName API key is not configured")
+        val payload = mapOf(
+            "model" to model,
+            "stream" to true,
+            "messages" to turns.map { turn ->
+                mapOf(
+                    "role" to when (turn.role) {
+                        ChatRole.SYSTEM -> "system"
+                        ChatRole.USER -> "user"
+                        ChatRole.ASSISTANT -> "assistant"
+                    },
+                    "content" to turn.text,
+                )
+            },
+        )
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val stream = try {
+                streamer.openStream(
+                    "$baseUrl/chat/completions",
+                    mapOf("Authorization" to "Bearer $key"),
+                    MiniJson.stringify(payload),
+                )
+            } catch (e: com.alba.ai.transport.StreamHttpException) {
+                if (e.status == 429) {
+                    throw EngineException(RateLimits.RATE_LIMITED)
+                }
+                throw EngineException("$displayName request failed (HTTP ${e.status})")
+            }
+            val accumulated = StringBuilder()
+            stream.bufferedReader(Charsets.UTF_8).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (!line.startsWith("data:")) continue
+                    val data = line.removePrefix("data:").trim()
+                    if (data.isEmpty() || data == "[DONE]") continue
+                    val root = try {
+                        MiniJson.parse(data) as? Map<*, *>
+                    } catch (e: Exception) {
+                        null
+                    } ?: continue
+                    val choices = root["choices"] as? List<*>
+                    val delta = (choices?.firstOrNull() as? Map<*, *>)?.get("delta") as? Map<*, *>
+                    val piece = delta?.get("content") as? String
+                    if (!piece.isNullOrEmpty()) {
+                        accumulated.append(piece)
+                        onText(accumulated.toString())
+                    }
+                }
+            }
+            accumulated.toString().takeIf { it.isNotBlank() }
+                ?: throw EngineException("$displayName returned an empty reply")
+        }
     }
 
     /** Reports the response's own usage block, when it carries one. */
