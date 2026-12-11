@@ -143,7 +143,7 @@ fun TasksScreen(onOpenAutomations: () -> Unit, onOpenNotifications: () -> Unit) 
             TaskSummaryMetric(
                 value = all.count { !it.isTerminal }.toString(),
                 label = stringResource(R.string.tasks_group_active),
-                tint = com.alba.assistant.theme.NebulaAccent,
+                tint = MaterialTheme.colorScheme.tertiary,
             )
             TaskSummaryMetric(
                 value = all.count { it.state == TaskState.COMPLETED }.toString(),
@@ -330,11 +330,12 @@ private fun TaskSummaryMetric(
 }
 
 /** The state rail's color: the status, readable at a glance. */
+@Composable
 private fun taskStateColor(state: TaskState): androidx.compose.ui.graphics.Color =
     when (state) {
-        TaskState.WAITING_APPROVAL -> com.alba.assistant.theme.NebulaPrimary
+        TaskState.WAITING_APPROVAL -> MaterialTheme.colorScheme.primary
         TaskState.RUNNING, TaskState.QUEUED, TaskState.CREATED ->
-            com.alba.assistant.theme.NebulaAccent
+            MaterialTheme.colorScheme.tertiary
         TaskState.COMPLETED -> com.alba.assistant.theme.DawnSuccess
         TaskState.FAILED -> com.alba.assistant.theme.DawnError
         TaskState.CANCELLED ->
