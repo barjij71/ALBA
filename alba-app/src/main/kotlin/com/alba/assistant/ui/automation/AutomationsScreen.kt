@@ -96,7 +96,7 @@ fun AutomationsScreen(onOpenTasks: () -> Unit, onOpenNotifications: () -> Unit) 
                 modifier = Modifier
                     .size(54.dp)
                     .clip(CircleShape)
-                    .background(com.alba.assistant.theme.NebulaSurfaceVariant),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
