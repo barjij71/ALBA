@@ -50,7 +50,11 @@ class AlbaNotificationListener : NotificationListenerService() {
             },
         )
         NotificationStore(applicationContext).add(entry)
-        AlbaLog.info("Notify", "captured ${category.name.lowercase()} notification")
+        // Only meaningful categories log; "other" reposts every
+        // few seconds on his phone and flooded the log.
+        if (category.name != "OTHER") {
+            AlbaLog.info("Notify", "captured ${category.name.lowercase()} notification")
+        }
     }
 
     private fun appLabel(packageName: String): String = try {

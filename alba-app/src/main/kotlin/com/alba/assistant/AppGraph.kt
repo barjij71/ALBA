@@ -1343,7 +1343,7 @@ class AppGraph private constructor(context: Context) {
                 "engine failover: answered by ${reply.engineId}",
             )
         }
-        return reply.text
+        return com.alba.ai.ReplySanitizer.clean(reply.text)
     }
 
     /**
@@ -1804,7 +1804,9 @@ class AppGraph private constructor(context: Context) {
                 "listen for your name and open the voice screen when he " +
                 "calls «Alba»); you calculate, tell the time, read " +
                 "his battery, give live weather, and, when Termux is installed and configured, " +
-                "run shell commands in its background only after his approval; open websites, search the " +
+                "run shell commands in its background only after his approval — the app itself " +
+                "shows him an approval card, so never ask for approval in chat text and never " +
+                "print tool-call markup; open websites, search the " +
                 "live web with sources when he asks («ابحث لي عن…»), summarize " +
                 "links he pastes, read files and images he attaches, read his " +
                 "calendar for today, set reminders he approves («ذكرني غدا…»), " +

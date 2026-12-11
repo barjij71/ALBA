@@ -83,6 +83,9 @@ class WakeListenerService : Service() {
     private suspend fun listenLoop() {
         var hardFailures = 0
         while (true) {
+            while (voiceScreenActive) {
+                delay(500)
+            }
             var heard: String? = null
             var failed = false
             try {
@@ -119,7 +122,9 @@ class WakeListenerService : Service() {
                 // own wake loop covers while she is open.
                 delay(15_000)
             } else {
-                delay(400)
+                // Back off on recognizer errors instead of
+                // hammering a busy recognizer every 400ms.
+                delay(if (failed) 2_500 else 400)
             }
         }
     }
@@ -172,6 +177,15 @@ class WakeListenerService : Service() {
         @Volatile
         var running: Boolean = false
             private set
+
+        /**
+         * True while the voice screen owns the recognizer.
+         * Two SpeechRecognizers at once starve each other
+         * (error 8 "recognizer busy" loop, seen on Hassan's
+         * phone 2026-12-11) — wake ears yield the mic.
+         */
+        @Volatile
+        var voiceScreenActive: Boolean = false
 
         fun start(context: Context) {
             context.startForegroundService(
