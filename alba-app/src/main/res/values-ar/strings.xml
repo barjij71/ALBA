@@ -312,6 +312,7 @@
     <string name="home_ask_hint">اسأل ألبا…</string>
     <string name="home_answering_format">تُجيب بـ%1$s</string>
     <string name="home_ready">جاهزة متى ما احتجتها</string>
+    <string name="home_provider_configured">تم إعداد مزود الذكاء الاصطناعي</string>
     <string name="home_no_engine">لا محرك متصل</string>
     <string name="chat_sandbox_copy_output">نسخ المخرجات</string>
     <string name="chat_sandbox_copy_reply_output">نسخ الرد مع المخرجات</string>
