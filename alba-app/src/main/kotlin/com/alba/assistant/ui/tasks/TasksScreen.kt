@@ -125,7 +125,7 @@ fun TasksScreen(onOpenAutomations: () -> Unit, onOpenNotifications: () -> Unit) 
         )
         Text(
             text = stringResource(R.string.tasks_group_active) +
-                " · " + all.size,
+                " · " + all.count { !it.isTerminal },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
             modifier = Modifier.padding(top = 4.dp),
