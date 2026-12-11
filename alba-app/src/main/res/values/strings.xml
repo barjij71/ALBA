@@ -319,4 +319,6 @@
     <string name="chat_sandbox_output_saved">Command output saved separately</string>
     <string name="chat_sandbox_title">Termux output sandbox</string>
     <string name="chat_sandbox_close">Close</string>
+    <string name="chat_termux_success">Termux command finished. Open the Sandbox entry below to view its output.</string>
+    <string name="chat_termux_failure">Termux command failed. Open the Sandbox entry below to view diagnostics.</string>
 </resources>
