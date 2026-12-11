@@ -4,6 +4,7 @@ import com.alba.core.approval.ApprovalBroker
 import com.alba.core.approval.ApprovalDecision
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -208,6 +209,29 @@ class TaskEngineTest {
 
         assertEquals(TaskState.CANCELLED, engine.taskById(task.id)!!.state)
         assertEquals(0, executor.calls.get())
+    }
+
+
+    @Test
+    fun `cancelling the processing coroutine marks its running task cancelled`() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val executor = object : TaskExecutor {
+            override suspend fun execute(task: AlbaTask): ExecutionOutcome {
+                started.complete(Unit)
+                awaitCancellation()
+            }
+        }
+        val engine = newEngine(executor)
+        val task = engine.submit("s1", "interruptible operation", TaskRisk.READ_ONLY)
+        val processing = launch { engine.processQueue() }
+
+        awaitState(engine, task.id, TaskState.RUNNING)
+        started.await()
+        processing.cancel()
+        processing.join()
+
+        assertEquals(TaskState.CANCELLED, engine.taskById(task.id)?.state)
+        assertEquals("execution coroutine cancelled", engine.taskById(task.id)?.detail)
     }
 
     @Test
