@@ -5,7 +5,10 @@ import com.alba.core.approval.ApprovalDecision
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -199,6 +202,16 @@ class TaskEngine(
         task = taskById(taskId) ?: return
         val outcome = try {
             executor.execute(task)
+        } catch (cancelled: CancellationException) {
+            // Cancellation is control flow, not an executor failure.
+            // Persist the terminal state even though this coroutine is cancelled.
+            withContext(NonCancellable) {
+                mutex.withLock {
+                    cancelRequested.remove(taskId)
+                    transitionLocked(taskId, TaskState.CANCELLED, "execution coroutine cancelled")
+                }
+            }
+            throw cancelled
         } catch (e: Exception) {
             ExecutionOutcome(success = false, failureReason = e.message ?: "executor crashed")
         }
