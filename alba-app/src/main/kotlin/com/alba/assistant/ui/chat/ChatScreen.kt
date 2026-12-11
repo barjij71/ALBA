@@ -3,6 +3,7 @@ package com.alba.assistant.ui.chat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
 import com.alba.assistant.ui.common.matteCard
 import com.alba.assistant.ui.common.surfaceBlock
 import androidx.compose.foundation.layout.Arrangement
@@ -1285,7 +1286,7 @@ private fun MessageBubble(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Terminal,
+                            imageVector = Icons.Filled.AttachFile,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                         )
