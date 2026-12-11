@@ -40,3 +40,11 @@ jobs:
 
       - name: Run unit tests, lint and assemble debug APK
         run: ./gradlew --no-daemon test lint assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: alba-debug-apk
+          path: alba-app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
