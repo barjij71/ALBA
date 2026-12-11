@@ -150,9 +150,19 @@ object TermuxCommandRunner {
             val stderr = result.stderr.take(OUTPUT_LIMIT)
             val output = buildString {
                 if (stdout.isNotBlank()) append("STDOUT:\n").append(stdout)
+                if (result.stdoutOriginalLength > stdout.length) {
+                    append("\n[stdout truncated: Termux reported ")
+                        .append(result.stdoutOriginalLength)
+                        .append(" original units]")
+                }
                 if (stderr.isNotBlank()) {
                     if (isNotEmpty()) append("\n\n")
                     append("STDERR:\n").append(stderr)
+                }
+                if (result.stderrOriginalLength > stderr.length) {
+                    append("\n[stderr truncated: Termux reported ")
+                        .append(result.stderrOriginalLength)
+                        .append(" original units]")
                 }
                 if (isEmpty()) append("(no output)")
                 append("\n\nExit code: ").append(result.exitCode)
