@@ -75,6 +75,7 @@ class DiagnosticsTest {
 
         val prompts = Doctor.repairPrompts(report)
         assertTrue(prompts.any { it.first == "Provider: NVIDIA" && it.second.contains("DNS lookup failed") })
+        assertTrue(prompts.any { it.first == "No active AI provider" })
         assertTrue(prompts.any { it.first == "Microphone permission" })
         assertTrue(prompts.any { it.first == "Wake listener stopped" })
         assertTrue(prompts.any { it.first == "Termux bridge permission" })
