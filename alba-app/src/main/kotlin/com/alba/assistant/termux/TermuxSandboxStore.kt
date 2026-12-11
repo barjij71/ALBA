@@ -12,8 +12,10 @@ import java.util.UUID
 object TermuxSandboxStore {
     private const val MARKER_PREFIX = "[[ALBA_TERMUX_SANDBOX:"
     private const val MARKER_SUFFIX = "]]"
-    private const val MAX_ARTIFACT_CHARS = 24_000
+    private const val MAX_ARTIFACT_CHARS = 26_000
+    private const val MAX_ARTIFACTS = 100
 
+    @Synchronized
     fun save(context: Context, output: String): String {
         val id = UUID.randomUUID().toString()
         val directory = File(context.filesDir, "sandbox/termux")
@@ -21,6 +23,11 @@ object TermuxSandboxStore {
             "Could not create the Termux sandbox directory"
         }
         File(directory, "$id.txt").writeText(output.take(MAX_ARTIFACT_CHARS), Charsets.UTF_8)
+        directory.listFiles()
+            ?.filter { it.isFile && it.extension == "txt" }
+            ?.sortedByDescending { it.lastModified() }
+            ?.drop(MAX_ARTIFACTS)
+            ?.forEach { it.delete() }
         return marker(id)
     }
 
