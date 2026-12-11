@@ -56,6 +56,9 @@ object Doctor {
     val accessibilityAccess: Boolean = false,
     val wakeEarsRunning: Boolean = false,
         val recentErrors: List<String>,
+        val termuxPermissionGranted: Boolean = false,
+        val registeredTools: List<String> = emptyList(),
+        val failedTasks: Int = 0,
     )
 
     fun format(report: Report): String {
@@ -83,12 +86,27 @@ object Doctor {
         out.appendLine("Notification access: ${mark(report.notificationAccess)} · ${report.capturedNotifications} captured (on-device only)")
         out.appendLine("Accessibility (screen hands): ${mark(report.accessibilityAccess)}")
         out.appendLine("Wake ears (always listening): ${mark(report.wakeEarsRunning)}")
+        out.appendLine("Termux command permission: ${mark(report.termuxPermissionGranted)}")
+        out.appendLine("Registered tools: ${report.registeredTools.size} · ${report.registeredTools.joinToString(", ")}")
+        out.appendLine("Failed tasks in current runtime: ${report.failedTasks}")
         out.appendLine(
             "Routines: " + listOfNotNull(
                 report.dailyWeatherHour?.let { "daily weather at $it:00" },
                 report.morningBriefingHour?.let { "morning briefing at $it:00" },
             ).ifEmpty { listOf("none") }.joinToString(" · "),
         )
+        out.appendLine()
+        out.appendLine("Detected issues and targeted repair prompts:")
+        val prompts = repairPrompts(report)
+        if (prompts.isEmpty()) {
+            out.appendLine("  No actionable issue detected by the checks that ran.")
+        } else {
+            prompts.forEachIndexed { index, prompt ->
+                out.appendLine()
+                out.appendLine("  [${index + 1}] ${prompt.first}")
+                out.appendLine(prompt.second)
+            }
+        }
         out.appendLine()
         out.appendLine("Recent errors:")
         if (report.recentErrors.isEmpty()) {
@@ -97,6 +115,51 @@ object Doctor {
             report.recentErrors.forEach { out.appendLine("  $it") }
         }
         return out.toString().trimEnd()
+    }
+
+
+    /**
+     * Builds a separate repair prompt for each actionable finding.
+     * Prompts are evidence-based and explicitly forbid changing secrets,
+     * permissions or settings without the user's approval.
+     */
+    fun repairPrompts(report: Report): List<Pair<String, String>> {
+        val prompts = mutableListOf<Pair<String, String>>()
+        report.engines.forEach { engine ->
+            when {
+                !engine.hasKey -> Unit // An unconfigured provider is not automatically a fault.
+                engine.probe == "does not answer ✗" || engine.probe.startsWith("probe error:") ->
+                    prompts += "Provider: ${engine.name}" to
+                        "Investigate the failed live probe for ${engine.name}. Model: ${engine.model ?: "unknown"}. " +
+                        "Evidence: ${engine.probe}. Trace DNS, TLS, endpoint, model availability, quota and response parsing. " +
+                        "Do not request or print API keys. Propose the smallest fix and tests; do not change settings without approval."
+            }
+        }
+        if (!report.micGranted) {
+            prompts += "Microphone permission" to
+                "Check which enabled ALBA feature requires RECORD_AUDIO. Explain the exact user-facing permission path and verify graceful behavior when denied. Do not open settings or request permission automatically."
+        }
+        if (!report.notificationsGranted) {
+            prompts += "Android notification permission" to
+                "Check notification-dependent ALBA features under Android 13+. Identify which features are affected and ensure the app degrades gracefully. Do not change permission state."
+        }
+        if (!report.calendarGranted) {
+            prompts += "Calendar permission" to
+                "Check calendar read/write flows when READ_CALENDAR is denied. Verify that calendar features explain the missing permission and that unrelated chat features continue working. Do not request permission automatically."
+        }
+        if (report.wakeEnabled && !report.wakeEarsRunning) {
+            prompts += "Wake listener stopped" to
+                "Investigate why wake-by-name is enabled while WakeListenerService is not running. Inspect service lifecycle, microphone permission, Android background restrictions and crash logs. Propose a fix with regression tests; do not silently change user settings."
+        }
+        if (!report.termuxPermissionGranted) {
+            prompts += "Termux bridge permission" to
+                "Check ALBA's Termux RUN_COMMAND permission and integration prerequisites. Distinguish missing permission from Termux not installed or external-app policy. Give exact setup instructions; do not run shell commands or change permissions."
+        }
+        report.recentErrors.forEachIndexed { index, error ->
+            prompts += "Recent logged error ${index + 1}" to
+                "Diagnose this exact ALBA log entry: ${error.take(700)}. Trace it to the responsible component, identify a reproducible root cause, and propose a minimal code fix plus a regression test. Do not assume the log message alone proves the root cause."
+        }
+        return prompts
     }
 
     /** Gathers the snapshot live: real permission checks, real engine probes. */
@@ -114,9 +177,13 @@ object Doctor {
             "openai" to KeystoreVault.KEY_OPENAI,
             "groq" to KeystoreVault.KEY_GROQ,
             "nvidia" to KeystoreVault.KEY_NVIDIA,
+            "anthropic" to KeystoreVault.KEY_ANTHROPIC,
         )
+        val customProviderIds = graph.customProviderStore.all().map { it.id }.toSet()
         val engines = graph.registry.registeredEngines().map { engine ->
-            val hasKey = keyFor[engine.id]?.let { graph.vault.has(it) } ?: false
+            val keyName = keyFor[engine.id]
+                ?: if (engine.id in customProviderIds) graph.customKey(engine.id) else null
+            val hasKey = keyName?.let { graph.vault.has(it) } ?: false
             val probe = when {
                 !hasKey -> "not probed (no key)"
                 else -> try {
@@ -172,6 +239,11 @@ object Doctor {
             accessibilityAccess = com.alba.assistant.access.AlbaAccessibilityService.isEnabled(context),
             wakeEarsRunning = com.alba.assistant.voice.WakeListenerService.running,
             recentErrors = errors,
+            termuxPermissionGranted = granted("com.termux.permission.RUN_COMMAND"),
+            registeredTools = graph.toolGateway.availableTools().map { it.id }.sorted(),
+            failedTasks = graph.taskEngine.tasks.value.count {
+                it.state == com.alba.core.task.TaskState.FAILED
+            },
         ).also {
             AlbaLog.info("Doctor", "examination completed")
         }
