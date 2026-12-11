@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -56,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -470,6 +472,29 @@ fun ChatScreen(
         val rows = remember(messages, todayLabel, yesterdayLabel) {
             buildChatRows(messages, todayLabel, yesterdayLabel)
         }
+        // Keep the newest conversation content visible. The first
+        // non-empty load opens at the latest message; later updates
+        // follow new messages only while the reader is already at
+        // the bottom, so browsing older history is never interrupted.
+        val messageListState = rememberLazyListState()
+        val isAtBottom by remember {
+            derivedStateOf {
+                val layout = messageListState.layoutInfo
+                layout.totalItemsCount == 0 ||
+                    layout.visibleItemsInfo.lastOrNull()?.index == layout.totalItemsCount - 1
+            }
+        }
+        var hasInitialMessagePosition by remember { mutableStateOf(false) }
+        LaunchedEffect(rows.size, rows.lastOrNull()) {
+            if (rows.isNotEmpty()) {
+                if (!hasInitialMessagePosition) {
+                    messageListState.scrollToItem(rows.lastIndex)
+                    hasInitialMessagePosition = true
+                } else if (isAtBottom) {
+                    messageListState.animateScrollToItem(rows.lastIndex)
+                }
+            }
+        }
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -583,6 +608,7 @@ fun ChatScreen(
             }
             } else {
             LazyColumn(
+                state = messageListState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
