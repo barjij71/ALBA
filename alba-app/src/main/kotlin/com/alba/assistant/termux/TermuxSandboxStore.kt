@@ -40,6 +40,6 @@ object TermuxSandboxStore {
 
     fun visibleText(text: String): String =
         Regex("""\s*\[\[ALBA_TERMUX_SANDBOX:[0-9a-fA-F-]{36}\]\]\s*""")
-            .replace(text, "\n")
+            .replace(text, " ")
             .trim()
 }
