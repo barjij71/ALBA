@@ -33,7 +33,7 @@ object TermuxSandboxStore {
     }
 
     fun markersIn(text: String): List<String> =
-        Regex("""\[\[ALBA_TERMUX_SANDBOX:([0-9a-fA-F-]{36})]]""")
+        Regex("""\[\[ALBA_TERMUX_SANDBOX:([0-9a-fA-F-]{36})\\]\\]""")
             .findAll(text)
             .map { it.groupValues[1] }
             .toList()
