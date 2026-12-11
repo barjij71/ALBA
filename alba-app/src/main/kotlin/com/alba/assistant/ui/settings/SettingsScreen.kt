@@ -225,35 +225,51 @@ fun SettingsScreen() {
                             stringResource(hintRes).contains(query, ignoreCase = true)
                     }
                 }
-                visibleCategories.forEach { (id, titleRes, hintRes) ->
+                visibleCategories.chunked(2).forEach { categoryRow ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp)
-                            .clickable { category = id }
-                            .padding(horizontal = 4.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
                     ) {
-                        CategoryMedallion(id)
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 14.dp),
-                        ) {
-                            Text(
-                                text = stringResource(titleRes),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                text = stringResource(hintRes),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        categoryRow.forEach { (id, titleRes, hintRes) ->
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(top = 12.dp)
+                                    .surfaceBlock(radius = 18.dp)
+                                    .clickable { category = id }
+                                    .padding(14.dp),
+                                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(9.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    CategoryMedallion(id)
+                                    androidx.compose.foundation.layout.Spacer(
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(titleRes),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(
+                                    text = stringResource(hintRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f),
+                                )
+                            }
+                        }
+                        if (categoryRow.size == 1) {
+                            androidx.compose.foundation.layout.Spacer(
+                                modifier = Modifier.weight(1f),
                             )
                         }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                        )
                     }
                 }
             }
