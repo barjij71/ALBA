@@ -170,7 +170,9 @@ object TermuxCommandRunner {
             // Keep stdout/stderr out of the conversation transcript.
             // The transcript receives only a stable sandbox reference;
             // the complete bounded output is stored in app-private files.
-            val sandboxReference = TermuxSandboxStore.save(context, output)
+            val sandboxReference = withContext(Dispatchers.IO) {
+                TermuxSandboxStore.save(context, output)
+            }
             return if (result.exitCode == 0) {
                 ToolResult.Success(sandboxReference)
             } else {
