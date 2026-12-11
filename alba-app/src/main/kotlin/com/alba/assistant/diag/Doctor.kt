@@ -236,7 +236,7 @@ object Doctor {
             capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 
         val customProviderIds = graph.customProviderStore.all().map { it.id }.toSet()
-        val engines = graph.registry.registeredEngines().map { engine ->
+        val engineChecks = graph.registry.registeredEngines().map { engine ->
             val keyName = keyFor[engine.id]
                 ?: if (engine.id in customProviderIds) graph.customKey(engine.id) else null
             val hasKey = keyName?.let { graph.vault.has(it) } ?: false
@@ -244,13 +244,27 @@ object Doctor {
                 !hasKey -> "not probed (no key)"
                 else -> probeEngine(engine)
             }
-            EngineLine(
+            engine to EngineLine(
                 name = engine.displayName,
                 hasKey = hasKey,
                 model = if (hasKey) graph.modelStore.modelFor(engine.id) ?: "default" else null,
                 probe = probe,
                 id = engine.id,
             )
+        }
+        val engines = engineChecks.map { it.second }
+        val liveResponderIds = engineChecks
+            .filter { it.second.probe == "answers ✓" }
+            .map { it.first.id }
+        val cachedId = graph.router.cachedEngineId()
+        val preferredId = graph.router.preferredEngineId()
+        val activeEngine = when {
+            cachedId != null && cachedId in liveResponderIds -> "cached and live: $cachedId"
+            preferredId != null && preferredId in liveResponderIds -> "preferred and live: $preferredId"
+            liveResponderIds.isNotEmpty() ->
+                "first live responder: ${liveResponderIds.first()} (router cache not populated)"
+            else -> "no provider passed the live probe" +
+                (preferredId?.let { " (preferred: $it)" } ?: "")
         }
         val summaries = graph.conversationSummaries()
         val errors = AlbaLog.entries()
@@ -273,12 +287,7 @@ object Doctor {
             },
             calendarGranted = granted(Manifest.permission.READ_CALENDAR),
             engines = engines,
-            activeEngine = graph.router.cachedEngineId()?.let { "cached: $it" }
-                ?: engines.firstOrNull { it.probe == "answers ✓" }?.id?.let {
-                    "first live responder: $it (router cache not populated)"
-                }
-                ?: "no provider passed the live probe" +
-                    (graph.router.preferredEngineId()?.let { " (preferred: $it)" } ?: ""),
+            activeEngine = activeEngine,
             recognitionTag = voiceStore.recognitionTag(),
             wakeEnabled = voiceStore.wakeWordEnabled(),
             readAloudEnabled = ReadAloudStore(context).enabled(),
