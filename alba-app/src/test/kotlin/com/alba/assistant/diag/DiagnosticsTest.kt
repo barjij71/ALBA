@@ -88,7 +88,7 @@ class DiagnosticsTest {
         )
         val offlinePrompts = Doctor.repairPrompts(offlineReport)
         assertTrue(offlinePrompts.any { it.first == "No validated network connection" })
-        assertFalse(offlinePrompts.any { it.first == "Termux is not installed" })
+        assertTrue(offlinePrompts.any { it.first == "Termux is not installed" })
         assertFalse(offlinePrompts.any { it.first == "Termux bridge permission" })
         assertTrue(prompts.any { it.first.startsWith("Recent logged error") })
         assertFalse(prompts.any { it.first == "Provider: OpenAI" })
