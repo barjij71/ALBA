@@ -1732,10 +1732,13 @@ class AppGraph private constructor(context: Context) {
 
     /** Speaks one chat reply aloud (the read-aloud toggle's voice). */
     suspend fun speakChatReply(text: String) {
+        // Symbols/markdown/URLs are never read aloud.
+        val spoken = com.alba.ai.SpeechText.clean(text)
+        if (spoken.isBlank()) return
         if (vault.has(KeystoreVault.KEY_GEMINI)) {
-            chatCloudTts.speak(text).collect { }
+            chatCloudTts.speak(spoken).collect { }
         } else {
-            chatDeviceTts.speak(text).collect { }
+            chatDeviceTts.speak(spoken).collect { }
         }
     }
 

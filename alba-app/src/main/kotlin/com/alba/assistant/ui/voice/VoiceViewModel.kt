@@ -106,7 +106,9 @@ class VoiceViewModel(
             }
         }
         appendToConversation(sessionId, MessageAuthor.ALBA, reply)
-        reply
+        // Written reply stays whole in chat; spoken form drops
+        // markdown, symbols and URLs (Hassan 2026-12-11).
+        com.alba.ai.SpeechText.clean(reply)
     }
 
     private val controller = VoiceSessionController(
