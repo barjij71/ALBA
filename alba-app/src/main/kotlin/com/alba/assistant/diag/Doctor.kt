@@ -42,6 +42,8 @@ object Doctor {
         val micGranted: Boolean,
         val notificationsGranted: Boolean,
         val calendarGranted: Boolean,
+        val contactsGranted: Boolean = true,
+        val calendarWriteGranted: Boolean = true,
         val engines: List<EngineLine>,
         val activeEngine: String,
         val recognitionTag: String,
@@ -76,7 +78,8 @@ object Doctor {
         out.appendLine("Device: ${report.device} · Android ${report.android}")
         out.appendLine()
         out.appendLine("Permissions:")
-        out.appendLine("  microphone ${mark(report.micGranted)} · notifications ${mark(report.notificationsGranted)} · calendar ${mark(report.calendarGranted)}")
+        out.appendLine("  microphone ${mark(report.micGranted)} · notifications ${mark(report.notificationsGranted)}")
+        out.appendLine("  calendar read ${mark(report.calendarGranted)} · calendar write ${mark(report.calendarWriteGranted)} · contacts ${mark(report.contactsGranted)}")
         out.appendLine()
         out.appendLine("Engines (live probe, keys are presence only):")
         for (engine in report.engines) {
@@ -158,9 +161,17 @@ object Doctor {
             prompts += "Android notification permission" to
                 "Check notification-dependent ALBA features under Android 13+. Identify which features are affected and ensure the app degrades gracefully. Do not change permission state."
         }
-        if (!report.calendarGranted) {
+        if (!report.calendarGranted || !report.calendarWriteGranted) {
+            val missing = buildList {
+                if (!report.calendarGranted) add("READ_CALENDAR")
+                if (!report.calendarWriteGranted) add("WRITE_CALENDAR")
+            }.joinToString(" and ")
             prompts += "Calendar permission" to
-                "Check calendar read/write flows when READ_CALENDAR is denied. Verify that calendar features explain the missing permission and that unrelated chat features continue working. Do not request permission automatically."
+                "The following calendar permission(s) are denied: $missing. Check the corresponding read/create/update flows and ensure ALBA explains the missing permission while unrelated features continue working. Do not request permission automatically."
+        }
+        if (!report.contactsGranted) {
+            prompts += "Contacts permission" to
+                "READ_CONTACTS is denied. Check contact search and lookup flows, ensure they fail gracefully with a clear permission explanation, and verify unrelated chat and tools remain available. Do not request permission automatically."
         }
         if (report.wakeEnabled && !report.wakeEarsRunning) {
             prompts += "Wake listener stopped" to
@@ -284,6 +295,8 @@ object Doctor {
                 true
             },
             calendarGranted = granted(Manifest.permission.READ_CALENDAR),
+            contactsGranted = granted(Manifest.permission.READ_CONTACTS),
+            calendarWriteGranted = granted(Manifest.permission.WRITE_CALENDAR),
             engines = engines,
             activeEngine = activeEngine,
             recognitionTag = voiceStore.recognitionTag(),
