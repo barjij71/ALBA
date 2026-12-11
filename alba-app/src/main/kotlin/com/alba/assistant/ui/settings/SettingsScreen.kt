@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Autorenew
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1352,7 +1353,12 @@ private fun CategoryMedallion(id: String) {
         modifier = Modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(com.alba.assistant.theme.NebulaSurfaceVariant),
+            .background(com.alba.assistant.theme.NebulaSurfaceVariant)
+            .border(
+                1.dp,
+                com.alba.assistant.theme.NebulaAccent.copy(alpha = 0.32f),
+                CircleShape,
+            ),
     ) {
         Icon(
             imageVector = icon,
