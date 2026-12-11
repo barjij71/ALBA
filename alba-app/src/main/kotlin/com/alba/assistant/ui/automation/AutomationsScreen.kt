@@ -102,7 +102,7 @@ fun AutomationsScreen(onOpenTasks: () -> Unit, onOpenNotifications: () -> Unit) 
                 Icon(
                     imageVector = Icons.Filled.WbTwilight,
                     contentDescription = null,
-                    tint = com.alba.assistant.theme.NebulaPrimary,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp),
                 )
             }
@@ -236,17 +236,17 @@ private fun RoutineMedallion(icon: androidx.compose.ui.graphics.vector.ImageVect
         modifier = Modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(com.alba.assistant.theme.NebulaSurfaceVariant)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(
                 1.dp,
-                com.alba.assistant.theme.NebulaPrimary.copy(alpha = 0.34f),
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
                 CircleShape,
             ),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = com.alba.assistant.theme.NebulaPrimary,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(21.dp),
         )
     }
