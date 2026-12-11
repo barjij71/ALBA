@@ -42,7 +42,7 @@ object TermuxCommandRunner {
     private const val MAX_WORKDIR_LENGTH = 512
     private const val COMMAND_TIMEOUT_MS = 100_000L
     private const val OUTPUT_LIMIT = 12_000
-    private const val PREFIX_PLACEHOLDER = "\$PREFIX"
+    private const val PREFIX = "/data/data/com.termux/files/usr"
 
     internal data class ExecutionResult(
         val stdout: String,
@@ -119,12 +119,12 @@ object TermuxCommandRunner {
         val request = Intent().apply {
             setClassName(TERMUX_PACKAGE, RUN_COMMAND_SERVICE)
             action = RUN_COMMAND_ACTION
-            putExtra(EXTRA_COMMAND_PATH, "$PREFIX_PLACEHOLDER/bin/timeout")
+            putExtra(EXTRA_COMMAND_PATH, "$PREFIX/bin/timeout")
             putExtra(
                 EXTRA_ARGUMENTS,
                 arrayOf(
                     "-k", "5s", "90s",
-                    "$PREFIX_PLACEHOLDER/bin/bash", "-lc", command,
+                    "$PREFIX/bin/bash", "-lc", command,
                 ),
             )
             putExtra(EXTRA_WORKDIR, workdir)
