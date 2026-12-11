@@ -30,6 +30,7 @@ object SpeechText {
             ch.isLetterOrDigit() || ch.isWhitespace() ||
                 ch in ".,;:!?؟،؛…'\"()-"
         }
+        out = out.replace(Regex("""\s-\s"""), " ")
         return out.replace(Regex("""\s+"""), " ").trim()
     }
 }
