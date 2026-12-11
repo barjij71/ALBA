@@ -43,6 +43,45 @@ class DiagnosticsTest {
         assertTrue(!line.contains("\n"))
     }
 
+
+    @Test
+    fun `doctor creates focused prompts for failed checks without inventing missing-key faults`() {
+        val report = Doctor.Report(
+            time = "2026-12-11 01:00:00",
+            appVersion = "0.1.0",
+            device = "OnePlus",
+            android = "16 (SDK 36)",
+            micGranted = false,
+            notificationsGranted = true,
+            calendarGranted = true,
+            engines = listOf(
+                Doctor.EngineLine("NVIDIA", true, "nemotron", "probe error: DNS lookup failed"),
+                Doctor.EngineLine("OpenAI", false, null, "not probed (no key)"),
+            ),
+            activeEngine = "no engine connected",
+            recognitionTag = "ar-MA",
+            wakeEnabled = true,
+            readAloudEnabled = false,
+            appLockEnabled = false,
+            language = "ar",
+            conversations = 1,
+            messages = 2,
+            facts = 0,
+            dailyWeatherHour = null,
+            recentErrors = listOf("[2026-12-11 00:59:00] ERROR Provider: DNS failed"),
+            termuxPermissionGranted = false,
+        )
+
+        val prompts = Doctor.repairPrompts(report)
+        assertTrue(prompts.any { it.first == "Provider: NVIDIA" && it.second.contains("DNS lookup failed") })
+        assertTrue(prompts.any { it.first == "Microphone permission" })
+        assertTrue(prompts.any { it.first == "Wake listener stopped" })
+        assertTrue(prompts.any { it.first == "Termux bridge permission" })
+        assertTrue(prompts.any { it.first.startsWith("Recent logged error") })
+        assertFalse(prompts.any { it.first == "Provider: OpenAI" })
+        assertTrue(Doctor.format(report).contains("Detected issues and targeted repair prompts"))
+    }
+
     @Test
     fun `the doctor report carries the facts he sends to Muse`() {
         val report = Doctor.Report(
