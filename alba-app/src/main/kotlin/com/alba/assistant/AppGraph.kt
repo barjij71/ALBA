@@ -1476,8 +1476,9 @@ class AppGraph private constructor(context: Context) {
     ): String {
         val pageText = fetchPageText(url)
             ?: throw EngineException("I could not read that page — it may be blocked or empty.")
-        val engine = router.activeEngine()
-            ?: throw EngineException(NO_ENGINE_CONNECTED)
+        if (router.activeEngine() == null) {
+            throw EngineException(NO_ENGINE_CONNECTED)
+        }
         val languagePin = replyLanguageTag?.let { tag ->
             val languageName = when {
                 tag.startsWith("ar") -> "Arabic (Moroccan Darija)"
@@ -1496,12 +1497,10 @@ class AppGraph private constructor(context: Context) {
             "Summarize this web page for me — key points first, then the " +
                 "details that matter. Page: $url\n\n$pageText",
         )
-        return try {
-            engine.chat(turns)
-        } catch (e: EngineException) {
-            router.invalidateCache()
-            throw e
-        }
+        // Same failover + sanitizer as the main chat funnel.
+        return com.alba.ai.ReplySanitizer.clean(
+            router.chatWithFailover(turns).text,
+        )
     }
 
     /**
@@ -1517,19 +1516,17 @@ class AppGraph private constructor(context: Context) {
         val turns = buildTurns(sessionId, extraUserText = null, replyLanguageTag = null)
         return when (attachment) {
             is com.alba.assistant.ui.chat.PendingAttachment.TextFile -> {
-                val engine = router.activeEngine()
-                    ?: throw EngineException(NO_ENGINE_CONNECTED)
+                if (router.activeEngine() == null) {
+                    throw EngineException(NO_ENGINE_CONNECTED)
+                }
                 val withFile = turns + ChatTurn(
                     ChatRole.SYSTEM,
                     "The user attached a text file named ${attachment.name}. " +
                         "Its content:\n${attachment.content}",
                 )
-                try {
-                    engine.chat(withFile)
-                } catch (e: EngineException) {
-                    router.invalidateCache()
-                    throw e
-                }
+                com.alba.ai.ReplySanitizer.clean(
+                    router.chatWithFailover(withFile).text,
+                )
             }
             is com.alba.assistant.ui.chat.PendingAttachment.BinaryFile -> {
                 // Capability routing (Phase 15): her eyes are
@@ -1546,7 +1543,9 @@ class AppGraph private constructor(context: Context) {
                     "Vision",
                     "attachment ${attachment.mimeType} routed to ${eyes.id}",
                 )
-                eyes.chatWithAttachment(turns, attachment.mimeType, attachment.base64)
+                com.alba.ai.ReplySanitizer.clean(
+                    eyes.chatWithAttachment(turns, attachment.mimeType, attachment.base64),
+                )
             }
         }
     }
