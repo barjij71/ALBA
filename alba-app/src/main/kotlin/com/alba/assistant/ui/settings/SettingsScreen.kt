@@ -308,7 +308,7 @@ fun SettingsScreen() {
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
                             .background(
                                 if (isSelected) {
-                                    com.alba.assistant.theme.NebulaPrimary.copy(alpha = 0.25f)
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                 } else {
                                     androidx.compose.ui.graphics.Color.Transparent
                                 },
@@ -354,7 +354,7 @@ fun SettingsScreen() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
-                    .background(com.alba.assistant.theme.NebulaSurfaceVariant)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(4.dp),
             ) {
                 com.alba.assistant.settings.ReplyStyle.entries.forEach { style ->
@@ -373,7 +373,7 @@ fun SettingsScreen() {
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
                             .background(
                                 if (isSelected) {
-                                    com.alba.assistant.theme.NebulaPrimary.copy(alpha = 0.25f)
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                 } else {
                                     androidx.compose.ui.graphics.Color.Transparent
                                 },
@@ -1353,17 +1353,17 @@ private fun CategoryMedallion(id: String) {
         modifier = Modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(com.alba.assistant.theme.NebulaSurfaceVariant)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(
                 1.dp,
-                com.alba.assistant.theme.NebulaAccent.copy(alpha = 0.32f),
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
                 CircleShape,
             ),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = com.alba.assistant.theme.NebulaPrimary,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(21.dp),
         )
     }
