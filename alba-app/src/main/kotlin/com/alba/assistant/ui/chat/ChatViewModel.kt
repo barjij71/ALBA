@@ -129,6 +129,19 @@ class ChatViewModel(
                                 reported.add(task.id)
                                 append(task.sessionId, MessageAuthor.ALBA, approvalDeniedReply)
                             }
+                            // A failed approved task must say so in
+                            // chat with its real reason — silence
+                            // after approval read as a hang on
+                            // Hassan's phone (2026-12-11, Termux).
+                            com.alba.core.task.TaskState.FAILED -> {
+                                reported.add(task.id)
+                                append(
+                                    task.sessionId,
+                                    MessageAuthor.ALBA,
+                                    task.detail ?: task.resultText
+                                        ?: approvalDeniedReply,
+                                )
+                            }
                             else -> Unit
                         }
                     }
