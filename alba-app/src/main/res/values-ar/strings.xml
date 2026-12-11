@@ -313,4 +313,6 @@
     <string name="home_answering_format">تُجيب بـ%1$s</string>
     <string name="home_ready">جاهزة متى ما احتجتها</string>
     <string name="home_no_engine">لا محرك متصل</string>
+    <string name="chat_sandbox_copy_output">نسخ المخرجات</string>
+    <string name="chat_sandbox_copy_reply_output">نسخ الرد مع المخرجات</string>
 </resources>
