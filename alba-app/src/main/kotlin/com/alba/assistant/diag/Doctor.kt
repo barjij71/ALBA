@@ -53,8 +53,8 @@ object Doctor {
         val morningBriefingHour: Int? = null,
         val notificationAccess: Boolean = false,
         val capturedNotifications: Int = 0,
-    val accessibilityAccess: Boolean = false,
-    val wakeEarsRunning: Boolean = false,
+        val accessibilityAccess: Boolean = false,
+        val wakeEarsRunning: Boolean = false,
         val recentErrors: List<String>,
         val termuxPermissionGranted: Boolean = false,
         val registeredTools: List<String> = emptyList(),
@@ -173,6 +173,8 @@ object Doctor {
         return prompts
     }
 
+    private const val PROBE_TIMEOUT_MS = 12_000L
+
     /** Gathers the snapshot live: real permission checks, real engine probes. */
     suspend fun examine(context: Context, graph: AppGraph): Report {
         fun granted(permission: String) =
@@ -198,7 +200,13 @@ object Doctor {
             val probe = when {
                 !hasKey -> "not probed (no key)"
                 else -> try {
-                    if (engine.probe()) "answers ✓" else "does not answer ✗"
+                    when (kotlinx.coroutines.withTimeoutOrNull(PROBE_TIMEOUT_MS) { engine.probe() }) {
+                        true -> "answers ✓"
+                        false -> "does not answer ✗"
+                        null -> "probe timed out after ${PROBE_TIMEOUT_MS / 1_000}s"
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     "probe error: ${e.message ?: e.javaClass.simpleName}"
                 }
