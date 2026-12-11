@@ -319,4 +319,6 @@
     <string name="chat_sandbox_output_saved">Sortie enregistrée séparément</string>
     <string name="chat_sandbox_title">Sandbox de sortie Termux</string>
     <string name="chat_sandbox_close">Fermer</string>
+    <string name="chat_termux_success">Commande Termux terminée. Ouvrez l’entrée Sandbox ci-dessous pour voir la sortie.</string>
+    <string name="chat_termux_failure">Échec de la commande Termux. Ouvrez l’entrée Sandbox ci-dessous pour voir les détails.</string>
 </resources>
