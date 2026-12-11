@@ -122,10 +122,17 @@ object NotificationLedger {
         current: List<CapturedNotification>,
         entry: CapturedNotification,
     ): List<CapturedNotification> {
+        // Live-updating notifications (battery monitors, progress)
+        // re-post the same title with slightly changed text every
+        // few seconds — replace, never pile up (Hassan 2026-12-11,
+        // Franco Kernel flood). Money/code entries always count
+        // individually, so they dedupe only when identical.
+        val liveUpdate = entry.category != NotificationTriage.Category.MONEY &&
+            entry.category != NotificationTriage.Category.CODE
         val withoutDupe = current.filterNot {
             it.packageName == entry.packageName &&
                 it.title == entry.title &&
-                it.text == entry.text &&
+                (liveUpdate || it.text == entry.text) &&
                 entry.timestampMs - it.timestampMs in 0..DEDUPE_WINDOW_MS
         }
         return (withoutDupe + entry)

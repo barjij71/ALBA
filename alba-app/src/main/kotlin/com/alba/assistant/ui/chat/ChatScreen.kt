@@ -1351,7 +1351,7 @@ private fun MessageBubble(
                                         (parsed.exitCode?.let { " · exit $it" } ?: ""),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
-                                if (parsed.preview.isNotEmpty()) {
+                                if (!expanded && parsed.preview.isNotEmpty()) {
                                     Text(
                                         text = parsed.preview,
                                         style = MaterialTheme.typography.labelSmall,
@@ -1389,7 +1389,8 @@ private fun MessageBubble(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(max = 320.dp)
-                                            .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                                            .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                                            .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                                     )
                                 }
                             }
@@ -1408,7 +1409,8 @@ private fun MessageBubble(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(max = 200.dp)
-                                            .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                                            .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                                            .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                                     )
                                 }
                             }

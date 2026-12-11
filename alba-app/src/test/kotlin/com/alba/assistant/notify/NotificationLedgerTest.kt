@@ -36,6 +36,17 @@ class NotificationLedgerTest {
     }
 
     @Test
+    fun `live updates replace instead of flooding`() {
+        val base = entry(1_000_000L, title = "Franco", text = "84% 260 mA")
+            .copy(category = NotificationTriage.Category.OTHER)
+        val update = entry(1_005_000L, title = "Franco", text = "84% 223 mA")
+            .copy(category = NotificationTriage.Category.OTHER)
+        val result = NotificationLedger.add(listOf(base), update)
+        assertEquals(1, result.size)
+        assertEquals("84% 223 mA", result.single().text)
+    }
+
+    @Test
     fun `the record keeps only the newest entries`() {
         var entries = emptyList<CapturedNotification>()
         repeat(NotificationLedger.MAX_ENTRIES + 25) { i ->
