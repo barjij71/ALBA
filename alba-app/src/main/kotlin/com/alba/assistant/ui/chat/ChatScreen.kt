@@ -1153,8 +1153,13 @@ private fun MessageBubble(
             com.alba.assistant.termux.TermuxSandboxStore.read(context, id)?.let { id to it }
         }
     }
+    val toolSteps = remember(message.id, message.text) {
+        ToolStep.stepsIn(message.text)
+    }
     val visibleMessageText = remember(message.text) {
-        com.alba.assistant.termux.TermuxSandboxStore.visibleText(message.text)
+        ToolStep.visibleText(
+            com.alba.assistant.termux.TermuxSandboxStore.visibleText(message.text),
+        )
     }
     var selectedSandboxId by remember(message.id) { mutableStateOf<String?>(null) }
     val selectedSandbox = sandboxOutputs.firstOrNull { it.first == selectedSandboxId }
@@ -1309,6 +1314,31 @@ private fun MessageBubble(
                     .padding(start = 10.dp)
                     .weight(1f),
             ) {
+                toolSteps.forEach { step ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .surfaceBlock(radius = 12.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (step.succeeded) "✓" else "✗",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (step.succeeded) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            },
+                        )
+                        Text(
+                            text = ToolStep.label(step.toolId),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(start = 10.dp),
+                        )
+                    }
+                }
                 androidx.compose.foundation.text.selection.SelectionContainer {
                     Text(
                         text = linkifiedText(visibleMessageText),

@@ -1083,17 +1083,21 @@ class AppGraph private constructor(context: Context) {
         val call = com.alba.gateway.ToolCommandParser.parse(userText) ?: return null
         if (toolGateway.availableTools().none { it.id == call.toolId }) return null
         return when (val outcome = runToolTask(sessionId, call.toolId, call.arguments)) {
-            is ToolTaskOutcome.Completed -> if (call.toolId == "termux.run") {
-                localized.getString(R.string.chat_termux_success) + "\n" + outcome.text
-            } else {
-                outcome.text
-            }
+            is ToolTaskOutcome.Completed ->
+                com.alba.assistant.ui.chat.ToolStep.marker(call.toolId, true) + "\n" +
+                    if (call.toolId == "termux.run") {
+                        localized.getString(R.string.chat_termux_success) + "\n" + outcome.text
+                    } else {
+                        outcome.text
+                    }
             ToolTaskOutcome.WaitingApproval -> throw EngineException(TOOL_APPROVAL_REQUIRED)
-            is ToolTaskOutcome.Failed -> if (call.toolId == "termux.run") {
-                localized.getString(R.string.chat_termux_failure) + "\n" + outcome.text
-            } else {
-                outcome.text
-            }
+            is ToolTaskOutcome.Failed ->
+                com.alba.assistant.ui.chat.ToolStep.marker(call.toolId, false) + "\n" +
+                    if (call.toolId == "termux.run") {
+                        localized.getString(R.string.chat_termux_failure) + "\n" + outcome.text
+                    } else {
+                        outcome.text
+                    }
         }
     }
 
