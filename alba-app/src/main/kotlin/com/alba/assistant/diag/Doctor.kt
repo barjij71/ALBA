@@ -135,7 +135,9 @@ object Doctor {
         report.engines.forEach { engine ->
             when {
                 !engine.hasKey -> Unit // An unconfigured provider is not automatically a fault.
-                engine.probe == "does not answer ✗" || engine.probe.startsWith("probe error:") ->
+                engine.probe == "does not answer ✗" ||
+                    engine.probe.startsWith("probe error:") ||
+                    engine.probe.startsWith("probe timed out") ->
                     prompts += "Provider: ${engine.name}" to
                         "Investigate the failed live probe for ${engine.name}. Model: ${engine.model ?: "unknown"}. " +
                         "Evidence: ${engine.probe}. Trace DNS, TLS, endpoint, model availability, quota and response parsing. " +
@@ -175,6 +177,23 @@ object Doctor {
 
     private const val PROBE_TIMEOUT_MS = 12_000L
 
+    internal suspend fun probeEngine(
+        engine: com.alba.ai.AiEngine,
+        timeoutMs: Long = PROBE_TIMEOUT_MS,
+    ): String {
+        return try {
+            when (kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { engine.probe() }) {
+                true -> "answers ✓"
+                false -> "does not answer ✗"
+                null -> "probe timed out after ${timeoutMs / 1_000}s"
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            "probe error: ${e.message ?: e.javaClass.simpleName}"
+        }
+    }
+
     /** Gathers the snapshot live: real permission checks, real engine probes. */
     suspend fun examine(context: Context, graph: AppGraph): Report {
         fun granted(permission: String) =
@@ -199,17 +218,7 @@ object Doctor {
             val hasKey = keyName?.let { graph.vault.has(it) } ?: false
             val probe = when {
                 !hasKey -> "not probed (no key)"
-                else -> try {
-                    when (kotlinx.coroutines.withTimeoutOrNull(PROBE_TIMEOUT_MS) { engine.probe() }) {
-                        true -> "answers ✓"
-                        false -> "does not answer ✗"
-                        null -> "probe timed out after ${PROBE_TIMEOUT_MS / 1_000}s"
-                    }
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    "probe error: ${e.message ?: e.javaClass.simpleName}"
-                }
+                else -> probeEngine(engine)
             }
             EngineLine(
                 name = engine.displayName,
