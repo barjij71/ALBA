@@ -313,4 +313,6 @@
     <string name="home_answering_format">Répond via %1$s</string>
     <string name="home_ready">Prête quand vous voulez</string>
     <string name="home_no_engine">Aucun moteur connecté</string>
+    <string name="chat_sandbox_copy_output">Copier la sortie</string>
+    <string name="chat_sandbox_copy_reply_output">Copier la réponse et la sortie</string>
 </resources>
