@@ -148,7 +148,7 @@ fun TasksScreen(onOpenAutomations: () -> Unit, onOpenNotifications: () -> Unit) 
             TaskSummaryMetric(
                 value = all.count { it.state == TaskState.COMPLETED }.toString(),
                 label = stringResource(R.string.tasks_group_completed),
-                tint = com.alba.assistant.theme.DawnSuccess,
+                tint = MaterialTheme.colorScheme.secondary,
             )
             TaskSummaryMetric(
                 value = all.count { it.state == TaskState.FAILED }.toString(),
@@ -336,8 +336,8 @@ private fun taskStateColor(state: TaskState): androidx.compose.ui.graphics.Color
         TaskState.WAITING_APPROVAL -> MaterialTheme.colorScheme.primary
         TaskState.RUNNING, TaskState.QUEUED, TaskState.CREATED ->
             MaterialTheme.colorScheme.tertiary
-        TaskState.COMPLETED -> com.alba.assistant.theme.DawnSuccess
-        TaskState.FAILED -> com.alba.assistant.theme.DawnError
+        TaskState.COMPLETED -> MaterialTheme.colorScheme.secondary
+        TaskState.FAILED -> MaterialTheme.colorScheme.error
         TaskState.CANCELLED ->
             MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
     }
