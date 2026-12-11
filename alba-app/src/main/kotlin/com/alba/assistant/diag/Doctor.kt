@@ -185,7 +185,8 @@ object Doctor {
             when (kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { engine.probe() }) {
                 true -> "answers ✓"
                 false -> "does not answer ✗"
-                null -> "probe timed out after ${timeoutMs / 1_000}s"
+                null -> "probe timed out after " +
+                    if (timeoutMs >= 1_000L) "${timeoutMs / 1_000}s" else "${timeoutMs}ms"
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
