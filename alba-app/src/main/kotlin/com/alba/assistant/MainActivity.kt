@@ -422,13 +422,14 @@ private fun DawnBottomBar(
     currentRoute: String?,
     onNavigate: (String) -> Unit,
 ) {
-    androidx.compose.material3.Surface(
-        color = com.alba.assistant.theme.NebulaSurface,
-    ) {
+    androidx.compose.material3.Surface(color = Color.Transparent) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .background(com.alba.assistant.theme.NebulaSurface)
+                .padding(horizontal = 4.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -444,11 +445,10 @@ private fun DawnBottomBar(
                 selected = currentRoute == Routes.CHAT,
                 onClick = { onNavigate(Routes.CHAT) },
             )
-            // Her voice: the raised orb.
+            // Voice is the primary action, elevated by shape and color rather than size alone.
             Box(
                 modifier = Modifier
-                    .size(54.dp)
-                    .offset(y = (-10).dp)
+                    .size(50.dp)
                     .clip(CircleShape)
                     .background(com.alba.assistant.theme.holoLinearBrush())
                     .clickable { onNavigate(Routes.VOICE) },
@@ -458,7 +458,7 @@ private fun DawnBottomBar(
                     imageVector = Icons.Filled.Mic,
                     contentDescription = stringResource(R.string.nav_voice),
                     tint = Color(0xFF2A1503),
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
             DawnNavItem(
@@ -488,9 +488,16 @@ private fun DawnNavItem(
 ) {
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                if (selected) {
+                    com.alba.assistant.theme.NebulaPrimary.copy(alpha = 0.12f)
+                } else {
+                    Color.Transparent
+                },
+            )
             .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
@@ -499,10 +506,9 @@ private fun DawnNavItem(
             tint = if (selected) {
                 androidx.compose.material3.MaterialTheme.colorScheme.primary
             } else {
-                androidx.compose.material3.MaterialTheme.colorScheme.onSurface
-                    .copy(alpha = 0.55f)
+                androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
             },
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(21.dp),
         )
         Text(
             text = label,
@@ -510,8 +516,7 @@ private fun DawnNavItem(
             color = if (selected) {
                 androidx.compose.material3.MaterialTheme.colorScheme.primary
             } else {
-                androidx.compose.material3.MaterialTheme.colorScheme.onSurface
-                    .copy(alpha = 0.55f)
+                androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
             },
         )
     }
