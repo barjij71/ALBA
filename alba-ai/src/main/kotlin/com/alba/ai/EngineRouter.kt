@@ -137,6 +137,46 @@ class EngineRouter(
      * Doctor's per-engine probes remain the fresh, deep
      * examination; this is the everyday status.)
      */
+    /**
+     * Chat with honest failover (Master Prompt P1): the active
+     * engine answers first; when it fails mid-turn, the cache
+     * is invalidated and the next engines that probe true are
+     * tried in order (preferred first). The reply names which
+     * engine actually answered, so failover is never silent.
+     * When every engine fails, the first failure is rethrown —
+     * the error he sees is the real one, not a substitute.
+     */
+    suspend fun chatWithFailover(turns: List<ChatTurn>): FailoverReply {
+        val first = activeEngine()
+            ?: throw EngineException("no engine connected")
+        var firstFailure: EngineException? = null
+        try {
+            return FailoverReply(first.chat(turns), first.id, failedOver = false)
+        } catch (e: EngineException) {
+            firstFailure = e
+            invalidateCache()
+        }
+        for (engine in councilEngines(limit = 5)) {
+            if (engine.id == first.id) continue
+            try {
+                val reply = engine.chat(turns)
+                cachedEngine = engine
+                cachedAtMs = clock()
+                return FailoverReply(reply, engine.id, failedOver = true)
+            } catch (e: EngineException) {
+                // Next engine; the first failure stays the report.
+            }
+        }
+        throw firstFailure ?: EngineException("no engine connected")
+    }
+
+    /** A reply plus which engine truly produced it. */
+    data class FailoverReply(
+        val text: String,
+        val engineId: String,
+        val failedOver: Boolean,
+    )
+
     suspend fun status(): EngineStatus {
         val active = activeEngine() ?: return EngineStatus.NoEngineConnected
         return EngineStatus.Connected(active.id)

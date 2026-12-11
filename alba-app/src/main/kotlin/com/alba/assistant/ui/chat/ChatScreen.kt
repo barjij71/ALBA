@@ -68,6 +68,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -1420,30 +1421,68 @@ private val URL_PATTERN = Regex("""https?://[^\s]+""")
  */
 @Composable
 private fun linkifiedText(raw: String): androidx.compose.ui.text.AnnotatedString {
-    val matches = URL_PATTERN.findAll(raw).toList()
-    if (matches.isEmpty()) return androidx.compose.ui.text.AnnotatedString(raw)
+    // Markdown (Master Prompt P2) + tappable URLs in one pass:
+    // bold, inline code, code blocks, headings, bullets.
+    val primary = MaterialTheme.colorScheme.primary
+    val codeBg = MaterialTheme.colorScheme.surfaceVariant
     return androidx.compose.ui.text.buildAnnotatedString {
-        var cursor = 0
-        for (match in matches) {
-            val url = match.value.trimEnd(
-                '.', ',', '،', '؛', ':', ')', '(', '"', '\'', '؟', '?', '!', '»',
-            )
-            if (url.length < 8) continue
-            append(raw.substring(cursor, match.range.first))
-            val link = androidx.compose.ui.text.LinkAnnotation.Url(
-                url = url,
-                styles = androidx.compose.ui.text.TextLinkStyles(
-                    style = androidx.compose.ui.text.SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-                    ),
-                ),
-            )
-            withLink(link) { append(url) }
-            cursor = match.range.first + url.length
+        for (segment in MarkdownText.parse(raw)) {
+            val style = when (segment.kind) {
+                MarkdownText.Kind.BOLD -> androidx.compose.ui.text.SpanStyle(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+                MarkdownText.Kind.CODE, MarkdownText.Kind.CODE_BLOCK ->
+                    androidx.compose.ui.text.SpanStyle(
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        background = codeBg,
+                    )
+                MarkdownText.Kind.HEADING -> androidx.compose.ui.text.SpanStyle(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    fontSize = MaterialTheme.typography.titleMedium.fontSize,
+                )
+                else -> null
+            }
+            val appendStyled: () -> Unit = {
+                appendLinkified(segment.text, primary)
+            }
+            if (style != null) {
+                withStyle(style) { appendStyled() }
+            } else {
+                appendStyled()
+            }
         }
-        append(raw.substring(cursor))
     }
+}
+
+private fun androidx.compose.ui.text.AnnotatedString.Builder.appendLinkified(
+    raw: String,
+    linkColor: androidx.compose.ui.graphics.Color,
+) {
+    val matches = URL_PATTERN.findAll(raw).toList()
+    if (matches.isEmpty()) {
+        append(raw)
+        return
+    }
+    var cursor = 0
+    for (match in matches) {
+        val url = match.value.trimEnd(
+            '.', ',', '،', '؛', ':', ')', '(', '"', '\'', '؟', '?', '!', '»',
+        )
+        if (url.length < 8) continue
+        append(raw.substring(cursor, match.range.first))
+        val link = androidx.compose.ui.text.LinkAnnotation.Url(
+            url = url,
+            styles = androidx.compose.ui.text.TextLinkStyles(
+                style = androidx.compose.ui.text.SpanStyle(
+                    color = linkColor,
+                    textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                ),
+            ),
+        )
+        withLink(link) { append(url) }
+        cursor = match.range.first + url.length
+    }
+    append(raw.substring(cursor))
 }
 
 /**

@@ -1325,17 +1325,21 @@ class AppGraph private constructor(context: Context) {
             ?: conversationStore.messages(sessionId)
                 .lastOrNull { it.author == MessageAuthor.USER }?.text
         interceptReply(sessionId, lastUserText, replyLanguageTag)?.let { return it }
-        val engine = router.activeEngine()
-            ?: throw EngineException(NO_ENGINE_CONNECTED)
-        val turns = buildTurns(sessionId, extraUserText, replyLanguageTag)
-        return try {
-            engine.chat(turns)
-        } catch (e: EngineException) {
-            // A cached engine that just failed must not be
-            // trusted again — the next turn re-probes honestly.
-            router.invalidateCache()
-            throw e
+        if (router.activeEngine() == null) {
+            throw EngineException(NO_ENGINE_CONNECTED)
         }
+        val turns = buildTurns(sessionId, extraUserText, replyLanguageTag)
+        // Failover (Master Prompt P1): a mid-turn engine
+        // failure moves to the next probing engine instead of
+        // dying in his face; the log names who answered.
+        val reply = router.chatWithFailover(turns)
+        if (reply.failedOver) {
+            com.alba.assistant.diag.AlbaLog.warn(
+                "Chat",
+                "engine failover: answered by ${reply.engineId}",
+            )
+        }
+        return reply.text
     }
 
     /**

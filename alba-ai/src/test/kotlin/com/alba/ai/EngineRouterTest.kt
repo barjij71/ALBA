@@ -189,4 +189,40 @@ class EngineRouterTest {
         router.switchTo("c")
         assertEquals(listOf("c", "a", "d"), router.councilEngines().map { it.id })
     }
+
+    private class FailingEngine(override val id: String) : ConversationalEngine {
+        override val displayName: String = id
+        override val model: String = "stub-model"
+        override suspend fun probe(): Boolean = true
+        override suspend fun chat(turns: List<ChatTurn>): String =
+            throw EngineException("$id down")
+    }
+
+    @Test
+    fun `failover answers from the next probing engine and says so`() = runBlocking {
+        val router = routerWith(FailingEngine("gemini"), StubEngine("nvidia", true))
+        val reply = router.chatWithFailover(emptyList())
+        assertEquals("from nvidia", reply.text)
+        assertEquals("nvidia", reply.engineId)
+        assertTrue(reply.failedOver)
+    }
+
+    @Test
+    fun `no failover flag when the active engine answers`() = runBlocking {
+        val router = routerWith(StubEngine("gemini", true), StubEngine("nvidia", true))
+        val reply = router.chatWithFailover(emptyList())
+        assertEquals("gemini", reply.engineId)
+        assertFalse(reply.failedOver)
+    }
+
+    @Test
+    fun `when every engine fails the first failure is reported`() = runBlocking {
+        val router = routerWith(FailingEngine("gemini"), FailingEngine("nvidia"))
+        try {
+            router.chatWithFailover(emptyList())
+            throw AssertionError("expected EngineException")
+        } catch (e: EngineException) {
+            assertEquals("gemini down", e.message)
+        }
+    }
 }
