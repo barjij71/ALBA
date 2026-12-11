@@ -213,7 +213,7 @@ fun TasksScreen(onOpenAutomations: () -> Unit, onOpenNotifications: () -> Unit) 
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(com.alba.assistant.theme.NebulaSurfaceVariant)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 )
             }
@@ -338,5 +338,5 @@ private fun taskStateColor(state: TaskState): androidx.compose.ui.graphics.Color
         TaskState.COMPLETED -> com.alba.assistant.theme.DawnSuccess
         TaskState.FAILED -> com.alba.assistant.theme.DawnError
         TaskState.CANCELLED ->
-            com.alba.assistant.theme.NebulaOnSurface.copy(alpha = 0.35f)
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
     }
