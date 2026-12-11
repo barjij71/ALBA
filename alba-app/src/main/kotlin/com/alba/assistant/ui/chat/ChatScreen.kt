@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.material3.Icon
@@ -805,7 +806,8 @@ fun ChatScreen(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                Button(
+                val canSend = input.isNotBlank() || pendingAttachment != null
+                IconButton(
                     onClick = {
                         val attachment = pendingAttachment
                         if (attachment != null) {
@@ -816,9 +818,22 @@ fun ChatScreen(
                         }
                         input = ""
                     },
-                    enabled = input.isNotBlank() || pendingAttachment != null,
+                    enabled = canSend,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (canSend) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                        ),
                 ) {
-                    Text(stringResource(R.string.chat_send))
+                    Icon(
+                        imageVector = Icons.Filled.Send,
+                        contentDescription = stringResource(R.string.chat_send),
+                        tint = if (canSend) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        modifier = Modifier.size(19.dp),
+                    )
                 }
             }
         }
