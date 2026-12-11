@@ -39,5 +39,9 @@ protect the conversation from oversized output.
 - Android may block service starts when ALBA is background-restricted.
 - A timed-out shell command is stopped by the Termux timeout wrapper; detached
   child processes created by a command may outlive the wrapper.
+- Cancelling the task in ALBA currently stops waiting for the result but does
+  not guarantee immediate termination of the running Termux process. The
+  command remains bounded by the 90-second shell timeout; process-level
+  cancellation is not implemented yet.
 - The bridge is not considered device-verified until it has been exercised on
   a phone with the actual Termux version, permission and property configured.
