@@ -2,6 +2,7 @@ package com.alba.assistant.ui.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -433,6 +434,11 @@ private fun HomeActionTile(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(
+                width = 0.8.dp,
+                color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f),
+                shape = RoundedCornerShape(18.dp),
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -442,7 +448,8 @@ private fun HomeActionTile(
             modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                .border(0.8.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.34f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             androidx.compose.runtime.CompositionLocalProvider(
