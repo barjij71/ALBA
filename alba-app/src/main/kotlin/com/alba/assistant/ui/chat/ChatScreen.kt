@@ -1312,14 +1312,14 @@ private fun MessageBubble(
                                     clipboard.setText(androidx.compose.ui.text.AnnotatedString(output))
                                     copied = true
                                 },
-                            ) { Text("Copy output") }
+                            ) { Text(stringResource(R.string.chat_sandbox_copy_output)) }
                             TextButton(
                                 onClick = {
                                     clipboard.setText(androidx.compose.ui.text.AnnotatedString(replyWithSandbox))
                                     copied = true
                                 },
                                 modifier = Modifier.padding(start = 6.dp),
-                            ) { Text("Copy reply + sandbox") }
+                            ) { Text(stringResource(R.string.chat_sandbox_copy_reply_output)) }
                         }
                     }
                 }
