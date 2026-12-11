@@ -14,36 +14,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * ALBA "Dawn" — the Phase 10 identity (2026-12-10). Her name
- * IS the design language: a deep ink night, warm off-white
- * text, and one dawn-amber accent; rose and violet live only
- * in her ring and signature gradients, the way dawn colors
- * live only at the horizon. Surfaces are borderless and
- * elevated by tone, not by hairlines — the Linear/Notion
- * lesson Phase 9 missed. Motion stays compositor-only.
- *
- * The Nebula* names remain as the token handles the codebase
- * already speaks; their values are the Dawn palette now.
+ * ALBA Neon Matte identity: deep ink surfaces, calm off-white text,
+ * and restrained electric violet/cyan accents. Neon is an accent
+ * treatment, not a full-screen effect: reserve glow for active
+ * controls, voice feedback and selected navigation. Keep surfaces
+ * matte, text contrast high, and gradients low-intensity.
  */
 val NebulaBackground = Color(0xFF07090F)
 val NebulaSurface = Color(0xFF10141D)
 val NebulaSurfaceVariant = Color(0xFF1A202E)
-val NebulaPrimary = Color(0xFFFFB86B)
-val NebulaGlow = Color(0xFFFF8FA3)
-val NebulaAccent = Color(0xFF8B7CFF)
+val NebulaPrimary = Color(0xFFAA91FF)
+val NebulaGlow = Color(0xFF75D9EE)
+val NebulaAccent = Color(0xFFCE91F5)
 val NebulaOnSurface = Color(0xFFF4F1EA)
 
-val DawnSuccess = Color(0xFF4ADE80)
-val DawnWarning = Color(0xFFFBBF24)
-val DawnError = Color(0xFFFF7A7A)
+val DawnSuccess = Color(0xFF69DDA8)
+val DawnWarning = Color(0xFFECC477)
+val DawnError = Color(0xFFFF858F)
 
 /** Divider tone — separators only, never card edges. */
-val HoloBorder = Color(0x0FFFFFFF)
+val HoloBorder = Color(0x187D9CFF)
 
-/** The dawn trio — ring and signature gradients only. */
+/** Restrained neon trio — ring and signature gradients only. */
 val HoloGradientColors = listOf(NebulaPrimary, NebulaGlow, NebulaAccent, NebulaPrimary)
 
-/** Sweep brush for her ring: amber → rose → violet → amber. */
+/** Sweep brush for her ring: violet → cyan → lilac → violet. */
 fun holoSweepBrush(): Brush = Brush.sweepGradient(HoloGradientColors)
 
 /** Linear brush for signature fills (the voice orb, her talk button). */
