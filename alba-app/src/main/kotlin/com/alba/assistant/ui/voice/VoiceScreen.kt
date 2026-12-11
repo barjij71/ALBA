@@ -245,6 +245,28 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                 VoicePhase.SPEAKING -> MaterialTheme.colorScheme.primary
                 VoicePhase.IDLE -> MaterialTheme.colorScheme.onSurface
             }
+            // Neon Matte state pill: dot + phase, one glance.
+            Row(
+                modifier = Modifier
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .background(phaseColor.copy(alpha = 0.14f))
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(phaseColor),
+                )
+                Text(
+                    text = state.phase.name,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = phaseColor,
+                    modifier = Modifier.padding(start = 7.dp),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = when {
                     permissionDenied && state.phase == VoicePhase.IDLE ->
@@ -356,7 +378,8 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .surfaceBlock(radius = 16.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
