@@ -1,13 +1,8 @@
 name: Android verification
 
+# Manual only (Hassan 2026-12-11): CI minutes burn even on
+# failure; Devot machine is the build verifier now.
 on:
-  push:
-    branches:
-      - "agent/**"
-      - dev
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
