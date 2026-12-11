@@ -30,8 +30,10 @@ In ALBA, issue an explicit request such as:
 Every terminal command is classified as SENSITIVE and must pass ALBA's
 approval card. Terminal commands are explicitly excluded from standing
 auto-approval rules. The command is bounded by a 90-second shell timeout.
-ALBA records the returned exit status and caps displayed stdout/stderr to
-protect the conversation from oversized output.
+ALBA stores bounded stdout/stderr in its app-private Termux sandbox. The
+conversation contains only a short status and a sandbox reference, not the
+terminal output itself. The sandbox card offers separate actions to copy the
+raw output or copy ALBA's reply together with that output.
 
 ## Current limitations
 
@@ -45,3 +47,14 @@ protect the conversation from oversized output.
   cancellation is not implemented yet.
 - The bridge is not considered device-verified until it has been exercised on
   a phone with the actual Termux version, permission and property configured.
+
+## On-demand self-diagnostics
+
+In chat, ask ALBA **"افحصي نفسك"** or **"فحص شامل"**. The Doctor checks
+registered providers with saved keys, key presence without exposing values,
+Android permissions, voice/wake state, registered tools, failed tasks and
+recent logged errors. It generates a focused repair prompt for each detected
+issue. A missing optional provider key is not treated as a fault. Probes are
+live network requests and may consume provider quota. The report is evidence
+from the checks that ran, not a guarantee that every screen or hardware path
+has been exhaustively tested.
