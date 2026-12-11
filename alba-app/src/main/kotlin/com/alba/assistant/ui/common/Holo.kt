@@ -10,8 +10,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.alba.assistant.theme.HoloBorder
-import com.alba.assistant.theme.NebulaSurface
 
 /**
  * Neon Matte surfaces: deep matte fill with a very restrained
