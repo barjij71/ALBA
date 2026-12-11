@@ -947,6 +947,61 @@ fun SettingsScreen() {
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 10.dp),
                 )
+                // Per-app tracking (Hassan 2026-12-11): mute
+                // any app and she stops capturing it entirely.
+                val appFilter = remember {
+                    com.alba.assistant.notify.NotificationAppFilter(context)
+                }
+                var mutedApps by remember { mutableStateOf(appFilter.muted()) }
+                val trackedApps = remember {
+                    val fromSeen = appFilter.seenApps()
+                    val fromCaptured = com.alba.assistant.notify
+                        .NotificationStore(context).all()
+                        .associate { it.packageName to it.appLabel }
+                    (fromCaptured + fromSeen).entries
+                        .sortedBy { it.value.lowercase() }
+                }
+                Text(
+                    text = stringResource(R.string.notifications_apps_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+                )
+                Text(
+                    text = stringResource(R.string.notifications_apps_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                )
+                if (trackedApps.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.notifications_apps_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                trackedApps.forEach { (pkg, label) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(label, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                pkg,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            )
+                        }
+                        Switch(
+                            checked = pkg !in mutedApps,
+                            onCheckedChange = { tracked ->
+                                appFilter.setMuted(pkg, !tracked)
+                                mutedApps = appFilter.muted()
+                            },
+                        )
+                    }
+                }
             } else {
                 Button(
                     onClick = {

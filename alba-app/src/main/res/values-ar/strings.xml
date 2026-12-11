@@ -209,6 +209,9 @@
     <string name="notifications_access_hint">بإذنك، تقرأ Alba الإشعارات التي تصل هاتفك: ترتّبها، تنبّهك للمشبوه منها، وتتتبّع مصاريفك من إشعارات البنك. لا شيء يغادر هذا الهاتف، ويمكنك سحب الإذن في أي وقت من نفس شاشة النظام.</string>
     <string name="notifications_access_grant">افتح إعدادات الوصول إلى الإشعارات</string>
     <string name="notifications_access_granted">الوصول إلى الإشعارات مفعّل — Alba تسمع درج إشعاراتك.</string>
+    <string name="notifications_apps_title">التطبيقات المتتبَّعة</string>
+    <string name="notifications_apps_hint">أوقف تطبيقًا وستتوقف Alba عن التقاط إشعاراته نهائيًا.</string>
+    <string name="notifications_apps_none">لم تظهر تطبيقات بعد — ستظهر هنا كلما وصلت إشعارات.</string>
     <string name="notifications_expenses_title">هذا الشهر، من إشعارات البنك</string>
     <string name="notifications_expenses_line">خارج %1$s درهم · داخل %2$s درهم · %3$d حركة</string>
     <string name="notifications_empty">لا شيء ملتقط بعد. الإشعارات الجديدة ستظهر هنا مرتّبة.</string>

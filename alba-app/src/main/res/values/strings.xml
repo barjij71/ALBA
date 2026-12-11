@@ -209,6 +209,9 @@
     <string name="notifications_access_hint">With your permission, ALBA reads the notifications that land on your phone: she sorts them, flags suspicious ones, and tracks your spending from bank notifications. Nothing leaves this phone, and you can revoke it any time in the same system screen.</string>
     <string name="notifications_access_grant">Open notification access settings</string>
     <string name="notifications_access_granted">Notification access is on — ALBA is listening to your shade.</string>
+    <string name="notifications_apps_title">Tracked apps</string>
+    <string name="notifications_apps_hint">Turn an app off and ALBA stops capturing its notifications entirely.</string>
+    <string name="notifications_apps_none">No apps seen yet — they appear here as notifications arrive.</string>
     <string name="notifications_expenses_title">This month, from bank notifications</string>
     <string name="notifications_expenses_line">Out %1$s MAD · In %2$s MAD · %3$d movements</string>
     <string name="notifications_empty">Nothing captured yet. New notifications will appear here, sorted.</string>

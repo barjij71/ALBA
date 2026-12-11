@@ -34,6 +34,13 @@ class AlbaNotificationListener : NotificationListenerService() {
         ).filterNotNull().maxByOrNull { it.length }?.trim().orEmpty()
         if (title.isEmpty() && text.isEmpty()) return
 
+        // Per-app tracking (Hassan 2026-12-11): a muted app is
+        // neither captured nor counted, but stays listed in
+        // Settings so he can unmute it.
+        val filter = NotificationAppFilter(applicationContext)
+        filter.recordSeen(posted.packageName, appLabel(posted.packageName))
+        if (filter.isMuted(posted.packageName)) return
+
         val category = NotificationTriage.classify(posted.packageName, title, text)
         val entry = CapturedNotification(
             timestampMs = posted.postTime,
