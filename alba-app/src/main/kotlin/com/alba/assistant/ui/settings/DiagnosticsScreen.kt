@@ -36,6 +36,7 @@ import com.alba.assistant.data.KeystoreVault
 import com.alba.assistant.diag.AlbaLog
 import com.alba.assistant.diag.Doctor
 import com.alba.assistant.ui.common.surfaceBlock
+import com.alba.assistant.ui.common.DawnTabs
 import kotlinx.coroutines.launch
 
 /** One parsed log line: [date time] LEVEL tag: message. */
@@ -116,21 +117,6 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
         )
     }
 
-    @Composable
-    fun tabButton(index: Int, labelRes: Int) {
-        if (tab == index) {
-            Button(
-                onClick = { tab = index },
-                modifier = Modifier.padding(end = 8.dp),
-            ) { Text(stringResource(labelRes)) }
-        } else {
-            OutlinedButton(
-                onClick = { tab = index },
-                modifier = Modifier.padding(end = 8.dp),
-            ) { Text(stringResource(labelRes)) }
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -150,11 +136,16 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             )
         }
 
-        Row(modifier = Modifier.padding(top = 10.dp)) {
-            tabButton(0, R.string.diag_tab_dashboard)
-            tabButton(1, R.string.diag_tab_logs)
-            tabButton(2, R.string.diag_tab_doctor)
-        }
+        DawnTabs(
+            labels = listOf(
+                stringResource(R.string.diag_tab_dashboard),
+                stringResource(R.string.diag_tab_logs),
+                stringResource(R.string.diag_tab_doctor),
+            ),
+            selected = tab,
+            onSelect = { tab = it },
+            modifier = Modifier.padding(top = 14.dp),
+        )
 
         if (copied) {
             Text(
