@@ -117,10 +117,46 @@ fun TasksScreen(onOpenAutomations: () -> Unit, onOpenNotifications: () -> Unit) 
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
     ) {
+        // A real dashboard header: concise overview before the task feed.
         Text(
             text = stringResource(R.string.nav_tasks),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
         )
+        Text(
+            text = stringResource(R.string.tasks_group_active) +
+                " · " + all.size,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 18.dp)
+                .surfaceBlock(radius = 22.dp)
+                .padding(vertical = 16.dp, horizontal = 10.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TaskSummaryMetric(
+                value = all.count { !it.isTerminal }.toString(),
+                label = stringResource(R.string.tasks_group_active),
+                tint = com.alba.assistant.theme.NebulaAccent,
+            )
+            TaskSummaryMetric(
+                value = all.count { it.state == TaskState.COMPLETED }.toString(),
+                label = stringResource(R.string.tasks_group_completed),
+                tint = com.alba.assistant.theme.DawnSuccess,
+            )
+            TaskSummaryMetric(
+                value = all.count {
+                    it.state == TaskState.FAILED || it.state == TaskState.WAITING_APPROVAL
+                }.toString(),
+                label = stringResource(R.string.tasks_group_failed),
+                tint = MaterialTheme.colorScheme.error,
+            )
+        }
         com.alba.assistant.ui.common.DawnTabs(
             labels = listOf(
                 stringResource(R.string.nav_tasks),
@@ -134,7 +170,7 @@ fun TasksScreen(onOpenAutomations: () -> Unit, onOpenNotifications: () -> Unit) 
                     2 -> onOpenNotifications()
                 }
             },
-            modifier = Modifier.padding(top = 14.dp),
+            modifier = Modifier.padding(top = 16.dp),
         )
         if (all.isEmpty()) {
             Text(
@@ -236,6 +272,29 @@ fun TasksScreen(onOpenAutomations: () -> Unit, onOpenNotifications: () -> Unit) 
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun TaskSummaryMetric(
+    value: String,
+    label: String,
+    tint: androidx.compose.ui.graphics.Color,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = tint,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f),
+            maxLines = 1,
+        )
     }
 }
 
