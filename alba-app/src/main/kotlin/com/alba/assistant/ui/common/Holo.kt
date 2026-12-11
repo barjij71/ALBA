@@ -12,9 +12,8 @@ import com.alba.assistant.theme.HoloBorder
 import com.alba.assistant.theme.NebulaSurface
 
 /**
- * The matte card surface of the Holo Matte design: a flat dark
- * fill, a hairline border, generous rounding — no shadows, no
- * blur, nothing the GPU has to work for.
+ * Neon Matte surfaces: deep matte fill with a very restrained
+ * cool edge. No large blurred shadows or expensive animated layers.
  */
 fun Modifier.matteCard(
     radius: Dp = 20.dp,
@@ -28,10 +27,8 @@ fun Modifier.matteCard(
 }
 
 /**
- * The Dawn block (Phase 10): an elevated surface with NO
- * border — tone alone separates it from the background.
- * The default container now; matteCard survives for the few
- * places a hairline still earns its keep.
+ * Shared Neon Matte block: tonal separation plus a barely visible
+ * cool edge so cards remain distinct without looking outlined.
  */
 fun Modifier.surfaceBlock(
     radius: Dp = 22.dp,
@@ -41,4 +38,5 @@ fun Modifier.surfaceBlock(
     return this
         .clip(shape)
         .background(fill)
+        .border(0.7.dp, HoloBorder, shape)
 }
