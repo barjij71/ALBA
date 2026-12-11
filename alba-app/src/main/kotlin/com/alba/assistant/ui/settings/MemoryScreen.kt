@@ -90,11 +90,6 @@ fun MemoryScreen(onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f),
                 )
             }
-            Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-            )
         }
         if (facts.isEmpty()) {
             Column(
