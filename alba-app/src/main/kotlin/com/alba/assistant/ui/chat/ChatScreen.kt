@@ -1108,6 +1108,29 @@ private fun MessageBubble(
 ) {
     val isUser = message.author == MessageAuthor.USER
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val sandboxIds = remember(message.id, message.text) {
+        com.alba.assistant.termux.TermuxSandboxStore.markersIn(message.text)
+    }
+    val sandboxOutputs = remember(sandboxIds) {
+        sandboxIds.mapNotNull { id ->
+            com.alba.assistant.termux.TermuxSandboxStore.read(context, id)?.let { id to it }
+        }
+    }
+    val visibleMessageText = remember(message.text) {
+        com.alba.assistant.termux.TermuxSandboxStore.visibleText(message.text)
+    }
+    val replyWithSandbox = remember(visibleMessageText, sandboxOutputs) {
+        buildString {
+            append(visibleMessageText)
+            sandboxOutputs.forEachIndexed { index, (_, output) ->
+                append("\n\n--- Termux sandbox output ")
+                append(index + 1)
+                append(" ---\n")
+                append(output)
+            }
+        }.trim()
+    }
     var copied by remember(message.id) { mutableStateOf(false) }
     LaunchedEffect(copied) {
         if (copied) {
@@ -1147,7 +1170,7 @@ private fun MessageBubble(
             IconButton(
                 onClick = {
                     clipboard.setText(
-                        androidx.compose.ui.text.AnnotatedString(message.text),
+                        androidx.compose.ui.text.AnnotatedString(visibleMessageText),
                     )
                     copied = true
                 },
@@ -1245,10 +1268,60 @@ private fun MessageBubble(
             ) {
                 androidx.compose.foundation.text.selection.SelectionContainer {
                     Text(
-                        text = linkifiedText(message.text),
+                        text = linkifiedText(visibleMessageText),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
+                }
+                sandboxOutputs.forEachIndexed { index, (_, output) ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp)
+                            .surfaceBlock(radius = 16.dp)
+                            .padding(12.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Termux · Sandbox ${index + 1}",
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = "${output.length} chars",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                            )
+                        }
+                        Text(
+                            text = output,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                            maxLines = 8,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Row(
+                            modifier = Modifier.padding(top = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(output))
+                                    copied = true
+                                },
+                            ) { Text("Copy output") }
+                            TextButton(
+                                onClick = {
+                                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(replyWithSandbox))
+                                    copied = true
+                                },
+                                modifier = Modifier.padding(start = 6.dp),
+                            ) { Text("Copy reply + sandbox") }
+                        }
+                    }
                 }
                 BubbleFooter(endAligned = false)
             }
