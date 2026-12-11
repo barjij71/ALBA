@@ -14,7 +14,7 @@ class TermuxSandboxStoreTest {
         val text = "Command finished ${TermuxSandboxStore.marker(first)} and ${TermuxSandboxStore.marker(second)}"
 
         assertEquals(listOf(first, second), TermuxSandboxStore.markersIn(text))
-        assertEquals("Command finished", TermuxSandboxStore.visibleText(text))
+        assertEquals("Command finished and", TermuxSandboxStore.visibleText(text))
         assertFalse(TermuxSandboxStore.visibleText(text).contains("ALBA_TERMUX_SANDBOX"))
     }
 
