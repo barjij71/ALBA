@@ -823,8 +823,18 @@ fun ChatScreen(
                         .size(44.dp)
                         .clip(CircleShape)
                         .background(
-                            if (canSend) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceVariant,
+                            brush = if (canSend) {
+                                androidx.compose.ui.graphics.Brush.linearGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary,
+                                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.92f),
+                                    ),
+                                )
+                            } else {
+                                androidx.compose.ui.graphics.SolidColor(
+                                    MaterialTheme.colorScheme.surfaceVariant,
+                                )
+                            },
                         ),
                 ) {
                     Icon(
@@ -1244,7 +1254,12 @@ private fun MessageBubble(
             Column(
                 modifier = Modifier
                     .background(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(22.dp),
+                    )
+                    .border(
+                        width = 0.8.dp,
+                        color = com.alba.assistant.theme.NebulaPrimary.copy(alpha = 0.24f),
                         shape = RoundedCornerShape(22.dp),
                     )
                     .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
