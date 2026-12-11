@@ -70,6 +70,7 @@ class DiagnosticsTest {
             facts = 0,
             dailyWeatherHour = null,
             recentErrors = listOf("[2026-12-11 00:59:00] ERROR Provider: DNS failed"),
+            termuxInstalled = true,
             termuxPermissionGranted = false,
         )
 
@@ -78,7 +79,17 @@ class DiagnosticsTest {
         assertTrue(prompts.any { it.first == "No active AI provider" })
         assertTrue(prompts.any { it.first == "Microphone permission" })
         assertTrue(prompts.any { it.first == "Wake listener stopped" })
+
         assertTrue(prompts.any { it.first == "Termux bridge permission" })
+        val offlineReport = report.copy(
+            networkAvailable = false,
+            termuxInstalled = false,
+            termuxPermissionGranted = false,
+        )
+        val offlinePrompts = Doctor.repairPrompts(offlineReport)
+        assertTrue(offlinePrompts.any { it.first == "No validated network connection" })
+        assertTrue(offlinePrompts.any { it.first == "Termux is not installed" })
+        assertFalse(offlinePrompts.any { it.first == "Termux bridge permission" })
         assertTrue(prompts.any { it.first.startsWith("Recent logged error") })
         assertFalse(prompts.any { it.first == "Provider: OpenAI" })
         assertTrue(Doctor.format(report).contains("Detected issues and targeted repair prompts"))
