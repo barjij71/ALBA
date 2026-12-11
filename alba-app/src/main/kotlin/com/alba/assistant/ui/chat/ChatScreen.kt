@@ -1389,7 +1389,7 @@ private fun MessageBubble(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(max = 320.dp)
-                                            .verticalScroll(rememberScrollState()),
+                                            .verticalScroll(androidx.compose.foundation.rememberScrollState()),
                                     )
                                 }
                             }
@@ -1408,7 +1408,7 @@ private fun MessageBubble(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(max = 200.dp)
-                                            .verticalScroll(rememberScrollState()),
+                                            .verticalScroll(androidx.compose.foundation.rememberScrollState()),
                                     )
                                 }
                             }
