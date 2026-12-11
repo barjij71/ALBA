@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -235,7 +236,12 @@ private fun RoutineMedallion(icon: androidx.compose.ui.graphics.vector.ImageVect
         modifier = Modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(com.alba.assistant.theme.NebulaSurfaceVariant),
+            .background(com.alba.assistant.theme.NebulaSurfaceVariant)
+            .border(
+                1.dp,
+                com.alba.assistant.theme.NebulaPrimary.copy(alpha = 0.34f),
+                CircleShape,
+            ),
     ) {
         Icon(
             imageVector = icon,
