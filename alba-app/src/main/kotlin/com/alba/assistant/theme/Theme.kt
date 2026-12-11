@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -14,36 +16,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * ALBA "Dawn" — the Phase 10 identity (2026-12-10). Her name
- * IS the design language: a deep ink night, warm off-white
- * text, and one dawn-amber accent; rose and violet live only
- * in her ring and signature gradients, the way dawn colors
- * live only at the horizon. Surfaces are borderless and
- * elevated by tone, not by hairlines — the Linear/Notion
- * lesson Phase 9 missed. Motion stays compositor-only.
- *
- * The Nebula* names remain as the token handles the codebase
- * already speaks; their values are the Dawn palette now.
+ * ALBA Neon Matte identity: deep ink surfaces, calm off-white text,
+ * and restrained electric violet/cyan accents. Neon is an accent
+ * treatment, not a full-screen effect: reserve glow for active
+ * controls, voice feedback and selected navigation. Keep surfaces
+ * matte, text contrast high, and gradients low-intensity.
  */
 val NebulaBackground = Color(0xFF07090F)
 val NebulaSurface = Color(0xFF10141D)
 val NebulaSurfaceVariant = Color(0xFF1A202E)
-val NebulaPrimary = Color(0xFFFFB86B)
-val NebulaGlow = Color(0xFFFF8FA3)
-val NebulaAccent = Color(0xFF8B7CFF)
+val NebulaPrimary = Color(0xFFAA91FF)
+val NebulaGlow = Color(0xFF75D9EE)
+val NebulaAccent = Color(0xFFCE91F5)
 val NebulaOnSurface = Color(0xFFF4F1EA)
 
-val DawnSuccess = Color(0xFF4ADE80)
-val DawnWarning = Color(0xFFFBBF24)
-val DawnError = Color(0xFFFF7A7A)
+val DawnSuccess = Color(0xFF69DDA8)
+val DawnWarning = Color(0xFFECC477)
+val DawnError = Color(0xFFFF858F)
 
 /** Divider tone — separators only, never card edges. */
-val HoloBorder = Color(0x0FFFFFFF)
+val HoloBorder = Color(0x187D9CFF)
 
-/** The dawn trio — ring and signature gradients only. */
+/** Restrained neon trio — ring and signature gradients only. */
 val HoloGradientColors = listOf(NebulaPrimary, NebulaGlow, NebulaAccent, NebulaPrimary)
 
-/** Sweep brush for her ring: amber → rose → violet → amber. */
+/** Sweep brush for her ring: violet → cyan → lilac → violet. */
 fun holoSweepBrush(): Brush = Brush.sweepGradient(HoloGradientColors)
 
 /** Linear brush for signature fills (the voice orb, her talk button). */
@@ -51,17 +48,41 @@ fun holoLinearBrush(): Brush = Brush.linearGradient(
     listOf(NebulaPrimary, NebulaGlow, NebulaAccent),
 )
 
-private val AlbaColorScheme = darkColorScheme(
+private val AlbaDarkColorScheme = darkColorScheme(
     primary = NebulaPrimary,
-    onPrimary = Color(0xFF2A1503),
+    onPrimary = Color(0xFF241632),
     secondary = NebulaGlow,
+    onSecondary = Color(0xFF08232A),
     tertiary = NebulaAccent,
     background = NebulaBackground,
     onBackground = NebulaOnSurface,
     surface = NebulaSurface,
     onSurface = NebulaOnSurface,
     surfaceVariant = NebulaSurfaceVariant,
+    onSurfaceVariant = Color(0xFFD0CADB),
+    outline = Color(0xFF596174),
+    outlineVariant = Color(0xFF303849),
     error = DawnError,
+    onError = Color(0xFF3B0710),
+)
+
+private val AlbaLightColorScheme = lightColorScheme(
+    primary = Color(0xFF6846B1),
+    onPrimary = Color(0xFFFFFFFF),
+    secondary = Color(0xFF087E91),
+    onSecondary = Color(0xFFFFFFFF),
+    tertiary = Color(0xFF9655B7),
+    onTertiary = Color(0xFFFFFFFF),
+    background = Color(0xFFF7F5FA),
+    onBackground = Color(0xFF201C29),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF201C29),
+    surfaceVariant = Color(0xFFEEEAF5),
+    onSurfaceVariant = Color(0xFF4D4658),
+    outline = Color(0xFF827A8C),
+    outlineVariant = Color(0xFFD8D2E2),
+    error = Color(0xFFB3261E),
+    onError = Color(0xFFFFFFFF),
 )
 
 /** The Dawn type scale: fewer sizes, clearer weights, air around titles. */
@@ -105,8 +126,13 @@ private val AlbaShapes = Shapes(
 
 @Composable
 fun AlbaTheme(content: @Composable () -> Unit) {
+    val colorScheme = if (isSystemInDarkTheme()) {
+        AlbaDarkColorScheme
+    } else {
+        AlbaLightColorScheme
+    }
     MaterialTheme(
-        colorScheme = AlbaColorScheme,
+        colorScheme = colorScheme,
         shapes = AlbaShapes,
         typography = AlbaTypography,
         content = content,

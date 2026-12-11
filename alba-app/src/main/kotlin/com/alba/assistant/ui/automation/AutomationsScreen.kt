@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,8 +62,51 @@ fun AutomationsScreen(onOpenTasks: () -> Unit, onOpenNotifications: () -> Unit) 
     ) {
         Text(
             text = stringResource(R.string.nav_automations),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
         )
+        Text(
+            text = stringResource(R.string.automations_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 18.dp, bottom = 2.dp)
+                .surfaceBlock(radius = 22.dp)
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = (listOf(weatherHour, agendaHour, briefingHour).count { it != null }).toString(),
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = stringResource(R.string.nav_automations),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.WbTwilight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+        }
         com.alba.assistant.ui.common.DawnTabs(
             labels = listOf(
                 stringResource(R.string.nav_tasks),
@@ -77,12 +121,6 @@ fun AutomationsScreen(onOpenTasks: () -> Unit, onOpenNotifications: () -> Unit) 
                 }
             },
             modifier = Modifier.padding(top = 14.dp),
-        )
-        Text(
-            text = stringResource(R.string.automations_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-            modifier = Modifier.padding(top = 4.dp),
         )
         if (weatherHour == null && agendaHour == null && briefingHour == null) {
             Text(
@@ -198,12 +236,17 @@ private fun RoutineMedallion(icon: androidx.compose.ui.graphics.vector.ImageVect
         modifier = Modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(com.alba.assistant.theme.NebulaSurfaceVariant),
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
+                CircleShape,
+            ),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = com.alba.assistant.theme.NebulaPrimary,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(21.dp),
         )
     }

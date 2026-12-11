@@ -45,7 +45,26 @@ class WakeListenerService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(NOTIFICATION_ID, buildNotification(), foregroundType())
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            running = false
+            com.alba.assistant.settings.VoiceStore(this).setWakeServiceEnabled(false)
+            AlbaLog.warn("Voice", "wake ears not started: RECORD_AUDIO permission is not granted")
+            stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
+
+        try {
+            startForeground(NOTIFICATION_ID, buildNotification(), foregroundType())
+        } catch (e: RuntimeException) {
+            running = false
+            com.alba.assistant.settings.VoiceStore(this).setWakeServiceEnabled(false)
+            AlbaLog.error("Voice", "wake ears could not enter microphone foreground mode", e)
+            stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
+
         running = true
         AlbaLog.info("Voice", "wake ears on — listening for her name")
         if (loop?.isActive != true) {

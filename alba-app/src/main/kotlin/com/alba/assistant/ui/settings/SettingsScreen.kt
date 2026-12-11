@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Autorenew
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -183,7 +184,7 @@ fun SettingsScreen() {
                             color = MaterialTheme.colorScheme.onSurface,
                         ),
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(
-                            com.alba.assistant.theme.NebulaPrimary,
+                            MaterialTheme.colorScheme.primary,
                         ),
                         decorationBox = { inner ->
                             Box {
@@ -225,35 +226,51 @@ fun SettingsScreen() {
                             stringResource(hintRes).contains(query, ignoreCase = true)
                     }
                 }
-                visibleCategories.forEach { (id, titleRes, hintRes) ->
+                visibleCategories.chunked(2).forEach { categoryRow ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp)
-                            .clickable { category = id }
-                            .padding(horizontal = 4.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
                     ) {
-                        CategoryMedallion(id)
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 14.dp),
-                        ) {
-                            Text(
-                                text = stringResource(titleRes),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                text = stringResource(hintRes),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        categoryRow.forEach { (id, titleRes, hintRes) ->
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(top = 12.dp)
+                                    .surfaceBlock(radius = 18.dp)
+                                    .clickable { category = id }
+                                    .padding(14.dp),
+                                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(9.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    CategoryMedallion(id)
+                                    androidx.compose.foundation.layout.Spacer(
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(titleRes),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                Text(
+                                    text = stringResource(hintRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f),
+                                )
+                            }
+                        }
+                        if (categoryRow.size == 1) {
+                            androidx.compose.foundation.layout.Spacer(
+                                modifier = Modifier.weight(1f),
                             )
                         }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                        )
                     }
                 }
             }
@@ -275,7 +292,7 @@ fun SettingsScreen() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
-                    .background(com.alba.assistant.theme.NebulaSurfaceVariant)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(4.dp),
             ) {
                 AppLanguage.entries.forEach { language ->
@@ -291,7 +308,7 @@ fun SettingsScreen() {
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
                             .background(
                                 if (isSelected) {
-                                    com.alba.assistant.theme.NebulaPrimary.copy(alpha = 0.25f)
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                 } else {
                                     androidx.compose.ui.graphics.Color.Transparent
                                 },
@@ -337,7 +354,7 @@ fun SettingsScreen() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
-                    .background(com.alba.assistant.theme.NebulaSurfaceVariant)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(4.dp),
             ) {
                 com.alba.assistant.settings.ReplyStyle.entries.forEach { style ->
@@ -356,7 +373,7 @@ fun SettingsScreen() {
                             .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
                             .background(
                                 if (isSelected) {
-                                    com.alba.assistant.theme.NebulaPrimary.copy(alpha = 0.25f)
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                 } else {
                                     androidx.compose.ui.graphics.Color.Transparent
                                 },
@@ -1025,6 +1042,24 @@ fun SettingsScreen() {
             var wakeOn by remember {
                 mutableStateOf(wakeStore.wakeServiceEnabled())
             }
+            val wakeMicPermissionLauncher =
+                androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+                ) { granted ->
+                    if (granted) {
+                        wakeOn = true
+                        wakeStore.setWakeServiceEnabled(true)
+                        com.alba.assistant.voice.WakeListenerService.start(context)
+                    } else {
+                        wakeOn = false
+                        wakeStore.setWakeServiceEnabled(false)
+                        android.widget.Toast.makeText(
+                            context,
+                            "Microphone permission is required for wake-by-name.",
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -1041,14 +1076,24 @@ fun SettingsScreen() {
                 Switch(
                     checked = wakeOn,
                     onCheckedChange = { enabled ->
-                        wakeOn = enabled
-                        wakeStore.setWakeServiceEnabled(enabled)
                         if (enabled) {
-                            com.alba.assistant.voice.WakeListenerService
-                                .start(context)
+                            val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                                context,
+                                android.Manifest.permission.RECORD_AUDIO,
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                            if (granted) {
+                                wakeOn = true
+                                wakeStore.setWakeServiceEnabled(true)
+                                com.alba.assistant.voice.WakeListenerService.start(context)
+                            } else {
+                                wakeMicPermissionLauncher.launch(
+                                    android.Manifest.permission.RECORD_AUDIO,
+                                )
+                            }
                         } else {
-                            com.alba.assistant.voice.WakeListenerService
-                                .stop(context)
+                            wakeOn = false
+                            wakeStore.setWakeServiceEnabled(false)
+                            com.alba.assistant.voice.WakeListenerService.stop(context)
                         }
                     },
                 )
@@ -1308,12 +1353,17 @@ private fun CategoryMedallion(id: String) {
         modifier = Modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(com.alba.assistant.theme.NebulaSurfaceVariant),
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
+                CircleShape,
+            ),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = com.alba.assistant.theme.NebulaPrimary,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(21.dp),
         )
     }

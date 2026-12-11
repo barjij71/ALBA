@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -160,8 +161,8 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            NebulaPrimary.copy(alpha = 0.55f + amplitude * 0.4f),
-                            NebulaGlow.copy(alpha = 0.18f),
+                            NebulaPrimary.copy(alpha = 0.22f + amplitude * 0.16f),
+                            NebulaGlow.copy(alpha = 0.10f),
                             Color.Transparent,
                         ),
                     ),
@@ -173,13 +174,13 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                     val start = (i * 47f) + amplitude * 120f
                     drawArc(
                         color = listOf(NebulaPrimary, NebulaGlow, NebulaAccent)[i]
-                            .copy(alpha = 0.75f),
+                            .copy(alpha = 0.58f),
                         startAngle = start,
                         sweepAngle = 100f + amplitude * 80f,
                         useCenter = false,
                         topLeft = Offset(center.x - r, center.y - r),
                         size = androidx.compose.ui.geometry.Size(r * 2, r * 2),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.5f),
                     )
                 }
                 // Her signature: one thin holographic ring,
@@ -189,8 +190,8 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                         brush = holoSweepBrush(),
                         radius = baseRadius * 1.24f * pulse,
                         center = center,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f),
-                        alpha = 0.9f,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2f),
+                        alpha = 0.72f,
                     )
                 }
                 val bars = 24
@@ -202,7 +203,7 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                     val h = 4f + amplitude * 46f * wave
                     val x = center.x - barAreaWidth / 2f + i * barWidth + barWidth / 2f
                     drawLine(
-                        color = NebulaGlow.copy(alpha = 0.9f),
+                        color = NebulaGlow.copy(alpha = 0.66f),
                         start = Offset(x, baseline - h / 2f),
                         end = Offset(x, baseline + h / 2f),
                         strokeWidth = barWidth * 0.45f,
@@ -230,6 +231,12 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            val phaseColor = when (state.phase) {
+                VoicePhase.LISTENING -> MaterialTheme.colorScheme.secondary
+                VoicePhase.THINKING -> MaterialTheme.colorScheme.tertiary
+                VoicePhase.SPEAKING -> MaterialTheme.colorScheme.primary
+                VoicePhase.IDLE -> MaterialTheme.colorScheme.onSurface
+            }
             Text(
                 text = when {
                     permissionDenied && state.phase == VoicePhase.IDLE ->
@@ -242,6 +249,11 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                     }
                 },
                 style = MaterialTheme.typography.bodyLarge,
+                color = if (permissionDenied && state.phase == VoicePhase.IDLE) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    phaseColor
+                },
             )
 
             if (state.caption.isNotBlank()) {
@@ -276,6 +288,16 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                     } else {
                         holoLinearBrush()
                     },
+                )
+                .border(
+                    width = 1.dp,
+                    color = when (state.phase) {
+                        VoicePhase.LISTENING -> NebulaGlow.copy(alpha = 0.58f)
+                        VoicePhase.THINKING -> NebulaAccent.copy(alpha = 0.48f)
+                        VoicePhase.SPEAKING -> NebulaPrimary.copy(alpha = 0.48f)
+                        VoicePhase.IDLE -> NebulaGlow.copy(alpha = 0.24f)
+                    },
+                    shape = CircleShape,
                 )
                 .pointerInput(Unit) {
                     detectTapGestures(

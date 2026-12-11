@@ -219,6 +219,27 @@ class AppGraph private constructor(context: Context) {
         registerTool(CalculatorTool.descriptor) { args -> CalculatorTool.evaluate(args) }
         val timeTool = TimeTool()
         registerTool(timeTool.descriptor) { args -> timeTool.run(args) }
+        // Arbitrary shell commands are SENSITIVE and pass through
+        // the same approval card, task journal and result verifier.
+        registerTool(
+            ToolDescriptor(
+                "termux.run",
+                "Run an approved command in Termux",
+                com.alba.core.task.TaskRisk.SENSITIVE,
+            ),
+        ) { args ->
+            val command = args["command"]?.trim().orEmpty()
+            val workdir = args["workdir"]?.trim().orEmpty().ifBlank { "~/" }
+            if (command.isBlank()) {
+                ToolResult.Failure("the Termux command is empty")
+            } else {
+                com.alba.assistant.termux.TermuxCommandRunner.run(
+                    appContext,
+                    command,
+                    workdir,
+                )
+            }
+        }
         registerTool(ToolDescriptor("device.battery", "Battery level")) {
             val manager = context.getSystemService(ContextWrapper.BATTERY_SERVICE) as? BatteryManager
             val level = manager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
@@ -794,9 +815,9 @@ class AppGraph private constructor(context: Context) {
         approvals = approvalBroker,
         verifier = ResultVerifier(),
         autoApprove = { task ->
-            autonomyStore.autoApproves(
-                task.payload[GatewayTaskExecutor.PAYLOAD_TOOL_KEY].orEmpty(),
-            )
+            val toolId = task.payload[GatewayTaskExecutor.PAYLOAD_TOOL_KEY].orEmpty()
+            // Arbitrary shell execution never inherits a standing auto-approve rule.
+            toolId != "termux.run" && autonomyStore.autoApproves(toolId)
         },
     )
 
@@ -1055,9 +1076,17 @@ class AppGraph private constructor(context: Context) {
         val call = com.alba.gateway.ToolCommandParser.parse(userText) ?: return null
         if (toolGateway.availableTools().none { it.id == call.toolId }) return null
         return when (val outcome = runToolTask(sessionId, call.toolId, call.arguments)) {
-            is ToolTaskOutcome.Completed -> outcome.text
+            is ToolTaskOutcome.Completed -> if (call.toolId == "termux.run") {
+                localized.getString(R.string.chat_termux_success) + "\n" + outcome.text
+            } else {
+                outcome.text
+            }
             ToolTaskOutcome.WaitingApproval -> throw EngineException(TOOL_APPROVAL_REQUIRED)
-            is ToolTaskOutcome.Failed -> outcome.text
+            is ToolTaskOutcome.Failed -> if (call.toolId == "termux.run") {
+                localized.getString(R.string.chat_termux_failure) + "\n" + outcome.text
+            } else {
+                outcome.text
+            }
         }
     }
 
@@ -1082,12 +1111,21 @@ class AppGraph private constructor(context: Context) {
     ): ToolTaskOutcome {
         val descriptor = toolGateway.availableTools().firstOrNull { it.id == toolId }
             ?: return ToolTaskOutcome.Failed(localized.getString(R.string.chat_tool_failed))
+        // The approval card must show the exact shell command, not
+        // merely the generic tool label. Never let a model-supplied detail
+        // field hide or replace the command the user is approving.
+        val taskArguments = if (toolId == "termux.run") {
+            val command = arguments["command"]?.trim().orEmpty()
+            arguments + ("detail" to "Termux command awaiting approval:\n$command")
+        } else {
+            arguments
+        }
         val task = taskEngine.submit(
             sessionId = sessionId,
             title = descriptor.displayName,
             risk = GatewayTaskExecutor.riskFor(descriptor),
             requiredEvidence = GatewayTaskExecutor.requiredEvidence,
-            payload = GatewayTaskExecutor.payloadFor(toolId, arguments),
+            payload = GatewayTaskExecutor.payloadFor(toolId, taskArguments),
         )
         driveTasks()
         val finished = taskEngine.tasks
@@ -1165,12 +1203,20 @@ class AppGraph private constructor(context: Context) {
             val name = toolGateway.availableTools()
                 .firstOrNull { it.id == step.toolId }?.displayName ?: step.toolId
             when (val outcome = runToolTask(sessionId, step.toolId, step.args)) {
-                is ToolTaskOutcome.Completed -> lines += "✓ $name: ${outcome.text}"
+                is ToolTaskOutcome.Completed -> lines += if (step.toolId == "termux.run") {
+                    "✓ $name: " + localized.getString(R.string.chat_termux_success) + "\n" + outcome.text
+                } else {
+                    "✓ $name: ${outcome.text}"
+                }
                 ToolTaskOutcome.WaitingApproval -> {
                     lines += "⏸ $name: " + localized.getString(R.string.chat_plan_waiting)
                     break
                 }
-                is ToolTaskOutcome.Failed -> lines += "✗ $name: ${outcome.text}"
+                is ToolTaskOutcome.Failed -> lines += if (step.toolId == "termux.run") {
+                    "✗ $name: " + localized.getString(R.string.chat_termux_failure) + "\n" + outcome.text
+                } else {
+                    "✗ $name: ${outcome.text}"
+                }
             }
         }
         return lines.joinToString("\n")
@@ -1207,6 +1253,15 @@ class AppGraph private constructor(context: Context) {
         replyLanguageTag: String?,
     ): String? {
         if (lastUserText == null) return null
+
+        // On-demand self-diagnostics: inspect live providers, permissions,
+        // voice state, tools, task failures and recent errors, then attach
+        // a separate evidence-based repair prompt to every actionable issue.
+        if (isDoctorRequest(lastUserText)) {
+            return com.alba.assistant.diag.Doctor.format(
+                com.alba.assistant.diag.Doctor.examine(appContext, this),
+            )
+        }
         // «انتقل إلى Gemini» — his founding acceptance case:
         // the switch is real (router) and confirmed in words.
         engineSwitchTarget(lastUserText)?.let { target ->
@@ -1244,6 +1299,18 @@ class AppGraph private constructor(context: Context) {
             return searchReply(sessionId, replyLanguageTag)
         }
         return null
+    }
+
+    private fun isDoctorRequest(text: String): Boolean {
+        val lower = text.lowercase()
+        val triggers = listOf(
+            "افحصي نفسك", "افحصي خصائصك", "افحصي جميع خصائصك",
+            "فحص شامل", "فحص ذاتي", "شخصي الأخطاء", "شخّصي الأخطاء",
+            "اختبري جميع قدراتك", "افحصي كل قدراتك",
+            "run full diagnostics", "self diagnostics", "self-diagnostics",
+            "diagnose yourself", "run a self-test",
+        )
+        return triggers.any { lower.contains(it) }
     }
 
     private suspend fun chat(
@@ -1728,7 +1795,8 @@ class AppGraph private constructor(context: Context) {
                 "and you answer aloud; with wake ears on in Settings you " +
                 "listen for your name and open the voice screen when he " +
                 "calls «Alba»); you calculate, tell the time, read " +
-                "his battery, give live weather, open websites, search the " +
+                "his battery, give live weather, and, when Termux is installed and configured, " +
+                "run shell commands in its background only after his approval; open websites, search the " +
                 "live web with sources when he asks («ابحث لي عن…»), summarize " +
                 "links he pastes, read files and images he attaches, read his " +
                 "calendar for today, set reminders he approves («ذكرني غدا…»), " +

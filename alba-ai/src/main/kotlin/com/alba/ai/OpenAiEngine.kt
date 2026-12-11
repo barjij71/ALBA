@@ -37,16 +37,24 @@ class OpenAiEngine(
      * quota is a state, not a death. A real chat surfaces
      * RATE_LIMITED honestly when it actually hits the wall.
      */
-    override suspend fun probe(): Boolean {
-        return try {
-            chat(listOf(ChatTurn(ChatRole.USER, "ping"))).isNotBlank()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: EngineException) {
-            e.message == RateLimits.RATE_LIMITED
-        } catch (e: Exception) {
-            false
+    override suspend fun probe(): Boolean = probeDiagnostic().startsWith("answers ✓")
+
+    override suspend fun probeDiagnostic(): String = try {
+        if (chat(listOf(ChatTurn(ChatRole.USER, "ping"))).isNotBlank()) {
+            "answers ✓"
+        } else {
+            "does not answer ✗"
         }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: EngineException) {
+        if (e.message == RateLimits.RATE_LIMITED) {
+            "answers ✓ (provider rate limited the probe)"
+        } else {
+            "probe error: ${e.message ?: "provider error"}"
+        }
+    } catch (e: Exception) {
+        "probe error: ${e.message ?: e.javaClass.simpleName}"
     }
 
     override suspend fun chat(turns: List<ChatTurn>): String =

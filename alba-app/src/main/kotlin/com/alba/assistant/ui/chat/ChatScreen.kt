@@ -3,6 +3,7 @@ package com.alba.assistant.ui.chat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
 import com.alba.assistant.ui.common.matteCard
 import com.alba.assistant.ui.common.surfaceBlock
 import androidx.compose.foundation.layout.Arrangement
@@ -17,12 +18,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Menu
@@ -44,6 +47,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.material3.Icon
@@ -56,11 +60,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.withLink
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -179,7 +185,9 @@ fun ChatScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    val imeVisible = com.alba.assistant.LocalImeVisible.current
+
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
         // Header (his design, 2026-12-09): her face in the
         // CENTER and actually visible — the old corner avatar
         // center-cropped the tall portrait and her face fell
@@ -428,7 +436,6 @@ fun ChatScreen(
         // short screen it is tall enough to push the input
         // (or an approval card) under the keyboard entirely
         // (proven on the rig, 2026-12-10).
-        val imeVisible = com.alba.assistant.LocalImeVisible.current
         briefing?.takeIf { !imeVisible }?.let { lines ->
             Column(
                 modifier = Modifier
@@ -469,6 +476,48 @@ fun ChatScreen(
         val yesterdayLabel = stringResource(R.string.chat_date_yesterday)
         val rows = remember(messages, todayLabel, yesterdayLabel) {
             buildChatRows(messages, todayLabel, yesterdayLabel)
+        }
+        // Keep the newest conversation content visible. The first
+        // non-empty load opens at the latest message; later updates
+        // follow new messages only while the reader is already at
+        // the bottom, so browsing older history is never interrupted.
+        val messageListState = rememberLazyListState()
+        val isAtBottom by remember {
+            derivedStateOf {
+                val layout = messageListState.layoutInfo
+                layout.totalItemsCount == 0 ||
+                    layout.visibleItemsInfo.lastOrNull()?.index == layout.totalItemsCount - 1
+            }
+        }
+        var hasInitialMessagePosition by remember { mutableStateOf(false) }
+        var wasAtBottomBeforeIme by remember { mutableStateOf(true) }
+
+        // Remember whether the reader was following the newest message
+        // before the IME resizes the viewport. The reduced viewport can
+        // temporarily make isAtBottom false; do not mistake that for the
+        // user intentionally reading older messages.
+        LaunchedEffect(messageListState) {
+            snapshotFlow { imeVisible to isAtBottom }
+                .collect { (keyboardVisible, atBottom) ->
+                    if (!keyboardVisible) wasAtBottomBeforeIme = atBottom
+                }
+        }
+        LaunchedEffect(imeVisible, rows.size) {
+            if (imeVisible && wasAtBottomBeforeIme && rows.isNotEmpty()) {
+                androidx.compose.runtime.withFrameNanos { }
+                messageListState.animateScrollToItem(rows.lastIndex)
+            }
+        }
+
+        LaunchedEffect(rows.size, rows.lastOrNull()) {
+            if (rows.isNotEmpty()) {
+                if (!hasInitialMessagePosition) {
+                    messageListState.scrollToItem(rows.lastIndex)
+                    hasInitialMessagePosition = true
+                } else if (isAtBottom) {
+                    messageListState.animateScrollToItem(rows.lastIndex)
+                }
+            }
         }
         Box(
             modifier = Modifier
@@ -583,6 +632,7 @@ fun ChatScreen(
             }
             } else {
             LazyColumn(
+                state = messageListState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -756,7 +806,8 @@ fun ChatScreen(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                Button(
+                val canSend = input.isNotBlank() || pendingAttachment != null
+                IconButton(
                     onClick = {
                         val attachment = pendingAttachment
                         if (attachment != null) {
@@ -767,9 +818,32 @@ fun ChatScreen(
                         }
                         input = ""
                     },
-                    enabled = input.isNotBlank() || pendingAttachment != null,
+                    enabled = canSend,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(
+                            brush = if (canSend) {
+                                androidx.compose.ui.graphics.Brush.linearGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.primary,
+                                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.92f),
+                                    ),
+                                )
+                            } else {
+                                androidx.compose.ui.graphics.SolidColor(
+                                    MaterialTheme.colorScheme.surfaceVariant,
+                                )
+                            },
+                        ),
                 ) {
-                    Text(stringResource(R.string.chat_send))
+                    Icon(
+                        imageVector = Icons.Filled.Send,
+                        contentDescription = stringResource(R.string.chat_send),
+                        tint = if (canSend) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        modifier = Modifier.size(19.dp),
+                    )
                 }
             }
         }
@@ -1060,6 +1134,31 @@ private fun MessageBubble(
 ) {
     val isUser = message.author == MessageAuthor.USER
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val sandboxIds = remember(message.id, message.text) {
+        com.alba.assistant.termux.TermuxSandboxStore.markersIn(message.text)
+    }
+    val sandboxOutputs = remember(sandboxIds) {
+        sandboxIds.mapNotNull { id ->
+            com.alba.assistant.termux.TermuxSandboxStore.read(context, id)?.let { id to it }
+        }
+    }
+    val visibleMessageText = remember(message.text) {
+        com.alba.assistant.termux.TermuxSandboxStore.visibleText(message.text)
+    }
+    var selectedSandboxId by remember(message.id) { mutableStateOf<String?>(null) }
+    val selectedSandbox = sandboxOutputs.firstOrNull { it.first == selectedSandboxId }
+    val replyWithSandbox = remember(visibleMessageText, sandboxOutputs) {
+        buildString {
+            append(visibleMessageText)
+            sandboxOutputs.forEachIndexed { index, (_, output) ->
+                append("\n\n--- Termux sandbox output ")
+                append(index + 1)
+                append(" ---\n")
+                append(output)
+            }
+        }.trim()
+    }
     var copied by remember(message.id) { mutableStateOf(false) }
     LaunchedEffect(copied) {
         if (copied) {
@@ -1099,7 +1198,7 @@ private fun MessageBubble(
             IconButton(
                 onClick = {
                     clipboard.setText(
-                        androidx.compose.ui.text.AnnotatedString(message.text),
+                        androidx.compose.ui.text.AnnotatedString(visibleMessageText),
                     )
                     copied = true
                 },
@@ -1155,7 +1254,12 @@ private fun MessageBubble(
             Column(
                 modifier = Modifier
                     .background(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(22.dp),
+                    )
+                    .border(
+                        width = 0.8.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
                         shape = RoundedCornerShape(22.dp),
                     )
                     .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
@@ -1197,14 +1301,102 @@ private fun MessageBubble(
             ) {
                 androidx.compose.foundation.text.selection.SelectionContainer {
                     Text(
-                        text = linkifiedText(message.text),
+                        text = linkifiedText(visibleMessageText),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
+                sandboxOutputs.forEachIndexed { index, (sandboxId, _) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp)
+                            .surfaceBlock(radius = 14.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AttachFile,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 10.dp),
+                        ) {
+                            Text(
+                                text = "Termux · Sandbox ${index + 1}",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = stringResource(R.string.chat_sandbox_output_saved),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f),
+                            )
+                        }
+                        TextButton(onClick = { selectedSandboxId = sandboxId }) {
+                            Text(stringResource(R.string.chat_sandbox_open))
+                        }
+                    }
+                }
                 BubbleFooter(endAligned = false)
             }
         }
+    }
+
+    if (selectedSandbox != null) {
+        AlertDialog(
+            onDismissRequest = { selectedSandboxId = null },
+            title = {
+                Text(stringResource(R.string.chat_sandbox_title))
+            },
+            text = {
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(
+                        text = selectedSandbox.second,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 420.dp)
+                            .then(
+                                Modifier.verticalScroll(
+                                    androidx.compose.foundation.rememberScrollState(),
+                                ),
+                            ),
+                    )
+                }
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(
+                        onClick = {
+                            clipboard.setText(
+                                androidx.compose.ui.text.AnnotatedString(selectedSandbox.second),
+                            )
+                            selectedSandboxId = null
+                        },
+                    ) {
+                        Text(stringResource(R.string.chat_sandbox_copy_output))
+                    }
+                    TextButton(
+                        onClick = {
+                            clipboard.setText(
+                                androidx.compose.ui.text.AnnotatedString(replyWithSandbox),
+                            )
+                            selectedSandboxId = null
+                        },
+                    ) {
+                        Text(stringResource(R.string.chat_sandbox_copy_reply_output))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedSandboxId = null }) {
+                    Text(stringResource(R.string.chat_sandbox_close))
+                }
+            },
+        )
     }
 }
 
@@ -1217,6 +1409,7 @@ private val URL_PATTERN = Regex("""https?://[^\s]+""")
  * punctuation is not part of the link, so «…watch?v=x.» still
  * opens the clean address.
  */
+@Composable
 private fun linkifiedText(raw: String): androidx.compose.ui.text.AnnotatedString {
     val matches = URL_PATTERN.findAll(raw).toList()
     if (matches.isEmpty()) return androidx.compose.ui.text.AnnotatedString(raw)
@@ -1232,7 +1425,7 @@ private fun linkifiedText(raw: String): androidx.compose.ui.text.AnnotatedString
                 url = url,
                 styles = androidx.compose.ui.text.TextLinkStyles(
                     style = androidx.compose.ui.text.SpanStyle(
-                        color = com.alba.assistant.theme.NebulaPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
                     ),
                 ),

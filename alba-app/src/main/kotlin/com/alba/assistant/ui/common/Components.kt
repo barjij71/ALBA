@@ -1,6 +1,7 @@
 package com.alba.assistant.ui.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,14 +24,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alba.assistant.theme.DawnSuccess
-import com.alba.assistant.theme.NebulaSurfaceVariant
 
 /**
- * The Dawn component kit (Phase 10): the shared visual
- * grammar every screen speaks — section titles, clean list
- * rows with hairline separators instead of card boxes, a
- * status dot, a provider medallion, and the segmented
- * switcher. One kit, so ten screens cannot drift apart.
+ * Shared Neon Matte component grammar: clean rows, status
+ * indicators, provider marks and a consistent segmented switcher.
  */
 
 /** A section title with an optional quiet action at its end. */
@@ -154,7 +151,8 @@ fun ProviderMedallion(providerId: String, displayName: String) {
         modifier = Modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(hue.copy(alpha = 0.22f)),
+            .background(hue.copy(alpha = 0.16f))
+            .border(1.dp, hue.copy(alpha = 0.38f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -181,7 +179,7 @@ fun DawnTabs(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(999.dp))
-            .background(NebulaSurfaceVariant)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(4.dp),
     ) {
         labels.forEachIndexed { index, label ->
@@ -191,10 +189,15 @@ fun DawnTabs(
                     .weight(1f)
                     .clip(RoundedCornerShape(999.dp))
                     .background(
-                        if (isActive) {
-                            MaterialTheme.colorScheme.primary
+                        brush = if (isActive) {
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.94f),
+                                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.82f),
+                                ),
+                            )
                         } else {
-                            Color.Transparent
+                            androidx.compose.ui.graphics.SolidColor(Color.Transparent)
                         },
                     )
                     .clickable { onSelect(index) }
