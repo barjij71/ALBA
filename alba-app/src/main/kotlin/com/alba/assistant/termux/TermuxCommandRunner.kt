@@ -50,6 +50,8 @@ object TermuxCommandRunner {
         val exitCode: Int,
         val internalError: Int,
         val errorMessage: String,
+        val stdoutOriginalLength: Int,
+        val stderrOriginalLength: Int,
     )
 
     private val nextId = AtomicInteger(10_000)
@@ -192,6 +194,8 @@ class TermuxResultReceiver : BroadcastReceiver() {
                     exitCode = -1,
                     internalError = Activity.RESULT_CANCELED,
                     errorMessage = "Termux returned no result bundle. Update Termux to version 0.109 or newer.",
+                    stdoutOriginalLength = 0,
+                    stderrOriginalLength = 0,
                 ),
             )
             return
@@ -204,6 +208,8 @@ class TermuxResultReceiver : BroadcastReceiver() {
                 exitCode = bundle.getInt("exitCode", -1),
                 internalError = bundle.getInt("err", Activity.RESULT_CANCELED),
                 errorMessage = bundle.getString("errmsg").orEmpty(),
+                stdoutOriginalLength = bundle.getInt("stdout_original_length", bundle.getString("stdout").orEmpty().length),
+                stderrOriginalLength = bundle.getInt("stderr_original_length", bundle.getString("stderr").orEmpty().length),
             ),
         )
     }
