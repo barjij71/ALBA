@@ -491,7 +491,7 @@ private fun DawnNavItem(
             .clip(RoundedCornerShape(16.dp))
             .background(
                 if (selected) {
-                    com.alba.assistant.theme.NebulaPrimary.copy(alpha = 0.12f)
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                 } else {
                     Color.Transparent
                 },
