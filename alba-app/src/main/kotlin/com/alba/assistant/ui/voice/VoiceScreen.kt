@@ -232,9 +232,9 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val phaseColor = when (state.phase) {
-                VoicePhase.LISTENING -> NebulaGlow
-                VoicePhase.THINKING -> NebulaAccent
-                VoicePhase.SPEAKING -> NebulaPrimary
+                VoicePhase.LISTENING -> MaterialTheme.colorScheme.secondary
+                VoicePhase.THINKING -> MaterialTheme.colorScheme.tertiary
+                VoicePhase.SPEAKING -> MaterialTheme.colorScheme.primary
                 VoicePhase.IDLE -> MaterialTheme.colorScheme.onSurface
             }
             Text(
