@@ -10,7 +10,7 @@ package com.alba.ai
 object ReplySanitizer {
 
     private val markupBlock = Regex(
-        "<\\|[^|]*\\|>[\\s\\S]*?(<\\|[^|]*\\|>|$)",
+        "<\\|open\\|>[\\s\\S]*?(<\\|sep\\|>|$)",
     )
     private val strayMarker = Regex("<\\|[^|]*\\|>")
 
