@@ -51,10 +51,14 @@ raw output or copy ALBA's reply together with that output.
 ## On-demand self-diagnostics
 
 In chat, ask ALBA **"افحصي نفسك"** or **"فحص شامل"**. The Doctor checks
-registered providers with saved keys, key presence without exposing values,
-Android permissions, voice/wake state, registered tools, failed tasks and
-recent logged errors. It generates a focused repair prompt for each detected
-issue. A missing optional provider key is not treated as a fault. Probes are
-live network requests and may consume provider quota. The report is evidence
-from the checks that ran, not a guarantee that every screen or hardware path
-has been exhaustively tested.
+registered providers with saved keys (with bounded live probes and safe
+provider error details), key presence without exposing values, validated
+network connectivity, microphone/notification/calendar/contacts permissions,
+Termux installation and permission, notification-listener and accessibility
+access, voice/wake state, registered tools, failed tasks, memory counts,
+routines and recent logged errors. Each provider probe is capped at 12 seconds.
+It generates a focused repair prompt for each detected issue. A missing
+optional provider key is not treated as a fault. Probes are live network
+requests and may consume provider quota. The report is evidence from the
+checks that ran, not a guarantee that every screen or hardware path has been
+exhaustively tested.
