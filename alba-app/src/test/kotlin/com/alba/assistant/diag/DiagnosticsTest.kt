@@ -84,6 +84,24 @@ class DiagnosticsTest {
         assertTrue(Doctor.format(report).contains("Detected issues and targeted repair prompts"))
     }
 
+
+    @Test
+    fun `provider probes time out instead of hanging the self-diagnostic`() {
+        val engine = object : com.alba.ai.AiEngine {
+            override val id = "slow"
+            override val displayName = "Slow provider"
+            override suspend fun probe(): Boolean {
+                kotlinx.coroutines.delay(250)
+                return true
+            }
+        }
+
+        val result = kotlinx.coroutines.runBlocking {
+            Doctor.probeEngine(engine, timeoutMs = 20)
+        }
+        assertEquals("probe timed out after 20ms", result)
+    }
+
     @Test
     fun `the doctor report carries the facts he sends to Muse`() {
         val report = Doctor.Report(
