@@ -1120,6 +1120,8 @@ private fun MessageBubble(
     val visibleMessageText = remember(message.text) {
         com.alba.assistant.termux.TermuxSandboxStore.visibleText(message.text)
     }
+    var selectedSandboxId by remember(message.id) { mutableStateOf<String?>(null) }
+    val selectedSandbox = sandboxOutputs.firstOrNull { it.first == selectedSandboxId }
     val replyWithSandbox = remember(visibleMessageText, sandboxOutputs) {
         buildString {
             append(visibleMessageText)
@@ -1273,59 +1275,97 @@ private fun MessageBubble(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
-                sandboxOutputs.forEachIndexed { index, (_, output) ->
-                    Column(
+                sandboxOutputs.forEachIndexed { index, (sandboxId, _) ->
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 10.dp)
-                            .surfaceBlock(radius = 16.dp)
-                            .padding(12.dp),
+                            .surfaceBlock(radius = 14.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Terminal,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 10.dp),
+                        ) {
                             Text(
                                 text = "Termux · Sandbox ${index + 1}",
                                 style = MaterialTheme.typography.titleSmall,
-                                modifier = Modifier.weight(1f),
                             )
                             Text(
-                                text = "${output.length} chars",
+                                text = stringResource(R.string.chat_sandbox_output_saved),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f),
                             )
                         }
-                        Text(
-                            text = output,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp),
-                            maxLines = 8,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Row(
-                            modifier = Modifier.padding(top = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            TextButton(
-                                onClick = {
-                                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(output))
-                                    copied = true
-                                },
-                            ) { Text(stringResource(R.string.chat_sandbox_copy_output)) }
-                            TextButton(
-                                onClick = {
-                                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(replyWithSandbox))
-                                    copied = true
-                                },
-                                modifier = Modifier.padding(start = 6.dp),
-                            ) { Text(stringResource(R.string.chat_sandbox_copy_reply_output)) }
+                        TextButton(onClick = { selectedSandboxId = sandboxId }) {
+                            Text(stringResource(R.string.chat_sandbox_open))
                         }
                     }
                 }
                 BubbleFooter(endAligned = false)
             }
         }
+    }
+
+    if (selectedSandbox != null) {
+        AlertDialog(
+            onDismissRequest = { selectedSandboxId = null },
+            title = {
+                Text(stringResource(R.string.chat_sandbox_title))
+            },
+            text = {
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(
+                        text = selectedSandbox.second,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 420.dp)
+                            .then(
+                                Modifier.verticalScroll(
+                                    androidx.compose.foundation.rememberScrollState(),
+                                ),
+                            ),
+                    )
+                }
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(
+                        onClick = {
+                            clipboard.setText(
+                                androidx.compose.ui.text.AnnotatedString(selectedSandbox.second),
+                            )
+                            selectedSandboxId = null
+                        },
+                    ) {
+                        Text(stringResource(R.string.chat_sandbox_copy_output))
+                    }
+                    TextButton(
+                        onClick = {
+                            clipboard.setText(
+                                androidx.compose.ui.text.AnnotatedString(replyWithSandbox),
+                            )
+                            selectedSandboxId = null
+                        },
+                    ) {
+                        Text(stringResource(R.string.chat_sandbox_copy_reply_output))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedSandboxId = null }) {
+                    Text(stringResource(R.string.chat_sandbox_close))
+                }
+            },
+        )
     }
 }
 
