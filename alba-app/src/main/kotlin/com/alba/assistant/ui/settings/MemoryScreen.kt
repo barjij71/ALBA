@@ -106,7 +106,30 @@ fun MemoryScreen(onBack: () -> Unit) {
                 )
             }
         } else {
-            facts.forEach { fact ->
+            // Typed memory: grouped by kind, important first.
+            val grouped = facts.groupBy {
+                com.alba.assistant.settings.FactType.classify(it)
+            }
+            com.alba.assistant.settings.FactType.entries.forEach { type ->
+                val group = grouped[type] ?: return@forEach
+                Text(
+                    text = stringResource(
+                        when (type) {
+                            com.alba.assistant.settings.FactType.IMPORTANT ->
+                                R.string.fact_type_important
+                            com.alba.assistant.settings.FactType.PERSONAL ->
+                                R.string.fact_type_personal
+                            com.alba.assistant.settings.FactType.PREFERENCE ->
+                                R.string.fact_type_preference
+                            com.alba.assistant.settings.FactType.GENERAL ->
+                                R.string.fact_type_general
+                        },
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 18.dp),
+                )
+                group.forEach { fact ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -131,6 +154,7 @@ fun MemoryScreen(onBack: () -> Unit) {
                             contentDescription = stringResource(R.string.settings_memory_delete),
                         )
                     }
+                }
                 }
             }
             OutlinedButton(

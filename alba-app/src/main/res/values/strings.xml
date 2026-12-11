@@ -165,6 +165,10 @@
     <string name="providers_custom_model">Default model</string>
     <string name="providers_custom_add">Add provider</string>
     <string name="settings_memory_title">Memory</string>
+    <string name="fact_type_important">Important</string>
+    <string name="fact_type_personal">Personal</string>
+    <string name="fact_type_preference">Preferences</string>
+    <string name="fact_type_general">General</string>
     <string name="settings_memory_hint">What ALBA remembers about you — review or delete it</string>
     <string name="settings_memory_empty">Nothing remembered yet</string>
     <string name="settings_memory_clear">Forget everything</string>

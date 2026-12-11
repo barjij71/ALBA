@@ -165,6 +165,10 @@
     <string name="providers_custom_model">النموذج الافتراضي</string>
     <string name="providers_custom_add">أضف المزود</string>
     <string name="settings_memory_title">الذاكرة</string>
+    <string name="fact_type_important">مهم</string>
+    <string name="fact_type_personal">شخصي</string>
+    <string name="fact_type_preference">تفضيلات</string>
+    <string name="fact_type_general">عام</string>
     <string name="settings_memory_hint">ما تتذكره ألبا عنك — راجعه أو احذفه</string>
     <string name="settings_memory_empty">لا شيء محفوظ بعد</string>
     <string name="settings_memory_clear">انسَ كل شيء</string>
