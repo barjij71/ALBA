@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alba.assistant.theme.DawnSuccess
-import com.alba.assistant.theme.NebulaSurfaceVariant
 
 /**
  * Shared Neon Matte component grammar: clean rows, status
@@ -180,7 +179,7 @@ fun DawnTabs(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(999.dp))
-            .background(NebulaSurfaceVariant)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(4.dp),
     ) {
         labels.forEachIndexed { index, label ->
