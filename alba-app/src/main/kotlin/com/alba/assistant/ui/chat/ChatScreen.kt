@@ -1316,37 +1316,122 @@ private fun MessageBubble(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
-                sandboxOutputs.forEachIndexed { index, (sandboxId, _) ->
-                    Row(
+                sandboxOutputs.forEachIndexed { index, (sandboxId, rawOutput) ->
+                    // Rich sandbox card (Hassan 2026-12-11): status,
+                    // exit code, preview, expandable monospace
+                    // stdout/stderr, copy — a real tool console.
+                    val parsed = remember(sandboxId) {
+                        com.alba.assistant.termux.SandboxOutput.parse(rawOutput)
+                    }
+                    var expanded by remember(sandboxId) { mutableStateOf(false) }
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 10.dp)
                             .surfaceBlock(radius = 14.dp)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.AttachFile,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 10.dp),
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "Termux · Sandbox ${index + 1}",
-                                style = MaterialTheme.typography.titleSmall,
+                                text = if (parsed.succeeded) "✓" else "✗",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (parsed.succeeded) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                },
                             )
-                            Text(
-                                text = stringResource(R.string.chat_sandbox_output_saved),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.58f),
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 10.dp),
+                            ) {
+                                Text(
+                                    text = "Termux · Sandbox ${index + 1}" +
+                                        (parsed.exitCode?.let { " · exit $it" } ?: ""),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                if (parsed.preview.isNotEmpty()) {
+                                    Text(
+                                        text = parsed.preview,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                            TextButton(onClick = { expanded = !expanded }) {
+                                Text(
+                                    stringResource(
+                                        if (expanded) {
+                                            R.string.chat_sandbox_collapse
+                                        } else {
+                                            R.string.chat_sandbox_expand
+                                        },
+                                    ),
+                                )
+                            }
                         }
-                        TextButton(onClick = { selectedSandboxId = sandboxId }) {
-                            Text(stringResource(R.string.chat_sandbox_open))
+                        if (expanded) {
+                            if (parsed.stdout.isNotEmpty()) {
+                                Text(
+                                    text = "STDOUT",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(top = 8.dp),
+                                )
+                                androidx.compose.foundation.text.selection.SelectionContainer {
+                                    Text(
+                                        text = parsed.stdout,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 320.dp)
+                                            .verticalScroll(rememberScrollState()),
+                                    )
+                                }
+                            }
+                            if (parsed.stderr.isNotEmpty()) {
+                                Text(
+                                    text = "STDERR",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(top = 8.dp),
+                                )
+                                androidx.compose.foundation.text.selection.SelectionContainer {
+                                    Text(
+                                        text = parsed.stderr,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 200.dp)
+                                            .verticalScroll(rememberScrollState()),
+                                    )
+                                }
+                            }
+                            Row(modifier = Modifier.padding(top = 6.dp)) {
+                                TextButton(
+                                    onClick = {
+                                        clipboard.setText(
+                                            androidx.compose.ui.text.AnnotatedString(rawOutput),
+                                        )
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.chat_sandbox_copy_output))
+                                }
+                                TextButton(
+                                    onClick = {
+                                        clipboard.setText(
+                                            androidx.compose.ui.text.AnnotatedString(replyWithSandbox),
+                                        )
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.chat_sandbox_copy_reply_output))
+                                }
+                            }
                         }
                     }
                 }

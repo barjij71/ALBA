@@ -325,6 +325,8 @@
     <string name="chat_sandbox_copy_output">نسخ المخرجات</string>
     <string name="chat_sandbox_copy_reply_output">نسخ الرد مع المخرجات</string>
     <string name="chat_sandbox_open">فتح مساحة المخرجات</string>
+    <string name="chat_sandbox_expand">توسيع</string>
+    <string name="chat_sandbox_collapse">طيّ</string>
     <string name="chat_sandbox_output_saved">تم حفظ مخرجات الأمر في مساحة منفصلة</string>
     <string name="chat_sandbox_title">مساحة مخرجات Termux</string>
     <string name="chat_sandbox_close">إغلاق</string>

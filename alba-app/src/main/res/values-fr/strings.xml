@@ -325,6 +325,8 @@
     <string name="chat_sandbox_copy_output">Copier la sortie</string>
     <string name="chat_sandbox_copy_reply_output">Copier la réponse et la sortie</string>
     <string name="chat_sandbox_open">Ouvrir le sandbox</string>
+    <string name="chat_sandbox_expand">Développer</string>
+    <string name="chat_sandbox_collapse">Réduire</string>
     <string name="chat_sandbox_output_saved">Sortie enregistrée séparément</string>
     <string name="chat_sandbox_title">Sandbox de sortie Termux</string>
     <string name="chat_sandbox_close">Fermer</string>
