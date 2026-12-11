@@ -133,7 +133,7 @@ object Doctor {
     fun repairPrompts(report: Report): List<Pair<String, String>> {
         val prompts = mutableListOf<Pair<String, String>>()
         if (report.activeEngine.startsWith("no provider passed the live probe") &&
-            report.engines.none { it.probe == "answers ✓" }
+            report.engines.none { it.probe.startsWith("answers ✓") }
         ) {
             prompts += "No active AI provider" to
                 "ALBA has no provider that passed its live probe. Review configured provider keys, model IDs, network/DNS reachability and endpoint responses. Do not ask for or expose secret values; explain which provider can be configured and what evidence is missing."
@@ -195,12 +195,10 @@ object Doctor {
         timeoutMs: Long = PROBE_TIMEOUT_MS,
     ): String {
         return try {
-            when (kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { engine.probe() }) {
-                true -> "answers ✓"
-                false -> "does not answer ✗"
-                null -> "probe timed out after " +
-                    if (timeoutMs >= 1_000L) "${timeoutMs / 1_000}s" else "${timeoutMs}ms"
-            }
+            kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
+                engine.probeDiagnostic().take(400).ifBlank { "does not answer ✗" }
+            } ?: ("probe timed out after " +
+                if (timeoutMs >= 1_000L) "${timeoutMs / 1_000}s" else "${timeoutMs}ms")
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -254,7 +252,7 @@ object Doctor {
         }
         val engines = engineChecks.map { it.second }
         val liveResponderIds = engineChecks
-            .filter { it.second.probe == "answers ✓" }
+            .filter { it.second.probe.startsWith("answers ✓") }
             .map { it.first.id }
         val cachedId = graph.router.cachedEngineId()
         val preferredId = graph.router.preferredEngineId()
