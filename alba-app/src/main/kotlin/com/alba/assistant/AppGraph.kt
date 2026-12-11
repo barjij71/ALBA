@@ -1108,7 +1108,7 @@ class AppGraph private constructor(context: Context) {
         // field hide or replace the command the user is approving.
         val taskArguments = if (toolId == "termux.run") {
             val command = arguments["command"]?.trim().orEmpty()
-            arguments + ("detail" to "Termux command awaiting approval:\\n$command")
+            arguments + ("detail" to "Termux command awaiting approval:\n$command")
         } else {
             arguments
         }
