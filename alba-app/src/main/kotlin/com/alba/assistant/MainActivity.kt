@@ -428,7 +428,7 @@ private fun DawnBottomBar(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
                 .clip(RoundedCornerShape(26.dp))
-                .background(com.alba.assistant.theme.NebulaSurface)
+                .background(MaterialTheme.colorScheme.surface)
                 .padding(horizontal = 4.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
@@ -457,7 +457,7 @@ private fun DawnBottomBar(
                 Icon(
                     imageVector = Icons.Filled.Mic,
                     contentDescription = stringResource(R.string.nav_voice),
-                    tint = Color(0xFF2A1503),
+                    tint = Color(0xFF241632),
                     modifier = Modifier.size(24.dp),
                 )
             }
