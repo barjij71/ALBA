@@ -1025,6 +1025,24 @@ fun SettingsScreen() {
             var wakeOn by remember {
                 mutableStateOf(wakeStore.wakeServiceEnabled())
             }
+            val wakeMicPermissionLauncher =
+                androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+                ) { granted ->
+                    if (granted) {
+                        wakeOn = true
+                        wakeStore.setWakeServiceEnabled(true)
+                        com.alba.assistant.voice.WakeListenerService.start(context)
+                    } else {
+                        wakeOn = false
+                        wakeStore.setWakeServiceEnabled(false)
+                        android.widget.Toast.makeText(
+                            context,
+                            "Microphone permission is required for wake-by-name.",
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -1041,14 +1059,24 @@ fun SettingsScreen() {
                 Switch(
                     checked = wakeOn,
                     onCheckedChange = { enabled ->
-                        wakeOn = enabled
-                        wakeStore.setWakeServiceEnabled(enabled)
                         if (enabled) {
-                            com.alba.assistant.voice.WakeListenerService
-                                .start(context)
+                            val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                                context,
+                                android.Manifest.permission.RECORD_AUDIO,
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                            if (granted) {
+                                wakeOn = true
+                                wakeStore.setWakeServiceEnabled(true)
+                                com.alba.assistant.voice.WakeListenerService.start(context)
+                            } else {
+                                wakeMicPermissionLauncher.launch(
+                                    android.Manifest.permission.RECORD_AUDIO,
+                                )
+                            }
                         } else {
-                            com.alba.assistant.voice.WakeListenerService
-                                .stop(context)
+                            wakeOn = false
+                            wakeStore.setWakeServiceEnabled(false)
+                            com.alba.assistant.voice.WakeListenerService.stop(context)
                         }
                     },
                 )
