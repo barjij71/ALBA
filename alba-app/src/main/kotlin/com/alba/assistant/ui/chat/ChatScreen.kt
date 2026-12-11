@@ -1259,7 +1259,7 @@ private fun MessageBubble(
                     )
                     .border(
                         width = 0.8.dp,
-                        color = com.alba.assistant.theme.NebulaPrimary.copy(alpha = 0.24f),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
                         shape = RoundedCornerShape(22.dp),
                     )
                     .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
@@ -1409,6 +1409,7 @@ private val URL_PATTERN = Regex("""https?://[^\s]+""")
  * punctuation is not part of the link, so «…watch?v=x.» still
  * opens the clean address.
  */
+@Composable
 private fun linkifiedText(raw: String): androidx.compose.ui.text.AnnotatedString {
     val matches = URL_PATTERN.findAll(raw).toList()
     if (matches.isEmpty()) return androidx.compose.ui.text.AnnotatedString(raw)
@@ -1424,7 +1425,7 @@ private fun linkifiedText(raw: String): androidx.compose.ui.text.AnnotatedString
                 url = url,
                 styles = androidx.compose.ui.text.TextLinkStyles(
                     style = androidx.compose.ui.text.SpanStyle(
-                        color = com.alba.assistant.theme.NebulaPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
                     ),
                 ),
