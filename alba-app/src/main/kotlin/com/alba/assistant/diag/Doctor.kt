@@ -132,12 +132,6 @@ object Doctor {
             prompts += "No active AI provider" to
                 "ALBA has no provider that passed its live probe. Review configured provider keys, model IDs, network/DNS reachability and endpoint responses. Do not ask for or expose secret values; explain which provider can be configured and what evidence is missing."
         }
-        if (report.readAloudEnabled &&
-            report.engines.none { it.name.equals("Gemini", ignoreCase = true) && it.hasKey }
-        ) {
-            prompts += "Read-aloud has no Gemini credential" to
-                "Read-aloud is enabled but no usable Gemini credential was detected. Verify the speech synthesis dependency and its settings guidance. Do not change the enabled preference or request a key automatically."
-        }
         report.engines.forEach { engine ->
             when {
                 !engine.hasKey -> Unit // An unconfigured provider is not automatically a fault.
