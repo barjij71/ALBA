@@ -3,6 +3,8 @@ package com.alba.assistant.diag
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import com.alba.assistant.AppGraph
 import com.alba.assistant.data.KeystoreVault
@@ -57,7 +59,9 @@ object Doctor {
         val accessibilityAccess: Boolean = false,
         val wakeEarsRunning: Boolean = false,
         val recentErrors: List<String>,
+        val termuxInstalled: Boolean = false,
         val termuxPermissionGranted: Boolean = false,
+        val networkAvailable: Boolean = true,
         val registeredTools: List<String> = emptyList(),
         val failedTasks: Int = 0,
         val failedTaskDetails: List<String> = emptyList(),
@@ -88,7 +92,8 @@ object Doctor {
         out.appendLine("Notification access: ${mark(report.notificationAccess)} · ${report.capturedNotifications} captured (on-device only)")
         out.appendLine("Accessibility (screen hands): ${mark(report.accessibilityAccess)}")
         out.appendLine("Wake ears (always listening): ${mark(report.wakeEarsRunning)}")
-        out.appendLine("Termux command permission: ${mark(report.termuxPermissionGranted)}")
+        out.appendLine("Network validated: ${mark(report.networkAvailable)}")
+        out.appendLine("Termux installed: ${mark(report.termuxInstalled)} · command permission: ${mark(report.termuxPermissionGranted)}")
         out.appendLine("Registered tools: ${report.registeredTools.size} · ${report.registeredTools.joinToString(", ")}")
         out.appendLine("Failed tasks in current runtime: ${report.failedTasks}")
         out.appendLine(
@@ -165,9 +170,16 @@ object Doctor {
             prompts += "Failed task ${index + 1}" to
                 "Diagnose this failed ALBA task: ${detail.take(500)}. Identify the responsible tool or service, distinguish execution failure from verification failure, and propose a minimal fix with a regression test. Do not rerun the task or change user data."
         }
-        if (!report.termuxPermissionGranted) {
+        if (!report.networkAvailable) {
+            prompts += "No validated network connection" to
+                "Android currently reports no validated internet connection. Check Wi-Fi/mobile connectivity, captive portal state, VPN and DNS reachability. Do not modify network settings automatically."
+        }
+        if (!report.termuxInstalled) {
+            prompts += "Termux is not installed" to
+                "ALBA cannot run terminal commands because the Termux package is not installed. Explain that the official Termux app is required and that the RUN_COMMAND permission must be granted after installation. Do not install apps or change settings automatically."
+        } else if (!report.termuxPermissionGranted) {
             prompts += "Termux bridge permission" to
-                "Check ALBA's Termux RUN_COMMAND permission and integration prerequisites. Distinguish missing permission from Termux not installed or external-app policy. Give exact setup instructions; do not run shell commands or change permissions."
+                "Termux is installed but ALBA lacks com.termux.permission.RUN_COMMAND. Explain the exact Android permission path and verify Termux external-app policy. Do not change permissions automatically."
         }
         report.recentErrors.forEachIndexed { index, error ->
             prompts += "Recent logged error ${index + 1}" to
@@ -213,6 +225,16 @@ object Doctor {
             "nvidia" to KeystoreVault.KEY_NVIDIA,
             "anthropic" to KeystoreVault.KEY_ANTHROPIC,
         )
+        val termuxInstalled = runCatching {
+            context.packageManager.getPackageInfo("com.termux", 0)
+            true
+        }.getOrDefault(false)
+        val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = connectivity.activeNetwork
+        val capabilities = network?.let(connectivity::getNetworkCapabilities)
+        val networkAvailable = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+
         val customProviderIds = graph.customProviderStore.all().map { it.id }.toSet()
         val engines = graph.registry.registeredEngines().map { engine ->
             val keyName = keyFor[engine.id]
@@ -272,7 +294,9 @@ object Doctor {
             accessibilityAccess = com.alba.assistant.access.AlbaAccessibilityService.isEnabled(context),
             wakeEarsRunning = com.alba.assistant.voice.WakeListenerService.running,
             recentErrors = errors,
-            termuxPermissionGranted = granted("com.termux.permission.RUN_COMMAND"),
+            termuxInstalled = termuxInstalled,
+            termuxPermissionGranted = termuxInstalled && granted("com.termux.permission.RUN_COMMAND"),
+            networkAvailable = networkAvailable,
             registeredTools = graph.toolGateway.availableTools().map { it.id }.sorted(),
             failedTasks = graph.taskEngine.tasks.value.count {
                 it.state == com.alba.core.task.TaskState.FAILED
