@@ -230,6 +230,12 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            val phaseColor = when (state.phase) {
+                VoicePhase.LISTENING -> NebulaGlow
+                VoicePhase.THINKING -> NebulaAccent
+                VoicePhase.SPEAKING -> NebulaPrimary
+                VoicePhase.IDLE -> MaterialTheme.colorScheme.onSurface
+            }
             Text(
                 text = when {
                     permissionDenied && state.phase == VoicePhase.IDLE ->
@@ -242,6 +248,11 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                     }
                 },
                 style = MaterialTheme.typography.bodyLarge,
+                color = if (permissionDenied && state.phase == VoicePhase.IDLE) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    phaseColor
+                },
             )
 
             if (state.caption.isNotBlank()) {
@@ -276,6 +287,16 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
                     } else {
                         holoLinearBrush()
                     },
+                )
+                .border(
+                    width = 1.dp,
+                    color = when (state.phase) {
+                        VoicePhase.LISTENING -> NebulaGlow.copy(alpha = 0.58f)
+                        VoicePhase.THINKING -> NebulaAccent.copy(alpha = 0.48f)
+                        VoicePhase.SPEAKING -> NebulaPrimary.copy(alpha = 0.48f)
+                        VoicePhase.IDLE -> NebulaGlow.copy(alpha = 0.24f)
+                    },
+                    shape = CircleShape,
                 )
                 .pointerInput(Unit) {
                     detectTapGestures(
