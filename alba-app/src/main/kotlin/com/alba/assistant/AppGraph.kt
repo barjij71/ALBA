@@ -1076,9 +1076,17 @@ class AppGraph private constructor(context: Context) {
         val call = com.alba.gateway.ToolCommandParser.parse(userText) ?: return null
         if (toolGateway.availableTools().none { it.id == call.toolId }) return null
         return when (val outcome = runToolTask(sessionId, call.toolId, call.arguments)) {
-            is ToolTaskOutcome.Completed -> outcome.text
+            is ToolTaskOutcome.Completed -> if (call.toolId == "termux.run") {
+                "Termux command finished. Its output is in the Sandbox panel below.\n${outcome.text}"
+            } else {
+                outcome.text
+            }
             ToolTaskOutcome.WaitingApproval -> throw EngineException(TOOL_APPROVAL_REQUIRED)
-            is ToolTaskOutcome.Failed -> outcome.text
+            is ToolTaskOutcome.Failed -> if (call.toolId == "termux.run") {
+                "Termux command failed. Its diagnostic output is in the Sandbox panel below.\n${outcome.text}"
+            } else {
+                outcome.text
+            }
         }
     }
 
