@@ -150,9 +150,7 @@ fun TasksScreen(onOpenAutomations: () -> Unit, onOpenNotifications: () -> Unit) 
                 tint = com.alba.assistant.theme.DawnSuccess,
             )
             TaskSummaryMetric(
-                value = all.count {
-                    it.state == TaskState.FAILED || it.state == TaskState.WAITING_APPROVAL
-                }.toString(),
+                value = all.count { it.state == TaskState.FAILED }.toString(),
                 label = stringResource(R.string.tasks_group_failed),
                 tint = MaterialTheme.colorScheme.error,
             )
