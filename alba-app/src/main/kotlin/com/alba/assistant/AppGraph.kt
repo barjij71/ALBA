@@ -1237,6 +1237,15 @@ class AppGraph private constructor(context: Context) {
         replyLanguageTag: String?,
     ): String? {
         if (lastUserText == null) return null
+
+        // On-demand self-diagnostics: inspect live providers, permissions,
+        // voice state, tools, task failures and recent errors, then attach
+        // a separate evidence-based repair prompt to every actionable issue.
+        if (isDoctorRequest(lastUserText)) {
+            return com.alba.assistant.diag.Doctor.format(
+                com.alba.assistant.diag.Doctor.examine(appContext, this),
+            )
+        }
         // «انتقل إلى Gemini» — his founding acceptance case:
         // the switch is real (router) and confirmed in words.
         engineSwitchTarget(lastUserText)?.let { target ->
@@ -1274,6 +1283,18 @@ class AppGraph private constructor(context: Context) {
             return searchReply(sessionId, replyLanguageTag)
         }
         return null
+    }
+
+    private fun isDoctorRequest(text: String): Boolean {
+        val lower = text.lowercase()
+        val triggers = listOf(
+            "افحصي نفسك", "افحصي خصائصك", "افحصي جميع خصائصك",
+            "فحص شامل", "فحص ذاتي", "شخصي الأخطاء", "شخّصي الأخطاء",
+            "اختبري جميع قدراتك", "افحصي كل قدراتك",
+            "run full diagnostics", "self diagnostics", "self-diagnostics",
+            "diagnose yourself", "run a self-test",
+        )
+        return triggers.any { lower.contains(it) }
     }
 
     private suspend fun chat(
