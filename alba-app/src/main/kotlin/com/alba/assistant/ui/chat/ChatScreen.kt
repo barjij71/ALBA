@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Menu
@@ -63,6 +64,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.withLink
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -181,7 +183,9 @@ fun ChatScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    val imeVisible = com.alba.assistant.LocalImeVisible.current
+
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
         // Header (his design, 2026-12-09): her face in the
         // CENTER and actually visible — the old corner avatar
         // center-cropped the tall portrait and her face fell
@@ -430,7 +434,6 @@ fun ChatScreen(
         // short screen it is tall enough to push the input
         // (or an approval card) under the keyboard entirely
         // (proven on the rig, 2026-12-10).
-        val imeVisible = com.alba.assistant.LocalImeVisible.current
         briefing?.takeIf { !imeVisible }?.let { lines ->
             Column(
                 modifier = Modifier
@@ -485,6 +488,25 @@ fun ChatScreen(
             }
         }
         var hasInitialMessagePosition by remember { mutableStateOf(false) }
+        var wasAtBottomBeforeIme by remember { mutableStateOf(true) }
+
+        // Remember whether the reader was following the newest message
+        // before the IME resizes the viewport. The reduced viewport can
+        // temporarily make isAtBottom false; do not mistake that for the
+        // user intentionally reading older messages.
+        LaunchedEffect(messageListState) {
+            snapshotFlow { imeVisible to isAtBottom }
+                .collect { (keyboardVisible, atBottom) ->
+                    if (!keyboardVisible) wasAtBottomBeforeIme = atBottom
+                }
+        }
+        LaunchedEffect(imeVisible, rows.size) {
+            if (imeVisible && wasAtBottomBeforeIme && rows.isNotEmpty()) {
+                androidx.compose.runtime.withFrameNanos { }
+                messageListState.animateScrollToItem(rows.lastIndex)
+            }
+        }
+
         LaunchedEffect(rows.size, rows.lastOrNull()) {
             if (rows.isNotEmpty()) {
                 if (!hasInitialMessagePosition) {
