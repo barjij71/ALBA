@@ -83,17 +83,18 @@ fun HomeScreen(
     val preferredId = graph.router.preferredEngineId()
     val engines = graph.registry.registeredEngines()
     val preferredEngine = preferredId?.let { id -> engines.firstOrNull { it.id == id } }
-    val anyKey = engines.any { engine ->
-        val keyName = when (engine.id) {
-            "openai" -> KeystoreVault.KEY_OPENAI
-            "gemini" -> KeystoreVault.KEY_GEMINI
-            "groq" -> KeystoreVault.KEY_GROQ
-            "nvidia" -> KeystoreVault.KEY_NVIDIA
-            "anthropic" -> KeystoreVault.KEY_ANTHROPIC
-            else -> graph.customKey(engine.id)
-        }
-        graph.vault.has(keyName)
+    fun keyForEngine(engineId: String): String = when (engineId) {
+        "openai" -> KeystoreVault.KEY_OPENAI
+        "gemini" -> KeystoreVault.KEY_GEMINI
+        "groq" -> KeystoreVault.KEY_GROQ
+        "nvidia" -> KeystoreVault.KEY_NVIDIA
+        "anthropic" -> KeystoreVault.KEY_ANTHROPIC
+        else -> graph.customKey(engineId)
     }
+    val anyKey = engines.any { engine -> graph.vault.has(keyForEngine(engine.id)) }
+    val preferredEngineConfigured = preferredEngine?.let {
+        graph.vault.has(keyForEngine(it.id))
+    } == true
 
     val chipWeather = stringResource(R.string.hero_chip_weather)
     val chipSearch = stringResource(R.string.hero_chip_search)
@@ -149,8 +150,14 @@ fun HomeScreen(
             ) {
                 StatusDot(active = anyKey)
                 Text(
-                    text = if (anyKey) stringResource(R.string.home_ready)
-                    else stringResource(R.string.home_no_engine),
+                    text = when {
+                        preferredEngineConfigured -> stringResource(
+                            R.string.home_answering_format,
+                            preferredEngine?.displayName.orEmpty(),
+                        )
+                        anyKey -> stringResource(R.string.home_provider_configured)
+                        else -> stringResource(R.string.home_no_engine)
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f),
                     modifier = Modifier.padding(start = 7.dp),
@@ -182,10 +189,12 @@ fun HomeScreen(
                 )
             }
             Text(
-                text = preferredEngine?.let {
-                    stringResource(R.string.home_answering_format, it.displayName)
-                } ?: if (anyKey) stringResource(R.string.home_ready)
-                else stringResource(R.string.home_no_engine),
+                text = when {
+                    preferredEngineConfigured && preferredEngine != null ->
+                        stringResource(R.string.home_answering_format, preferredEngine.displayName)
+                    anyKey -> stringResource(R.string.home_provider_configured)
+                    else -> stringResource(R.string.home_no_engine)
+                },
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
                 modifier = Modifier.padding(top = 14.dp),
@@ -390,7 +399,7 @@ fun HomeScreen(
                 actionLabel = stringResource(R.string.nav_settings),
                 onAction = onOpenSettings,
             )
-            if (preferredEngine != null) {
+            if (preferredEngine != null && preferredEngineConfigured) {
                 val model = (preferredEngine as? com.alba.ai.ConversationalEngine)?.model
                 AlbaRow(
                     title = preferredEngine.displayName,
