@@ -29,6 +29,7 @@ object Doctor {
         val hasKey: Boolean,
         val model: String?,
         val probe: String,
+        val id: String? = null,
     )
 
     data class Report(
@@ -126,7 +127,7 @@ object Doctor {
      */
     fun repairPrompts(report: Report): List<Pair<String, String>> {
         val prompts = mutableListOf<Pair<String, String>>()
-        if (report.activeEngine == "no engine connected" &&
+        if (report.activeEngine == "no provider passed the live probe" &&
             report.engines.none { it.probe == "answers ✓" }
         ) {
             prompts += "No active AI provider" to
@@ -226,6 +227,7 @@ object Doctor {
                 hasKey = hasKey,
                 model = if (hasKey) graph.modelStore.modelFor(engine.id) ?: "default" else null,
                 probe = probe,
+                id = engine.id,
             )
         }
         val summaries = graph.conversationSummaries()
@@ -249,10 +251,12 @@ object Doctor {
             },
             calendarGranted = granted(Manifest.permission.READ_CALENDAR),
             engines = engines,
-            activeEngine = when (val status = graph.router.status()) {
-                is com.alba.ai.EngineStatus.Connected -> "connected: ${status.engineId}"
-                else -> "no engine connected"
-            },
+            activeEngine = graph.router.cachedEngineId()?.let { "cached: $it" }
+                ?: graph.router.preferredEngineId()?.let { "preferred: $it (live probe shown above)" }
+                ?: engines.firstOrNull { it.probe == "answers ✓" }?.id?.let {
+                    "first live responder: $it (router cache not populated)"
+                }
+                ?: "no provider passed the live probe",
             recognitionTag = voiceStore.recognitionTag(),
             wakeEnabled = voiceStore.wakeWordEnabled(),
             readAloudEnabled = ReadAloudStore(context).enabled(),
