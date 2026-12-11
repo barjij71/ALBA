@@ -127,7 +127,7 @@ object Doctor {
      */
     fun repairPrompts(report: Report): List<Pair<String, String>> {
         val prompts = mutableListOf<Pair<String, String>>()
-        if (report.activeEngine == "no provider passed the live probe" &&
+        if (report.activeEngine.startsWith("no provider passed the live probe") &&
             report.engines.none { it.probe == "answers ✓" }
         ) {
             prompts += "No active AI provider" to
@@ -252,11 +252,11 @@ object Doctor {
             calendarGranted = granted(Manifest.permission.READ_CALENDAR),
             engines = engines,
             activeEngine = graph.router.cachedEngineId()?.let { "cached: $it" }
-                ?: graph.router.preferredEngineId()?.let { "preferred: $it (live probe shown above)" }
                 ?: engines.firstOrNull { it.probe == "answers ✓" }?.id?.let {
                     "first live responder: $it (router cache not populated)"
                 }
-                ?: "no provider passed the live probe",
+                ?: "no provider passed the live probe" +
+                    (graph.router.preferredEngineId()?.let { " (preferred: $it)" } ?: ""),
             recognitionTag = voiceStore.recognitionTag(),
             wakeEnabled = voiceStore.wakeWordEnabled(),
             readAloudEnabled = ReadAloudStore(context).enabled(),
