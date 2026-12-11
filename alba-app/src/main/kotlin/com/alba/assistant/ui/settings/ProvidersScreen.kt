@@ -37,6 +37,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.alba.assistant.R
 import com.alba.assistant.ui.common.surfaceBlock
+import com.alba.assistant.ui.common.ProviderMedallion
 
 /**
  * The providers' home (Phase 9 §4): an overview of provider
@@ -103,6 +104,12 @@ fun ProvidersScreen(
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             modifier = Modifier.padding(top = 4.dp),
         )
+        Text(
+            text = providers.size.toString() + " · " + stringResource(R.string.settings_providers),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 8.dp),
+        )
 
         providers.forEach { provider ->
             LaunchedEffect(provider.engineId, provider.hasKey) {
@@ -119,7 +126,15 @@ fun ProvidersScreen(
                     .padding(16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    ProviderMedallion(
+                        providerId = provider.engineId,
+                        displayName = provider.displayName,
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 14.dp),
+                    ) {
                         Text(
                             text = provider.displayName,
                             style = MaterialTheme.typography.titleSmall,

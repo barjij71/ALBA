@@ -83,7 +83,9 @@ class EngineRouterTest {
         registry.register(engine)
         val router = EngineRouter(registry) { now }
         assertEquals("gemini", router.activeEngine()?.id)
+        assertEquals("gemini", router.cachedEngineId())
         now = 30_000L
+        assertEquals("gemini", router.cachedEngineId())
         assertEquals("gemini", router.activeEngine()?.id)
         assertEquals(1, engine.probeCalls)
     }
@@ -97,6 +99,7 @@ class EngineRouterTest {
         val router = EngineRouter(registry) { now }
         router.activeEngine()
         now = EngineRouter.PROBE_CACHE_TTL_MS + 1
+        assertNull(router.cachedEngineId())
         router.activeEngine()
         assertEquals(2, engine.probeCalls)
     }

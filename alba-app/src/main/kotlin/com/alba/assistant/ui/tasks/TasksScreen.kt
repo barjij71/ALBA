@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -117,10 +118,44 @@ fun TasksScreen(onOpenAutomations: () -> Unit, onOpenNotifications: () -> Unit) 
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
     ) {
+        // A real dashboard header: concise overview before the task feed.
         Text(
             text = stringResource(R.string.nav_tasks),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
         )
+        Text(
+            text = stringResource(R.string.tasks_group_active) +
+                " · " + all.count { !it.isTerminal },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 18.dp)
+                .surfaceBlock(radius = 22.dp)
+                .padding(vertical = 16.dp, horizontal = 10.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TaskSummaryMetric(
+                value = all.count { !it.isTerminal }.toString(),
+                label = stringResource(R.string.tasks_group_active),
+                tint = MaterialTheme.colorScheme.tertiary,
+            )
+            TaskSummaryMetric(
+                value = all.count { it.state == TaskState.COMPLETED }.toString(),
+                label = stringResource(R.string.tasks_group_completed),
+                tint = MaterialTheme.colorScheme.secondary,
+            )
+            TaskSummaryMetric(
+                value = all.count { it.state == TaskState.FAILED }.toString(),
+                label = stringResource(R.string.tasks_group_failed),
+                tint = MaterialTheme.colorScheme.error,
+            )
+        }
         com.alba.assistant.ui.common.DawnTabs(
             labels = listOf(
                 stringResource(R.string.nav_tasks),
@@ -134,22 +169,54 @@ fun TasksScreen(onOpenAutomations: () -> Unit, onOpenNotifications: () -> Unit) 
                     2 -> onOpenNotifications()
                 }
             },
-            modifier = Modifier.padding(top = 14.dp),
+            modifier = Modifier.padding(top = 16.dp),
         )
         if (all.isEmpty()) {
-            Text(
-                text = stringResource(R.string.settings_tasks_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 24.dp),
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 22.dp)
+                    .surfaceBlock(radius = 22.dp)
+                    .padding(horizontal = 22.dp, vertical = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Menu,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp),
+                )
+                Text(
+                    text = stringResource(R.string.settings_tasks_empty),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
         }
         groups.forEach { (label, tasks) ->
             if (tasks.isEmpty()) return@forEach
-            Text(
-                text = "$label (${tasks.size})",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 22.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = tasks.size.toString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
             tasks.forEach { task ->
                 val whenLabel = Instant.ofEpochMilli(task.createdAtEpochMs)
                     .atZone(ZoneId.systemDefault())
@@ -239,14 +306,38 @@ fun TasksScreen(onOpenAutomations: () -> Unit, onOpenNotifications: () -> Unit) 
     }
 }
 
+
+@Composable
+private fun TaskSummaryMetric(
+    value: String,
+    label: String,
+    tint: androidx.compose.ui.graphics.Color,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = tint,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f),
+            maxLines = 1,
+        )
+    }
+}
+
 /** The state rail's color: the status, readable at a glance. */
+@Composable
 private fun taskStateColor(state: TaskState): androidx.compose.ui.graphics.Color =
     when (state) {
-        TaskState.WAITING_APPROVAL -> com.alba.assistant.theme.NebulaPrimary
+        TaskState.WAITING_APPROVAL -> MaterialTheme.colorScheme.primary
         TaskState.RUNNING, TaskState.QUEUED, TaskState.CREATED ->
-            com.alba.assistant.theme.NebulaAccent
-        TaskState.COMPLETED -> com.alba.assistant.theme.DawnSuccess
-        TaskState.FAILED -> com.alba.assistant.theme.DawnError
+            MaterialTheme.colorScheme.tertiary
+        TaskState.COMPLETED -> MaterialTheme.colorScheme.secondary
+        TaskState.FAILED -> MaterialTheme.colorScheme.error
         TaskState.CANCELLED ->
-            com.alba.assistant.theme.NebulaOnSurface.copy(alpha = 0.35f)
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
     }

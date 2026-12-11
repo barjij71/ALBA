@@ -18,6 +18,14 @@ interface AiEngine {
      * Returns true only on a real successful round-trip.
      */
     suspend fun probe(): Boolean
+
+    /**
+     * Diagnostic probe with a human-readable failure reason.
+     * Providers can override this to expose safe HTTP/network errors;
+     * the default preserves compatibility with simple engines.
+     */
+    suspend fun probeDiagnostic(): String =
+        if (probe()) "answers ✓" else "does not answer ✗"
 }
 
 /** Truthful snapshot of the registry's connection state. */

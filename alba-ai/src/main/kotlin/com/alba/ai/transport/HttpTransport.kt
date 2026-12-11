@@ -3,7 +3,7 @@ package com.alba.ai.transport
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runInterruptible
 
 /** One completed HTTP exchange. */
 data class HttpResult(
@@ -68,7 +68,7 @@ class UrlConnectionTransport(
         url: String,
         headers: Map<String, String>,
         body: String,
-    ): HttpResult = withContext(Dispatchers.IO) {
+    ): HttpResult = runInterruptible(Dispatchers.IO) {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
@@ -90,7 +90,7 @@ class UrlConnectionTransport(
     override suspend fun getJson(
         url: String,
         headers: Map<String, String>,
-    ): HttpResult = withContext(Dispatchers.IO) {
+    ): HttpResult = runInterruptible(Dispatchers.IO) {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "GET"

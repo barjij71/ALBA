@@ -42,6 +42,7 @@ object AgentPlan {
         "notifications.recent",
         "expenses.summary",
         "screen.read",
+        "termux.run",
     )
 
     private val explicitPhrases = listOf(
@@ -59,6 +60,7 @@ object AgentPlan {
         listOf("تذكري أن", "تذكري ان", "remember that", "souviens"),
         listOf("افتح", "افتحي", "open ", "ouvre"),
         listOf("رقم هاتف", "phone number", "numéro de"),
+        listOf("تيرمكس", "ترمكس", "termux", "terminal command", "shell command"),
     )
 
     /** True when the message asks for more than one thing. */
@@ -90,6 +92,8 @@ object AgentPlan {
         - notifications.recent {}
         - expenses.summary {}
         - screen.read {}
+        - termux.run {"command":"<shell command>","workdir":"<optional Termux path>"}
+        Termux commands are SENSITIVE and will always require user approval.
         Today is $todayLabel. If no tool is needed, reply {"steps":[]}.
         User request: $userText
         """.trimIndent()

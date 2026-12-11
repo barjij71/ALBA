@@ -5,7 +5,10 @@ import com.alba.core.approval.ApprovalDecision
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -182,35 +185,59 @@ class TaskEngine(
             }
         }
 
-        if (mutex.withLock { cancelRequested.remove(taskId) }) {
-            mutex.withLock { transitionLocked(taskId, TaskState.CANCELLED, "cancelled by user") }
-            return
+        // Check cancellation and enter RUNNING atomically. Otherwise a
+        // cancel arriving between the check and transition could still
+        // allow an executor to start after the user cancelled the task.
+        val shouldExecute = mutex.withLock {
+            if (cancelRequested.remove(taskId)) {
+                transitionLocked(taskId, TaskState.CANCELLED, "cancelled by user")
+                false
+            } else {
+                transitionLocked(taskId, TaskState.RUNNING)
+                true
+            }
         }
+        if (!shouldExecute) return
 
-        mutex.withLock { transitionLocked(taskId, TaskState.RUNNING) }
         task = taskById(taskId) ?: return
         val outcome = try {
             executor.execute(task)
+        } catch (cancelled: CancellationException) {
+            // Cancellation is control flow, not an executor failure.
+            // Persist the terminal state even though this coroutine is cancelled.
+            withContext(NonCancellable) {
+                mutex.withLock {
+                    cancelRequested.remove(taskId)
+                    transitionLocked(taskId, TaskState.CANCELLED, "execution coroutine cancelled")
+                }
+            }
+            throw cancelled
         } catch (e: Exception) {
             ExecutionOutcome(success = false, failureReason = e.message ?: "executor crashed")
         }
+        val verification = verifier.verify(task, outcome)
 
-        when (val verification = verifier.verify(task, outcome)) {
-            is Verification.Verified -> mutex.withLock {
-                transitionLocked(
-                    taskId, TaskState.COMPLETED,
-                    note = "verified",
-                    resultText = outcome.output,
-                )
-            }
-            is Verification.ExecutorFailed -> mutex.withLock {
-                transitionLocked(taskId, TaskState.FAILED, note = verification.reason)
-            }
-            is Verification.NotVerified -> mutex.withLock {
-                transitionLocked(
-                    taskId, TaskState.FAILED,
-                    note = "unverified: missing evidence ${verification.missingEvidence}",
-                )
+        // A running executor may not be immediately interruptible. Still,
+        // never report success after a cancellation request: serialize the
+        // final cancellation check with the terminal state transition.
+        mutex.withLock {
+            if (cancelRequested.remove(taskId)) {
+                transitionLocked(taskId, TaskState.CANCELLED, "cancelled by user")
+            } else {
+                when (verification) {
+                    is Verification.Verified -> transitionLocked(
+                        taskId, TaskState.COMPLETED,
+                        note = "verified",
+                        resultText = outcome.output,
+                    )
+                    is Verification.ExecutorFailed -> transitionLocked(
+                        taskId, TaskState.FAILED, note = verification.reason,
+                    )
+                    is Verification.NotVerified -> transitionLocked(
+                        taskId, TaskState.FAILED,
+                        note = "unverified: missing evidence ${verification.missingEvidence}",
+                    )
+                }
             }
         }
     }

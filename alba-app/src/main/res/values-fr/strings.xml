@@ -313,5 +313,14 @@
     <string name="home_ask_hint">Demandez à ALBA…</string>
     <string name="home_answering_format">Répond via %1$s</string>
     <string name="home_ready">Prête quand vous voulez</string>
+    <string name="home_provider_configured">Fournisseur configuré</string>
     <string name="home_no_engine">Aucun moteur connecté</string>
+    <string name="chat_sandbox_copy_output">Copier la sortie</string>
+    <string name="chat_sandbox_copy_reply_output">Copier la réponse et la sortie</string>
+    <string name="chat_sandbox_open">Ouvrir le sandbox</string>
+    <string name="chat_sandbox_output_saved">Sortie enregistrée séparément</string>
+    <string name="chat_sandbox_title">Sandbox de sortie Termux</string>
+    <string name="chat_sandbox_close">Fermer</string>
+    <string name="chat_termux_success">Commande Termux terminée. Ouvrez l’entrée Sandbox ci-dessous pour voir la sortie.</string>
+    <string name="chat_termux_failure">Échec de la commande Termux. Ouvrez l’entrée Sandbox ci-dessous pour voir les détails.</string>
 </resources>
