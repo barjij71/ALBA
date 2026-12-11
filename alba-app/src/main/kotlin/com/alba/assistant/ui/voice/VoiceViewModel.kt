@@ -33,7 +33,17 @@ class VoiceViewModel(
 
     // Recognition follows his VOICE, not his menus: Darija by
     // default, changeable in Settings (VoiceStore).
-    private val recognitionTag = com.alba.assistant.settings.VoiceStore(context).recognitionTag()
+    // App language rules the conversation (Hassan 2026-12-11):
+    // English menus must not be answered in Arabic. Arabic app
+    // keeps his Darija recognition tag.
+    private val appLanguage =
+        com.alba.assistant.settings.LanguageStore.current(context)
+    private val recognitionTag =
+        if (appLanguage == com.alba.assistant.settings.AppLanguage.AR) {
+            com.alba.assistant.settings.VoiceStore(context).recognitionTag()
+        } else {
+            appLanguage.tag
+        }
 
     // Her ears: with a Gemini key, recognition is Gemini
     // transcription — it understands Moroccan Darija, which
