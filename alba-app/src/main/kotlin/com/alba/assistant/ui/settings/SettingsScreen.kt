@@ -292,7 +292,7 @@ fun SettingsScreen() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
-                    .background(com.alba.assistant.theme.NebulaSurfaceVariant)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(4.dp),
             ) {
                 AppLanguage.entries.forEach { language ->
