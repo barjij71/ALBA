@@ -6,6 +6,9 @@ import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import com.alba.assistant.AppGraph
 import com.alba.assistant.data.KeystoreVault
 import com.alba.assistant.settings.LockStore
@@ -245,21 +248,32 @@ object Doctor {
             capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 
         val customProviderIds = graph.customProviderStore.all().map { it.id }.toSet()
-        val engineChecks = graph.registry.registeredEngines().map { engine ->
+        // Resolve local vault/model metadata serially, then probe keyed providers
+        // concurrently. A 12-second per-provider timeout must not become a
+        // 12-second-per-provider wait when several engines are configured.
+        val enginesToCheck = graph.registry.registeredEngines().map { engine ->
             val keyName = keyFor[engine.id]
                 ?: if (engine.id in customProviderIds) graph.customKey(engine.id) else null
             val hasKey = keyName?.let { graph.vault.has(it) } ?: false
-            val probe = when {
-                !hasKey -> "not probed (no key)"
-                else -> probeEngine(engine)
-            }
-            engine to EngineLine(
-                name = engine.displayName,
-                hasKey = hasKey,
-                model = if (hasKey) graph.modelStore.modelFor(engine.id) ?: "default" else null,
-                probe = probe,
-                id = engine.id,
+            Triple(
+                engine,
+                hasKey,
+                if (hasKey) graph.modelStore.modelFor(engine.id) ?: "default" else null,
             )
+        }
+        val engineChecks = coroutineScope {
+            enginesToCheck.map { (engine, hasKey, model) ->
+                async {
+                    val probe = if (hasKey) probeEngine(engine) else "not probed (no key)"
+                    engine to EngineLine(
+                        name = engine.displayName,
+                        hasKey = hasKey,
+                        model = model,
+                        probe = probe,
+                        id = engine.id,
+                    )
+                }
+            }.awaitAll()
         }
         val engines = engineChecks.map { it.second }
         val liveResponderIds = engineChecks
