@@ -167,7 +167,15 @@ object TermuxCommandRunner {
                 if (isEmpty()) append("(no output)")
                 append("\n\nExit code: ").append(result.exitCode)
             }
-            return if (result.exitCode == 0) ToolResult.Success(output) else ToolResult.Failure(output)
+            // Keep stdout/stderr out of the conversation transcript.
+            // The transcript receives only a stable sandbox reference;
+            // the complete bounded output is stored in app-private files.
+            val sandboxReference = TermuxSandboxStore.save(context, output)
+            return if (result.exitCode == 0) {
+                ToolResult.Success(sandboxReference)
+            } else {
+                ToolResult.Failure(sandboxReference)
+            }
         } catch (_: TimeoutCancellationException) {
             return ToolResult.Failure(
                 "Termux did not return a result within 100 seconds. The shell wrapper stops the command after 90 seconds.",
