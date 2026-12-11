@@ -185,10 +185,7 @@ object Doctor {
             prompts += "No validated network connection" to
                 "Android currently reports no validated internet connection. Check Wi-Fi/mobile connectivity, captive portal state, VPN and DNS reachability. Do not modify network settings automatically."
         }
-        if (!report.termuxInstalled) {
-            prompts += "Termux is not installed" to
-                "ALBA cannot run terminal commands because the Termux package is not installed. Explain that the official Termux app is required and that the RUN_COMMAND permission must be granted after installation. Do not install apps or change settings automatically."
-        } else if (!report.termuxPermissionGranted) {
+        if (report.termuxInstalled && !report.termuxPermissionGranted) {
             prompts += "Termux bridge permission" to
                 "Termux is installed but ALBA lacks com.termux.permission.RUN_COMMAND. Explain the exact Android permission path and verify Termux external-app policy. Do not change permissions automatically."
         }
