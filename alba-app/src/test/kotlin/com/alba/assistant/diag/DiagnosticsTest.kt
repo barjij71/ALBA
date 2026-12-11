@@ -113,6 +113,21 @@ class DiagnosticsTest {
         assertEquals("probe timed out after 20ms", result)
     }
 
+
+    @Test
+    fun `doctor preserves provider-specific probe errors`() {
+        val engine = object : com.alba.ai.AiEngine {
+            override val id = "nvidia"
+            override val displayName = "NVIDIA"
+            override suspend fun probe(): Boolean = false
+            override suspend fun probeDiagnostic(): String = "probe error: DNS lookup failed"
+        }
+        val result = kotlinx.coroutines.runBlocking {
+            Doctor.probeEngine(engine, timeoutMs = 1_000)
+        }
+        assertEquals("probe error: DNS lookup failed", result)
+    }
+
     @Test
     fun `the doctor report carries the facts he sends to Muse`() {
         val report = Doctor.Report(
