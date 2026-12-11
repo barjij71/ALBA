@@ -59,6 +59,7 @@ object Doctor {
         val termuxPermissionGranted: Boolean = false,
         val registeredTools: List<String> = emptyList(),
         val failedTasks: Int = 0,
+        val failedTaskDetails: List<String> = emptyList(),
     )
 
     fun format(report: Report): String {
@@ -151,6 +152,10 @@ object Doctor {
             prompts += "Wake listener stopped" to
                 "Investigate why wake-by-name is enabled while WakeListenerService is not running. Inspect service lifecycle, microphone permission, Android background restrictions and crash logs. Propose a fix with regression tests; do not silently change user settings."
         }
+        report.failedTaskDetails.forEachIndexed { index, detail ->
+            prompts += "Failed task ${index + 1}" to
+                "Diagnose this failed ALBA task: ${detail.take(500)}. Identify the responsible tool or service, distinguish execution failure from verification failure, and propose a minimal fix with a regression test. Do not rerun the task or change user data."
+        }
         if (!report.termuxPermissionGranted) {
             prompts += "Termux bridge permission" to
                 "Check ALBA's Termux RUN_COMMAND permission and integration prerequisites. Distinguish missing permission from Termux not installed or external-app policy. Give exact setup instructions; do not run shell commands or change permissions."
@@ -171,7 +176,7 @@ object Doctor {
             context.packageManager.getPackageInfo(context.packageName, 0)
         }.getOrNull()
         // Which vault key belongs to which engine id — the
-        // four built-in providers; presence only, never values.
+        // built-in and custom providers; presence only, never values.
         val keyFor = mapOf(
             "gemini" to KeystoreVault.KEY_GEMINI,
             "openai" to KeystoreVault.KEY_OPENAI,
@@ -244,6 +249,10 @@ object Doctor {
             failedTasks = graph.taskEngine.tasks.value.count {
                 it.state == com.alba.core.task.TaskState.FAILED
             },
+            failedTaskDetails = graph.taskEngine.tasks.value
+                .filter { it.state == com.alba.core.task.TaskState.FAILED }
+                .takeLast(8)
+                .map { "${it.title}: ${it.detail ?: "no failure detail"}" },
         ).also {
             AlbaLog.info("Doctor", "examination completed")
         }
