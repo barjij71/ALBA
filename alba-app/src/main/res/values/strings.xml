@@ -8,6 +8,7 @@
     <string name="chat_status_no_engine">AI engine not connected yet</string>
     <string name="chat_input_hint">Type your message…</string>
     <string name="chat_send">Send</string>
+    <string name="chat_stop">Stop</string>
     <string name="chat_engine_not_connected_reply">I\'m here, but no AI engine is connected yet: add your Gemini or OpenAI key in Settings and I\'ll answer for real. Until then I don\'t invent answers.</string>
     <string name="chat_voice_call">Voice call with ALBA</string>
     <string name="voice_title">Talk to ALBA</string>

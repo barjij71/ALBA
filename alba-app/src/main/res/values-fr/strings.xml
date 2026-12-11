@@ -8,6 +8,7 @@
     <string name="chat_status_no_engine">Moteur IA pas encore connecté</string>
     <string name="chat_input_hint">Écrivez votre message…</string>
     <string name="chat_send">Envoyer</string>
+    <string name="chat_stop">Arrêter</string>
     <string name="chat_engine_not_connected_reply">Je suis là, mais aucun moteur d\'IA n\'est encore connecté : ajoutez votre clé Gemini ou OpenAI dans les Réglages et je répondrai pour de vrai. D\'ici là, je n\'invente aucune réponse.</string>
     <string name="chat_voice_call">Appel vocal avec ALBA</string>
     <string name="voice_title">Parler à ALBA</string>

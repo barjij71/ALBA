@@ -136,6 +136,7 @@ fun ChatScreen(
     val messages by chatViewModel.messages.collectAsState()
     val pendingApprovals by chatViewModel.pendingApprovals.collectAsState()
     val engineStatus by chatViewModel.engineStatus.collectAsState()
+    val isGenerating by chatViewModel.isGenerating.collectAsState()
     var input by remember { mutableStateOf("") }
     // A home-screen suggestion lands here, ready to send.
     LaunchedEffect(Unit) {
@@ -756,6 +757,14 @@ fun ChatScreen(
                     )
                 }
                 Spacer(Modifier.weight(1f))
+                if (isGenerating) {
+                    // Stop generation for real (Master Prompt P1):
+                    // cancels the reply coroutine, not just the UI.
+                    OutlinedButton(onClick = { chatViewModel.stopGeneration() }) {
+                        Text(stringResource(R.string.chat_stop))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
                 Button(
                     onClick = {
                         val attachment = pendingAttachment

@@ -165,6 +165,38 @@ class ChatViewModel(
      */
     val failedMessageIds: StateFlow<Set<String>> = _failedMessageIds.asStateFlow()
 
+    private val _isGenerating = MutableStateFlow(false)
+
+    /** True while her reply is being generated (Master Prompt P1). */
+    val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
+
+    private var replyJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Stops generation for real: the reply coroutine is
+     * cancelled, the streaming placeholder is removed by its
+     * own cancellation path, and nothing is written as her
+     * answer. A task already parked at approval is untouched
+     * — it still awaits his decision.
+     */
+    fun stopGeneration() {
+        replyJob?.cancel()
+        replyJob = null
+        _isGenerating.value = false
+    }
+
+    private fun launchReply(block: suspend () -> Unit) {
+        replyJob?.cancel()
+        _isGenerating.value = true
+        replyJob = viewModelScope.launch {
+            try {
+                block()
+            } finally {
+                _isGenerating.value = false
+            }
+        }
+    }
+
     /**
      * Retries a failed reply: the error bubble is removed and
      * his last message is answered again. If it fails again,
@@ -177,7 +209,7 @@ class ChatViewModel(
         val sessionId = message.sessionId
         conversationStore.removeMessage(sessionId, messageId)
         _failedMessageIds.value = _failedMessageIds.value - messageId
-        viewModelScope.launch {
+        launchReply {
             val (reply, failed) = answerOrFailure(strings) { provider.replyTo("") }
             val appended = append(sessionId, MessageAuthor.ALBA, reply)
             if (failed) {
@@ -201,7 +233,7 @@ class ChatViewModel(
         if (last.author != MessageAuthor.ALBA) return
         if (last.id in _failedMessageIds.value) return
         conversationStore.removeMessage(sessionId, last.id)
-        viewModelScope.launch {
+        launchReply {
             val (reply, failed) = answerOrFailure(strings) { provider.replyTo("") }
             val appended = append(sessionId, MessageAuthor.ALBA, reply)
             if (failed) {
@@ -254,7 +286,7 @@ class ChatViewModel(
             append(sessionId, MessageAuthor.ALBA, strings.notConnected)
             return
         }
-        viewModelScope.launch {
+        launchReply {
             val streamer = streamingProvider
             if (streamer != null) {
                 streamIntoPlaceholder(sessionId, trimmed, strings, streamer)
@@ -342,7 +374,7 @@ class ChatViewModel(
             "$trimmed\n📎 ${attachment.name}"
         }
         append(sessionId, MessageAuthor.USER, shown)
-        viewModelScope.launch {
+        launchReply {
             val (reply, failed) = answerOrFailure(strings) { provider(attachment) }
             val appended = append(sessionId, MessageAuthor.ALBA, reply)
             if (failed) {

@@ -8,6 +8,7 @@
     <string name="chat_status_no_engine">محرك الذكاء الاصطناعي ماشي متصل دابا</string>
     <string name="chat_input_hint">كتب رسالتك…</string>
     <string name="chat_send">صيفط</string>
+    <string name="chat_stop">وقّف</string>
     <string name="chat_engine_not_connected_reply">أنا هنا، ولكن حتى محرك ذكاء اصطناعي ما متصل دابا: زيد مفتاح Gemini ولا OpenAI ديالك في الإعدادات، وغادي نجاوبك بصح. حتى لتم، ما كنخترع حتى جواب.</string>
     <string name="chat_voice_call">مكالمة صوتية مع ALBA</string>
     <string name="voice_title">هضر مع ALBA</string>
