@@ -1,0 +1,24 @@
+name: Android CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test, lint, assemble debug APK
+        run: ./gradlew --no-daemon test lint :alba-app:assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: alba-debug-apk
+          path: alba-app/build/outputs/apk/debug/alba-app-debug.apk
