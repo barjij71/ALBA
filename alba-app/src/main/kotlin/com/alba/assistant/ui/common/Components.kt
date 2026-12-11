@@ -190,7 +190,7 @@ fun DawnTabs(
                     .weight(1f)
                     .clip(RoundedCornerShape(999.dp))
                     .background(
-                        if (isActive) {
+                        brush = if (isActive) {
                             androidx.compose.ui.graphics.Brush.horizontalGradient(
                                 listOf(
                                     MaterialTheme.colorScheme.primary.copy(alpha = 0.94f),
@@ -198,7 +198,7 @@ fun DawnTabs(
                                 ),
                             )
                         } else {
-                            Color.Transparent
+                            androidx.compose.ui.graphics.SolidColor(Color.Transparent)
                         },
                     )
                     .clickable { onSelect(index) }
