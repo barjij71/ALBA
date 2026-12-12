@@ -14,9 +14,12 @@ object ReplySanitizer {
     )
     private val strayMarker = Regex("<\\|[^|]*\\|>")
 
+    private val toolMarker = Regex("""\[\[ALBA_TOOL:[^\]]*\]\]""")
+
     fun clean(text: String): String {
-        if (!text.contains("<|")) return text
+        if (!text.contains("<|") && !text.contains("[[ALBA_TOOL:")) return text
         return text
+            .replace(toolMarker, "")
             .replace(markupBlock, "")
             .replace(strayMarker, "")
             .replace(Regex("\n{3,}"), "\n\n")
