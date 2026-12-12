@@ -24,6 +24,7 @@ class AnthropicEngine(
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val modelOverride: () -> String? = { null },
     private val usageSink: UsageSink = UsageSink.NONE,
+    private val streamingTransport: com.alba.ai.transport.StreamingTransport? = null,
 ) : AttachmentEngine {
 
     override val id: String = "anthropic"
@@ -59,6 +60,52 @@ class AnthropicEngine(
 
     override suspend fun chat(turns: List<ChatTurn>): String =
         send(turns, attachmentBlock = null)
+
+    suspend fun chatStreamed(
+        turns: List<ChatTurn>,
+        onText: suspend (String) -> Unit,
+    ): String {
+        val streamer = streamingTransport ?: run {
+            val whole = chat(turns); onText(whole); return whole
+        }
+        val key = apiKeyProvider()?.takeIf { it.isNotBlank() }
+            ?: throw EngineException("Anthropic API key is not configured")
+        val system = turns.filter { it.role == ChatRole.SYSTEM }
+            .joinToString("\n\n") { it.text }.takeIf { it.isNotBlank() }
+        val payload = mutableMapOf<String, Any>(
+            "model" to model, "max_tokens" to MAX_TOKENS,
+            "messages" to anthropicMessages(turns), "stream" to true,
+        )
+        if (system != null) payload["system"] = system
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val stream = try {
+                streamer.openStream(
+                    "$baseUrl/messages",
+                    mapOf("x-api-key" to key, "anthropic-version" to API_VERSION),
+                    MiniJson.stringify(payload),
+                )
+            } catch (e: com.alba.ai.transport.StreamHttpException) {
+                if (e.status == 429) throw EngineException(RateLimits.RATE_LIMITED)
+                throw EngineException("Anthropic request failed (HTTP ${e.status})")
+            }
+            val acc = StringBuilder()
+            stream.bufferedReader(Charsets.UTF_8).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (!line.startsWith("data:")) continue
+                    val data = line.removePrefix("data:").trim()
+                    val root = runCatching { MiniJson.parse(data) as? Map<*, *> }.getOrNull() ?: continue
+                    if (root["type"] == "content_block_delta") {
+                        val delta = root["delta"] as? Map<*, *>
+                        val text = delta?.get("text") as? String
+                        if (!text.isNullOrEmpty()) { acc.append(text); onText(acc.toString()) }
+                    }
+                }
+            }
+            acc.toString().takeIf { it.isNotBlank() }
+                ?: throw EngineException("Anthropic returned an empty reply")
+        }
+    }
 
     /**
      * Her eyes through Claude (Phase 15): images ride as image

@@ -200,6 +200,7 @@ class AppGraph private constructor(context: Context) {
                 transport = transport,
                 modelOverride = { modelStore.modelFor("anthropic") },
                 usageSink = usageSink,
+                streamingTransport = com.alba.ai.transport.UrlConnectionStreamingTransport(),
             ),
         )
         // His own providers, added by name + endpoint in
@@ -1774,6 +1775,8 @@ class AppGraph private constructor(context: Context) {
         when {
             engine.id == "gemini" -> geminiEngine.chatStreamed(turns, onText)
             engine is com.alba.ai.OpenAiCompatibleEngine ->
+                engine.chatStreamed(turns, onText)
+            engine is com.alba.ai.AnthropicEngine ->
                 engine.chatStreamed(turns, onText)
             else -> return false
         }
