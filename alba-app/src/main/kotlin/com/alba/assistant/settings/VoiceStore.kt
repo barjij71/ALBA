@@ -48,14 +48,14 @@ class VoiceStore(context: Context) {
     }
 
     /** Wake-by-name on the voice screen (Phase 4): she listens for «Alba». */
-    fun wakeWordEnabled(): Boolean = prefs.getBoolean(KEY_WAKE_WORD, false)
+    fun wakeWordEnabled(): Boolean = prefs.getBoolean(KEY_WAKE_WORD, true)
 
     fun setWakeWordEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_WAKE_WORD, enabled).apply()
     }
 
     /** Always-present wake ears service (Phase 16). */
-    fun wakeServiceEnabled(): Boolean = prefs.getBoolean(KEY_WAKE_SERVICE, false)
+    fun wakeServiceEnabled(): Boolean = prefs.getBoolean(KEY_WAKE_SERVICE, true)
 
     fun setWakeServiceEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_WAKE_SERVICE, enabled).apply()
