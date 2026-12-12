@@ -1889,6 +1889,8 @@ class AppGraph private constructor(context: Context) {
 
         private const val MAX_HISTORY_TURNS = 20
 
+        @Volatile private var instance: AppGraph? = null
+
         fun get(context: Context): AppGraph =
             instance ?: synchronized(this) {
                 instance ?: AppGraph(context.applicationContext).also { instance = it }
