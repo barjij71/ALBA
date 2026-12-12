@@ -1523,7 +1523,7 @@ class AppGraph private constructor(context: Context) {
         }
         val languagePin = replyLanguageTag?.let { tag ->
             val languageName = when {
-                tag.startsWith("ar") -> "Arabic (Moroccan Darija)"
+                tag.startsWith("ar") -> "Arabic"
                 tag.startsWith("fr") -> "French"
                 else -> "English"
             }
@@ -1658,7 +1658,7 @@ class AppGraph private constructor(context: Context) {
             }
         val languagePin = replyLanguageTag?.let { tag ->
             val languageName = when {
-                tag.startsWith("ar") -> "Arabic (Moroccan Darija)"
+                tag.startsWith("ar") -> "Arabic"
                 tag.startsWith("fr") -> "French"
                 tag.startsWith("en") -> "English"
                 else -> tag
@@ -1911,8 +1911,8 @@ class AppGraph private constructor(context: Context) {
                 "have, and never deny one you do. " +
                 "LANGUAGE RULE — absolute: reply in ONE language only, the " +
                 "language of the user's last message. If the user speaks or " +
-                "writes Moroccan Darija or Arabic, your ENTIRE reply is in " +
-                "Arabic (natural Darija where it fits) — never mix in English " +
+                "writes Arabic, your ENTIRE reply is in " +
+                "Arabic — never mix in English " +
                 "sentences, phrases or filler words. If the user uses English, " +
                 "your entire reply is in English. Never blend two languages " +
                 "in one reply; only a proper name may keep its original form."

@@ -172,10 +172,10 @@ class EdgeTextToSpeech(
         private const val TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4"
 
         fun detectTag(text: String, fallback: String): String =
-            if (text.any { it in '\u0600'..'\u06FF' }) "ar-MA" else fallback
+            if (text.any { it in '\u0600'..'\u06FF' }) "ar-SA" else fallback
 
         fun voiceFor(tag: String): String = when {
-            tag.startsWith("ar") -> "ar-MA-MounaNeural"
+            tag.startsWith("ar") -> "ar-SA-ZariyahNeural"
             tag.startsWith("fr") -> "fr-FR-DeniseNeural"
             else -> "en-US-AriaNeural"
         }

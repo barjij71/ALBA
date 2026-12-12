@@ -22,7 +22,7 @@
     <string name="settings_search_hint">Rechercher dans les réglages</string>
     <string name="settings_language">Langue</string>
     <string name="language_en">English</string>
-    <string name="language_ar">العربية (Darija)</string>
+    <string name="language_ar">العربية</string>
     <string name="language_fr">Français</string>
 
     <string name="voice_thinking">Je réfléchis…</string>
@@ -62,7 +62,7 @@
     <string name="settings_models_failed">Impossible de charger la liste des modèles — enregistrez d\'abord une clé, puis réessayez.</string>
     <string name="settings_back">Retour</string>
     <string name="settings_voice_language">Langue de reconnaissance vocale</string>
-    <string name="voice_lang_darija">Darija marocaine</string>
+    <string name="voice_lang_darija">Arabe</string>
     <string name="chat_tool_needs_approval">Cette action attend votre approbation — la carte se trouve juste au-dessus de la barre de saisie.</string>
     <string name="chat_tool_failed">L\'outil n\'a pas pu le faire.</string>
     <string name="chat_rate_limited">Le moteur a atteint sa limite momentanée de requêtes — attendez quelques secondes puis réessayez.</string>

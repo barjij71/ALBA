@@ -13,9 +13,12 @@ class VoiceStore(context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun recognitionTag(): String =
-        prefs.getString(KEY_RECOGNITION_TAG, null)?.takeIf { it.isNotBlank() }
-            ?: DEFAULT_TAG
+    fun recognitionTag(): String {
+        val stored = prefs.getString(KEY_RECOGNITION_TAG, null)
+            ?.takeIf { it.isNotBlank() } ?: return DEFAULT_TAG
+        // Darija deferred (Hassan 2026-12-12): Arabic for now.
+        return if (stored == "ar-MA") DEFAULT_TAG else stored
+    }
 
     fun saveRecognitionTag(tag: String) {
         prefs.edit().putString(KEY_RECOGNITION_TAG, tag).apply()
@@ -53,8 +56,8 @@ class VoiceStore(context: Context) {
     }
 
     companion object {
-        const val DEFAULT_TAG = "ar-MA"
-        const val TAG_DARIJA = "ar-MA"
+        const val DEFAULT_TAG = "ar-SA"
+        const val TAG_DARIJA = "ar-SA"
         const val TAG_ENGLISH = "en-US"
         const val TAG_FRENCH = "fr-FR"
 

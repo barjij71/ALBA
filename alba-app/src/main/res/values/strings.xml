@@ -22,7 +22,7 @@
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_language">Language</string>
     <string name="language_en">English</string>
-    <string name="language_ar">العربية (Darija)</string>
+    <string name="language_ar">العربية</string>
     <string name="language_fr">Français</string>
 
     <string name="voice_thinking">Thinking…</string>
@@ -62,7 +62,7 @@
     <string name="settings_models_failed">Could not load the model list — save a key first, then try again.</string>
     <string name="settings_back">Back</string>
     <string name="settings_voice_language">Voice recognition language</string>
-    <string name="voice_lang_darija">Moroccan Darija</string>
+    <string name="voice_lang_darija">Arabic</string>
     <string name="chat_tool_needs_approval">That action is waiting on your approval — the card sits just above the input bar.</string>
     <string name="chat_tool_failed">The tool could not do that.</string>
     <string name="chat_rate_limited">The engine hit its momentary request limit — give it a few seconds and try again.</string>

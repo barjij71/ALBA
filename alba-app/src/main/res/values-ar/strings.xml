@@ -22,7 +22,7 @@
     <string name="settings_search_hint">ابحث في الإعدادات</string>
     <string name="settings_language">اللغة</string>
     <string name="language_en">English</string>
-    <string name="language_ar">العربية (الدارجة)</string>
+    <string name="language_ar">العربية</string>
     <string name="language_fr">Français</string>
 
     <string name="voice_thinking">كنفكر…</string>
@@ -62,7 +62,7 @@
     <string name="settings_models_failed">ما قدرناش نجيبو لائحة النماذج — خزن المفتاح أولًا وعاود المحاولة.</string>
     <string name="settings_back">رجوع</string>
     <string name="settings_voice_language">لغة التعرف الصوتي</string>
-    <string name="voice_lang_darija">الدارجة المغربية</string>
+    <string name="voice_lang_darija">العربية</string>
     <string name="chat_tool_needs_approval">هاد العملية كتسنّى موافقتك — البطاقة فوق شريط الكتابة مباشرة.</string>
     <string name="chat_tool_failed">الأداة ما قدراتش تدير هادشي.</string>
     <string name="chat_rate_limited">المحرك وصل لحدّه اللحظي للطلبات — استنّي شوية ثواني وعاود المحاولة</string>
