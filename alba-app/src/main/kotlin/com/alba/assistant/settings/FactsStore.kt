@@ -28,6 +28,7 @@ class FactsStore(context: Context) {
     /** Replaces all facts at once (a backup restore). */
     fun replaceAll(facts: List<String>) {
         val cleaned = facts.map { it.trim().replace("\n", " ") }.filter { it.isNotEmpty() }
+            .distinctBy { normalize(it) }
         prefs.edit().putString(KEY_FACTS, cleaned.joinToString("\n")).apply()
     }
 
@@ -36,7 +37,7 @@ class FactsStore(context: Context) {
         val cleaned = fact.trim().replace("\n", " ")
         if (cleaned.isEmpty()) return
         val current = all()
-        if (cleaned in current) return
+        if (current.any { normalize(it) == normalize(cleaned) }) return
         prefs.edit().putString(KEY_FACTS, (current + cleaned).joinToString("\n")).apply()
     }
 
