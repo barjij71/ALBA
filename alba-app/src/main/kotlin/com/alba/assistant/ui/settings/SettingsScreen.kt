@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Autorenew
 import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -672,6 +673,13 @@ fun SettingsScreen() {
                 mutableStateOf(
                     com.alba.voice.speech.LocalTextToSpeech(context).status(),
                 )
+            }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    voiceStatus =
+                        com.alba.voice.speech.LocalTextToSpeech(context).status()
+                    kotlinx.coroutines.delay(2000)
+                }
             }
             Text(
                 text = voiceStatus,
