@@ -33,12 +33,18 @@ class LocalTextToSpeech(
 
     override fun speak(text: String): Flow<TtsEvent> = flow {
         stopped = false
-        val engine = engine()
-        val audio = engine.generate(text, sid = 0, speed = rateProvider())
-        if (stopped) return@flow
-        emit(TtsEvent.Started)
-        play(audio.samples, audio.sampleRate)
-        emit(TtsEvent.Done)
+        try {
+            val engine = engine()
+            val audio = engine.generate(text, sid = 0, speed = rateProvider())
+            if (stopped) return@flow
+            emit(TtsEvent.Started)
+            play(audio.samples, audio.sampleRate)
+            emit(TtsEvent.Done)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emit(TtsEvent.Error(e.message ?: "local voice failed"))
+        }
     }.flowOn(Dispatchers.IO)
 
     override fun stopSpeaking() {

@@ -37,12 +37,21 @@ class EdgeTextToSpeech(
 
     override fun speak(text: String): Flow<TtsEvent> = flow {
         stopped = false
-        val voice = voiceFor(languageTag())
-        val mp3 = synthesize(text, voice)
-        if (stopped) return@flow
-        emit(TtsEvent.Started)
-        play(mp3)
-        emit(TtsEvent.Done)
+        try {
+            val voice = voiceFor(languageTag())
+            val mp3 = synthesize(text, voice)
+            if (stopped) return@flow
+            emit(TtsEvent.Started)
+            play(mp3)
+            emit(TtsEvent.Done)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A refused connection must hand over to the next
+            // voice, never crash the app (403 on Hassan's
+            // phone 2026-12-12).
+            emit(TtsEvent.Error(e.message ?: "edge voice failed"))
+        }
     }.flowOn(Dispatchers.IO)
 
     override fun stopSpeaking() {
@@ -94,6 +103,10 @@ class EdgeTextToSpeech(
                         "(KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0",
                 )
                 .header("Cookie", "muid=${UUID.randomUUID().toString().replace("-", "").uppercase()};")
+                .header("Pragma", "no-cache")
+                .header("Cache-Control", "no-cache")
+                .header("Accept-Encoding", "gzip, deflate, br")
+                .header("Accept-Language", "en-US,en;q=0.9")
                 .build()
             val audio = java.io.ByteArrayOutputStream()
             val client = OkHttpClient()
