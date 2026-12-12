@@ -43,7 +43,7 @@ class LocalTextToSpeech(
                     ipa.codePoints().toArray(),
                 ),
             )
-            val audio = engine.generate("", config)
+            val audio = engine.generateWithConfig("", config)
             check(audio.samples.isNotEmpty()) { "local voice silent" }
             if (stopped) return@flow
             emit(TtsEvent.Started)
