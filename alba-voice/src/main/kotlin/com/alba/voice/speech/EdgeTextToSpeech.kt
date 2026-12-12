@@ -38,7 +38,7 @@ class EdgeTextToSpeech(
     override fun speak(text: String): Flow<TtsEvent> = flow {
         stopped = false
         try {
-            val voice = voiceFor(languageTag())
+            val voice = voiceFor(detectTag(text, languageTag()))
             val mp3 = synthesize(text, voice)
             if (stopped) return@flow
             emit(TtsEvent.Started)
@@ -170,6 +170,9 @@ class EdgeTextToSpeech(
 
     companion object {
         private const val TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4"
+
+        fun detectTag(text: String, fallback: String): String =
+            if (text.any { it in '\u0600'..'\u06FF' }) "ar-MA" else fallback
 
         fun voiceFor(tag: String): String = when {
             tag.startsWith("ar") -> "ar-MA-MounaNeural"
