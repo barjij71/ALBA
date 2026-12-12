@@ -25,6 +25,8 @@ dependencies {
     implementation(libs.androidx.annotation)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
+    implementation(libs.commons.compress)
+    implementation(files("libs/sherpa-onnx.aar"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

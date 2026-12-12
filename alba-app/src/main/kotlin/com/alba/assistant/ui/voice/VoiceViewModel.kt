@@ -79,10 +79,16 @@ class VoiceViewModel(
                 languageTag = { recognitionTag },
                 rateProvider = { graph.speechRate() },
             ),
-            fallback = AndroidTextToSpeech(
-                context.applicationContext,
-                language = Locale.forLanguageTag(recognitionTag),
-                rateProvider = { graph.speechRate() },
+            fallback = com.alba.voice.speech.FallbackTextToSpeech(
+                primary = com.alba.voice.speech.LocalTextToSpeech(
+                    context.applicationContext,
+                    rateProvider = { graph.speechRate() },
+                ),
+                fallback = AndroidTextToSpeech(
+                    context.applicationContext,
+                    language = Locale.forLanguageTag(recognitionTag),
+                    rateProvider = { graph.speechRate() },
+                ),
             ),
         )
 

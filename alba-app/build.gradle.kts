@@ -14,6 +14,9 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        // His phone is arm64; other ABIs only bloat the APK
+        // with the local voice engine's native libraries.
+        ndk { abiFilters += "arm64-v8a" }
     }
     buildTypes {
         release {

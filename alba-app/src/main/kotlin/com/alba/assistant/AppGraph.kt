@@ -1728,7 +1728,13 @@ class AppGraph private constructor(context: Context) {
                 },
                 rateProvider = { speechRate() },
             ),
-            fallback = chatDeviceTts,
+            fallback = com.alba.voice.speech.FallbackTextToSpeech(
+                primary = com.alba.voice.speech.LocalTextToSpeech(
+                    appContext,
+                    rateProvider = { speechRate() },
+                ),
+                fallback = chatDeviceTts,
+            ),
         )
     }
 
