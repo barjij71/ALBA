@@ -687,9 +687,10 @@ fun SettingsScreen() {
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 modifier = Modifier.padding(top = 8.dp),
             )
+            val downloadScope = rememberCoroutineScope()
             OutlinedButton(
                 onClick = {
-                    testScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    downloadScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                         com.alba.voice.speech.LocalTextToSpeech(context).prepare()
                     }
                 },
