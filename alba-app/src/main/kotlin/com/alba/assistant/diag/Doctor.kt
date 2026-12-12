@@ -106,13 +106,6 @@ object Doctor {
         out.appendLine("Termux installed: ${mark(report.termuxInstalled)} · command permission: ${mark(report.termuxPermissionGranted)}")
         out.appendLine("Registered tools: ${report.registeredTools.size} · ${report.registeredTools.joinToString(", ")}")
         out.appendLine("Failed tasks in current runtime: ${report.failedTasks}")
-        out.appendLine(
-            "Routines: " + listOfNotNull(
-                report.dailyWeatherHour?.let { "daily weather at $it:00" },
-                report.morningBriefingHour?.let { "morning briefing at $it:00" },
-                report.dailyAgendaHour?.let { "daily agenda at $it:00" },
-            ).ifEmpty { listOf("none") }.joinToString(" · "),
-        )
         out.appendLine()
         out.appendLine("Detected issues and targeted repair prompts:")
         val prompts = repairPrompts(report)

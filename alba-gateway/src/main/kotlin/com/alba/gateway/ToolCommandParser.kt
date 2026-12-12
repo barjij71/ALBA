@@ -96,7 +96,6 @@ object ToolCommandParser {
         // Time commands come before weather on purpose: a
         // reminder ABOUT the weather («ذكرني غدا بالطقس») is a
         // reminder, not a forecast request.
-        parseRoutineCommand(lower)?.let { return it }
         parseReminderCommand(text, lower, nowEpochMs)?.let { return it }
         if (isAgendaCommand(lower)) {
             return ToolCall(TOOL_AGENDA, emptyMap())
@@ -485,48 +484,6 @@ object ToolCommandParser {
      * hour defaults to 08:00. SENSITIVE: scheduling persistent
      * work parks at his approval card.
      */
-    private fun parseRoutineCommand(lower: String): ToolCall? {
-        val recurring = listOf("كل صباح", "كل يوم", "every morning", "every day", "chaque matin")
-        if (recurring.none { lower.contains(it) }) return null
-        val hour = parseClock(lower)?.first ?: 8
-        val agendaWords = listOf("أجندتي", "اجندتي", "أجندة", "agenda", "مواعيدي")
-        if (agendaWords.any { lower.contains(it) }) {
-            return ToolCall(
-                TOOL_ROUTINE_AGENDA,
-                mapOf(
-                    "hour" to hour.toString(),
-                    "detail" to "Daily agenda routine — every day at " +
-                        hour.toString().padStart(2, '0') + ":00",
-                ),
-            )
-        }
-        // The morning briefing (Phase 11) is checked before
-        // weather: «ملخص الطقس كل صباح» asks for the composed
-        // briefing, not the bare forecast routine.
-        val briefingWords = listOf("ملخص", "إيجاز", "briefing", "résumé", "resume")
-        if (briefingWords.any { lower.contains(it) }) {
-            return ToolCall(
-                TOOL_ROUTINE_BRIEFING,
-                mapOf(
-                    "hour" to hour.toString(),
-                    "detail" to "Morning briefing routine — every day at " +
-                        hour.toString().padStart(2, '0') + ":00",
-                ),
-            )
-        }
-        val weatherWords = listOf("الطقس", "weather", "météo", "meteo")
-        if (weatherWords.none { lower.contains(it) }) return null
-        return ToolCall(
-            TOOL_ROUTINE_WEATHER,
-            mapOf(
-                "hour" to hour.toString(),
-                "detail" to "Daily weather routine — every day at " +
-                    hour.toString().padStart(2, '0') + ":00",
-            ),
-        )
-    }
-
-    /** A clock time in his words: «على 9»، «الساعة 14:30», "at 8", «فالصباح»… */
     private fun parseClock(rawLower: String): Pair<Int, Int>? {
         // Arabic-Indic digits become Latin before matching.
         val lower = buildString {
@@ -571,9 +528,6 @@ object ToolCommandParser {
     const val TOOL_RECALL = "memory.recall"
     const val TOOL_AGENDA = "calendar.today"
     const val TOOL_REMINDER = "calendar.remind"
-    const val TOOL_ROUTINE_WEATHER = "routine.daily_weather"
-    const val TOOL_ROUTINE_AGENDA = "routine.daily_agenda"
-    const val TOOL_ROUTINE_BRIEFING = "routine.morning_briefing"
     const val TOOL_NOTIFICATIONS = "notifications.recent"
     const val TOOL_EXPENSES = "expenses.summary"
     const val TOOL_TERMUX_RUN = "termux.run"
