@@ -69,7 +69,21 @@ class LocalTextToSpeech(
 
     /** Downloads the model ahead of first use. */
     fun prepare() {
+        val status = File(context.filesDir, "local-voice-status.txt")
         runCatching { engine() }
+            .onSuccess { status.writeText("ready") }
+            .onFailure { status.writeText("error: " + (it.message ?: it.javaClass.simpleName)) }
+    }
+
+    fun status(): String {
+        val dir = File(context.filesDir, "local-voice/$MODEL_DIR")
+        if (File(dir, MODEL_FILE).exists()) return "ready"
+        val archive = File(context.filesDir, "local-voice/model.tar.bz2")
+        if (archive.exists()) {
+            return "downloading " + (archive.length() / 1048576) + " MB"
+        }
+        return File(context.filesDir, "local-voice-status.txt")
+            .takeIf { it.exists() }?.readText() ?: "not started"
     }
 
     private fun engine(): OfflineTts {

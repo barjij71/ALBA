@@ -668,6 +668,17 @@ fun SettingsScreen() {
                         Text(text = name, modifier = Modifier.padding(start = 12.dp))
                     }
                 }
+            var voiceStatus by remember {
+                mutableStateOf(
+                    com.alba.voice.speech.LocalTextToSpeech(context).status(),
+                )
+            }
+            Text(
+                text = voiceStatus,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                modifier = Modifier.padding(top = 8.dp),
+            )
             val sample = when {
                 engineStore.recognitionTag().startsWith("ar") -> "مرحبا حسن، أنا ألبا. هذا صوتي."
                 engineStore.recognitionTag().startsWith("fr") -> "Bonjour Hassan, je suis Alba. Voici ma voix."
@@ -676,7 +687,11 @@ fun SettingsScreen() {
             val testScope = androidx.compose.runtime.rememberCoroutineScope()
             OutlinedButton(
                 onClick = {
-                    testScope.launch(kotlinx.coroutines.Dispatchers.IO) { graph.speakChatReply(sample) }
+                    testScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                        graph.speakChatReply(sample)
+                        voiceStatus =
+                            com.alba.voice.speech.LocalTextToSpeech(context).status()
+                    }
                 },
                 modifier = Modifier.padding(top = 8.dp),
             ) { Text(stringResource(R.string.voice_engine_test)) }
