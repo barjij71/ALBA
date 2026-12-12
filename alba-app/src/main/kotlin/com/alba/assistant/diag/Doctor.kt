@@ -100,7 +100,6 @@ object Doctor {
         out.appendLine("  recognition ${report.recognitionTag} · wake-by-name ${mark(report.wakeEnabled)} · read-aloud ${mark(report.readAloudEnabled)} · app lock ${mark(report.appLockEnabled)} · language ${report.language}")
         out.appendLine("Data: ${report.conversations} conversations · ${report.messages} messages · ${report.facts} remembered facts")
         out.appendLine("Notification access: ${mark(report.notificationAccess)} · ${report.capturedNotifications} captured (on-device only)")
-        out.appendLine("Accessibility (screen hands): ${mark(report.accessibilityAccess)}")
         out.appendLine("Wake ears (always listening): ${mark(report.wakeEarsRunning)}")
         out.appendLine("Installed voice model: ${report.voiceModelStatus}")
         out.appendLine("Autonomy: ${report.autonomyLevel} · standing instructions: ${report.standingInstructions}")
