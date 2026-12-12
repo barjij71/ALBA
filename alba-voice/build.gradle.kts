@@ -24,6 +24,7 @@ dependencies {
     implementation(project(":alba-core"))
     implementation(libs.androidx.annotation)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.okhttp)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

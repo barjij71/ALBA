@@ -1716,15 +1716,17 @@ class AppGraph private constructor(context: Context) {
         )
     }
 
+    // Her natural voice, no key to run out (Hassan
+    // 2026-12-12): Edge neural voices first, device voice
+    // behind it — a network failure never leaves her mute.
     private val chatCloudTts by lazy {
-        // Same promise as the voice screen: the cloud voice
-        // first, the device voice behind it — a cloud failure
-        // never leaves a reply unspoken.
         com.alba.voice.speech.FallbackTextToSpeech(
-            primary = com.alba.voice.speech.CloudTextToSpeech(
-                synthesizer = { text -> geminiSpeech.synthesize(text) },
-                player = com.alba.voice.speech.AndroidPcmPlayer(rateProvider = { speechRate() }),
-                sampleRate = com.alba.ai.GeminiSpeechSynthesizer.SAMPLE_RATE,
+            primary = com.alba.voice.speech.EdgeTextToSpeech(
+                appContext,
+                languageTag = {
+                    com.alba.assistant.settings.LanguageStore.current(appContext).tag
+                },
+                rateProvider = { speechRate() },
             ),
             fallback = chatDeviceTts,
         )
@@ -1735,11 +1737,7 @@ class AppGraph private constructor(context: Context) {
         // Symbols/markdown/URLs are never read aloud.
         val spoken = com.alba.ai.SpeechText.clean(text)
         if (spoken.isBlank()) return
-        if (vault.has(KeystoreVault.KEY_GEMINI)) {
-            chatCloudTts.speak(spoken).collect { }
-        } else {
-            chatDeviceTts.speak(spoken).collect { }
-        }
+        chatCloudTts.speak(spoken).collect { }
     }
 
     // ---- Widget inbox: a tap on her home-screen widget asks

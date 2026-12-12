@@ -69,29 +69,22 @@ class VoiceViewModel(
     // the reply sat in chat, spoken by no one): the device
     // engine stands behind the cloud voice and speaks the same
     // reply whenever the cloud fails before any audio played.
+    // Natural voice without a key (Hassan 2026-12-12): Edge
+    // neural voice in the conversation language, device voice
+    // behind it so she is never mute offline.
     private val textToSpeech: com.alba.voice.speech.TextToSpeech =
-        if (graph.vault.has(com.alba.assistant.data.KeystoreVault.KEY_GEMINI)) {
-            com.alba.voice.speech.FallbackTextToSpeech(
-                primary = com.alba.voice.speech.CloudTextToSpeech(
-                    synthesizer = { text -> graph.geminiSpeech.synthesize(text) },
-                    player = com.alba.voice.speech.AndroidPcmPlayer(
-                        rateProvider = { graph.speechRate() },
-                    ),
-                    sampleRate = com.alba.ai.GeminiSpeechSynthesizer.SAMPLE_RATE,
-                ),
-                fallback = AndroidTextToSpeech(
-                    context.applicationContext,
-                    language = Locale.forLanguageTag(recognitionTag),
-                    rateProvider = { graph.speechRate() },
-                ),
-            )
-        } else {
-            AndroidTextToSpeech(
+        com.alba.voice.speech.FallbackTextToSpeech(
+            primary = com.alba.voice.speech.EdgeTextToSpeech(
+                context.applicationContext,
+                languageTag = { recognitionTag },
+                rateProvider = { graph.speechRate() },
+            ),
+            fallback = AndroidTextToSpeech(
                 context.applicationContext,
                 language = Locale.forLanguageTag(recognitionTag),
                 rateProvider = { graph.speechRate() },
-            )
-        }
+            ),
+        )
 
     private val replyProvider = ReplyProvider { userText ->
         val sessionId = graph.sessionManager.requireCurrentSession().id
