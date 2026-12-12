@@ -1493,39 +1493,3 @@ fun SettingsScreen() {
     }
 }
 
-/** A settings category's identity: its icon on a tinted disc. */
-@Composable
-private fun CategoryMedallion(id: String) {
-    val icon = when (id) {
-        "general" -> Icons.Filled.Tune
-        "ai" -> Icons.Filled.Psychology
-        "memory" -> Icons.Filled.Memory
-        "voice" -> Icons.Filled.Mic
-        "agent" -> Icons.Filled.SmartToy
-        "automation" -> Icons.Filled.Autorenew
-        "integrations" -> Icons.Filled.Extension
-        "security" -> Icons.Filled.Shield
-        "backup" -> Icons.Filled.CloudUpload
-        "diagnostics" -> Icons.Filled.MonitorHeart
-        else -> Icons.Filled.Info
-    }
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
-                CircleShape,
-            ),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(21.dp),
-        )
-    }
-}
