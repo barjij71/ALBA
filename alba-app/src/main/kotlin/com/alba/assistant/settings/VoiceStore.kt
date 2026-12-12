@@ -26,7 +26,7 @@ class VoiceStore(context: Context) {
 
     /** Her speaking speed (Phase 4): 1.0 is natural pace. */
     fun speechRate(): Float =
-        prefs.getFloat(KEY_SPEECH_RATE, 1.0f).coerceIn(0.5f, 2.0f)
+        prefs.getFloat(KEY_SPEECH_RATE, 0.9f).coerceIn(0.5f, 2.0f)
 
     fun saveSpeechRate(rate: Float) {
         prefs.edit().putFloat(KEY_SPEECH_RATE, rate.coerceIn(0.5f, 2.0f)).apply()

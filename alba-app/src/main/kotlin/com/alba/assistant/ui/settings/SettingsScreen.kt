@@ -646,7 +646,11 @@ fun SettingsScreen() {
                     Text(text = label, modifier = Modifier.padding(start = 12.dp))
                 }
             }
-            val sample = stringResource(R.string.voice_engine_sample)
+            val sample = when {
+                voiceTag.startsWith("ar") -> "مرحبا حسن، أنا ألبا. هذا صوتي."
+                voiceTag.startsWith("fr") -> "Bonjour Hassan, je suis Alba. Voici ma voix."
+                else -> "Hello Hassan, I am Alba. This is my voice."
+            }
             val testScope = androidx.compose.runtime.rememberCoroutineScope()
             OutlinedButton(
                 onClick = {

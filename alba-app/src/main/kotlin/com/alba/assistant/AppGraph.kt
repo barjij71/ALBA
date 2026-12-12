@@ -102,11 +102,11 @@ class AppGraph private constructor(context: Context) {
         val ordered = when (
             com.alba.assistant.settings.VoiceStore(appContext).voiceEngine()
         ) {
-            com.alba.assistant.settings.VoiceStore.ENGINE_LOCAL ->
-                listOf(local, edge, device)
+            com.alba.assistant.settings.VoiceStore.ENGINE_EDGE ->
+                listOf(edge, local, device)
             com.alba.assistant.settings.VoiceStore.ENGINE_DEVICE ->
                 listOf(device, local, edge)
-            else -> listOf(edge, local, device)
+            else -> listOf(local, edge, device)
         }
         return ordered.reduceRight { primary, fallback ->
             com.alba.voice.speech.FallbackTextToSpeech(primary, fallback)
