@@ -163,6 +163,8 @@ class CloudTextToSpeech(
             // "StandaloneCoroutine was cancelled" in Hassan's
             // log as if her voice had broken (2026-12-09).
             throw e
+        } catch (e: InterruptedException) {
+            // Stop interrupts playback thread: on purpose.
         } catch (e: Exception) {
             emit(TtsEvent.Error(e.message ?: "The voice engine failed", afterAudio = playedAny))
         }

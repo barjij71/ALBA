@@ -120,6 +120,10 @@ class CloudSpeechToText(
                 // The session ending on purpose is not an
                 // error — never report it as one.
                 throw e
+            } catch (e: InterruptedException) {
+                // Stop interrupts the blocking capture thread;
+                // that is the session ending on purpose, not
+                // an error (Hassan's log 2026-12-12).
             } catch (e: Exception) {
                 trySend(SttEvent.Error(e.message ?: "transcription failed"))
             }
