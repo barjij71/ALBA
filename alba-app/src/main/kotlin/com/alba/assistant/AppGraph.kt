@@ -1666,7 +1666,9 @@ class AppGraph private constructor(context: Context) {
             ChatTurn(
                 ChatRole.SYSTEM,
                 "For THIS reply: use $languageName only, completely — " +
-                    "no words or sentences from any other language.",
+                    "no words or sentences from any other language. " +
+                    "This is a spoken reply: answer in one or two " +
+                    "short sentences unless he asked for detail.",
             )
         }
         val styleTurn = when (
