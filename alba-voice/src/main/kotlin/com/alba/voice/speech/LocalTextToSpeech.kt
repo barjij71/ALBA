@@ -45,7 +45,7 @@ class LocalTextToSpeech(
             }
             val config = com.k2fsa.sherpa.onnx.GenerationConfig(
                 speed = rateProvider() * 1.08f,
-                numSteps = 10,
+                numSteps = 8,
                 extra = mapOf("lang" to lang),
             ).apply { sid = sidProvider().coerceIn(0, 4) }
             val audio = engine.generateWithConfig(text, config)
@@ -100,7 +100,7 @@ class LocalTextToSpeech(
                     unicodeIndexer = File(dir, "unicode_indexer.bin").absolutePath,
                     voiceStyle = File(dir, "voice.bin").absolutePath,
                 ),
-                numThreads = 4,
+                numThreads = 2,
             ),
         )
         return OfflineTts(config = config).also { tts = it }
@@ -155,8 +155,8 @@ class LocalTextToSpeech(
                     .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
                     .build(),
             )
-            .setBufferSizeInBytes(maxOf(minBuffer, samples.size * 4))
-            .setTransferMode(AudioTrack.MODE_STATIC)
+            .setBufferSizeInBytes(minBuffer)
+            .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
         track = audioTrack
         audioTrack.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
