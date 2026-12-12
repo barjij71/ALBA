@@ -151,7 +151,7 @@ class LocalTextToSpeech(
         val audioTrack = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build(),
             )
@@ -166,8 +166,8 @@ class LocalTextToSpeech(
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
         track = audioTrack
-        audioTrack.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
         audioTrack.play()
+        audioTrack.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
         val durationMs = samples.size * 1000L / sampleRate
         var waited = 0L
         while (!stopped && waited < durationMs + 200) {
