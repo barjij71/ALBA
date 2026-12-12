@@ -43,8 +43,8 @@ class LocalTextToSpeech(
                 else -> "en"
             }
             val config = com.k2fsa.sherpa.onnx.GenerationConfig(
-                speed = rateProvider() * 0.95f,
-                numSteps = 12,
+                speed = rateProvider() * 1.08f,
+                numSteps = 10,
                 extra = mapOf("lang" to lang),
             ).apply { sid = 2 }
             val audio = engine.generateWithConfig(text, config)
