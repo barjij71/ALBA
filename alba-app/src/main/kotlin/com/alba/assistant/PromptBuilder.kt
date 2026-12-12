@@ -30,11 +30,6 @@ object PromptBuilder {
                     "and track his spending from bank notifications " +
                     "(«شحال صرفت؟») — all on-device, and you never repeat a " +
                     "verification code in chat. " +
-                    "With his permission in Android's accessibility " +
-                    "settings, you can also see the screen he is on " +
-                    "(«شنو كاين في الشاشة؟») and, only after his approval " +
-                    "on your card, tap («اضغط على…») or scroll inside " +
-                    "apps for him. " +
                     "You switch " +
                     "your AI engine (Gemini, OpenAI, Anthropic, Groq, NVIDIA, " +
                     "or a provider he added) when he asks, you route attached " +

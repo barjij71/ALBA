@@ -302,32 +302,6 @@ class ToolCommandParserTest {
     }
 
     @Test
-    fun `screen read tap and scroll parse in Darija and English`() {
-        assertEquals(
-            "screen.read",
-            ToolCommandParser.parse("شنو كاين في الشاشة؟")?.toolId,
-        )
-        assertEquals(
-            "screen.read",
-            ToolCommandParser.parse("what is on my screen?")?.toolId,
-        )
-        val tap = ToolCommandParser.parse("اضغط على الإعدادات")
-        assertEquals("screen.tap", tap?.toolId)
-        assertEquals("الإعدادات", tap?.arguments?.get("target"))
-        val tapEn = ToolCommandParser.parse("tap Wi-Fi")
-        assertEquals("screen.tap", tapEn?.toolId)
-        assertEquals("Wi-Fi", tapEn?.arguments?.get("target"))
-        assertEquals(
-            "down",
-            ToolCommandParser.parse("مرر لتحت")?.arguments?.get("direction"),
-        )
-        assertEquals(
-            "up",
-            ToolCommandParser.parse("scroll up")?.arguments?.get("direction"),
-        )
-    }
-
-    @Test
     fun `a daily weather routine parses with its hour`() {
         val call = ToolCommandParser.parse("قولي لي الطقس كل صباح على 7")
         assertEquals("routine.daily_weather", call?.toolId)

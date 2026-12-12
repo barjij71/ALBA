@@ -41,7 +41,6 @@ object AgentPlan {
         "web.read",
         "notifications.recent",
         "expenses.summary",
-        "screen.read",
         "termux.run",
     )
 
@@ -91,7 +90,6 @@ object AgentPlan {
         - web.read {"url":"<https url>"}
         - notifications.recent {}
         - expenses.summary {}
-        - screen.read {}
         - termux.run {"command":"<shell command>","workdir":"<optional Termux path>"}
         Termux commands are SENSITIVE and will always require user approval.
         Today is $todayLabel. If no tool is needed, reply {"steps":[]}.
