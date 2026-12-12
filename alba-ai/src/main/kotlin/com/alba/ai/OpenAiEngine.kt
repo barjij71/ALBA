@@ -18,6 +18,7 @@ class OpenAiEngine(
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val modelOverride: () -> String? = { null },
     private val usageSink: UsageSink = UsageSink.NONE,
+    private val streamingTransport: com.alba.ai.transport.StreamingTransport? = null,
 ) : AttachmentEngine {
 
     override val id: String = "openai"
@@ -59,6 +60,58 @@ class OpenAiEngine(
 
     override suspend fun chat(turns: List<ChatTurn>): String =
         send(turns, imageDataUri = null)
+
+    suspend fun chatStreamed(
+        turns: List<ChatTurn>,
+        onText: suspend (String) -> Unit,
+    ): String {
+        val streamer = streamingTransport ?: run {
+            val whole = chat(turns); onText(whole); return whole
+        }
+        val key = apiKeyProvider()?.takeIf { it.isNotBlank() }
+            ?: throw EngineException("OpenAI API key is not configured")
+        val payload = mapOf(
+            "model" to model, "stream" to true,
+            "messages" to turns.map { turn ->
+                mapOf(
+                    "role" to when (turn.role) {
+                        ChatRole.SYSTEM -> "system"
+                        ChatRole.USER -> "user"
+                        ChatRole.ASSISTANT -> "assistant"
+                    },
+                    "content" to turn.text,
+                )
+            },
+        )
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val stream = try {
+                streamer.openStream(
+                    "$baseUrl/chat/completions",
+                    mapOf("Authorization" to "Bearer $key"),
+                    MiniJson.stringify(payload),
+                )
+            } catch (e: com.alba.ai.transport.StreamHttpException) {
+                if (e.status == 429) throw EngineException(RateLimits.RATE_LIMITED)
+                throw EngineException("OpenAI request failed (HTTP ${e.status})")
+            }
+            val acc = StringBuilder()
+            stream.bufferedReader(Charsets.UTF_8).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (!line.startsWith("data:")) continue
+                    val data = line.removePrefix("data:").trim()
+                    if (data == "[DONE]") break
+                    val root = runCatching { MiniJson.parse(data) as? Map<*, *> }.getOrNull() ?: continue
+                    val choices = root["choices"] as? List<*>
+                    val delta = (choices?.firstOrNull() as? Map<*, *>)?.get("delta") as? Map<*, *>
+                    val text = delta?.get("content") as? String
+                    if (!text.isNullOrEmpty()) { acc.append(text); onText(acc.toString()) }
+                }
+            }
+            acc.toString().takeIf { it.isNotBlank() }
+                ?: throw EngineException("OpenAI returned an empty reply")
+        }
+    }
 
     /**
      * Her eyes through OpenAI (Phase 15): the image rides as a

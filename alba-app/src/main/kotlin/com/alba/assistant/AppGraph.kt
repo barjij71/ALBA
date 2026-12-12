@@ -161,6 +161,7 @@ class AppGraph private constructor(context: Context) {
                 transport = transport,
                 modelOverride = { modelStore.modelFor("openai") },
                 usageSink = usageSink,
+                streamingTransport = com.alba.ai.transport.UrlConnectionStreamingTransport(),
             ),
         )
         register(geminiEngine)
@@ -1778,6 +1779,7 @@ class AppGraph private constructor(context: Context) {
                 engine.chatStreamed(turns, onText)
             engine is com.alba.ai.AnthropicEngine ->
                 engine.chatStreamed(turns, onText)
+            engine is OpenAiEngine -> engine.chatStreamed(turns, onText)
             else -> return false
         }
         return true
