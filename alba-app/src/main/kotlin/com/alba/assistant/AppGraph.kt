@@ -1497,7 +1497,25 @@ class AppGraph private constructor(context: Context) {
 
     private suspend fun searchReply(sessionId: String, replyLanguageTag: String?): String {
         if (!vault.has(KeystoreVault.KEY_GEMINI)) {
-            throw EngineException(SEARCH_NEEDS_GEMINI)
+            // Keyless web search (Hassan 2026-12-12): DuckDuckGo
+            // results summarized by the active engine.
+            val query = conversationStore.messages(sessionId)
+                .lastOrNull { it.author == com.alba.memory.MessageAuthor.USER }?.text.orEmpty()
+            val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+            val results = fetchPageText(
+                "https://html.duckduckgo.com/html/?q=$encoded",
+            ) ?: throw EngineException("Web search failed — try again.")
+            val turns = listOf(
+                ChatTurn(ChatRole.SYSTEM, SYSTEM_PROMPT),
+                ChatTurn(
+                    ChatRole.USER,
+                    "Answer using ONLY these web search results. " +
+                        "Question: $query\n\nResults:\n$results",
+                ),
+            )
+            return com.alba.ai.ReplySanitizer.clean(
+                router.chatWithFailover(turns).text,
+            )
         }
         val grounded = geminiEngine.chatGrounded(
             buildTurns(sessionId, extraUserText = null, replyLanguageTag = replyLanguageTag),
