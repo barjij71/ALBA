@@ -41,6 +41,12 @@ class VoiceStore(context: Context) {
         prefs.edit().putString(KEY_VOICE_ENGINE, engine).apply()
     }
 
+    /** Installed female voice id 0..4 (Hassan 2026-12-12). */
+    fun voiceSid(): Int = prefs.getInt(KEY_VOICE_SID, 2).coerceIn(0, 4)
+    fun saveVoiceSid(sid: Int) {
+        prefs.edit().putInt(KEY_VOICE_SID, sid.coerceIn(0, 4)).apply()
+    }
+
     /** Wake-by-name on the voice screen (Phase 4): she listens for «Alba». */
     fun wakeWordEnabled(): Boolean = prefs.getBoolean(KEY_WAKE_WORD, false)
 
@@ -67,6 +73,7 @@ class VoiceStore(context: Context) {
         private const val KEY_WAKE_SERVICE = "wake_service_enabled"
         private const val KEY_SPEECH_RATE = "speech_rate"
         private const val KEY_VOICE_ENGINE = "voice_engine"
+        private const val KEY_VOICE_SID = "voice_sid"
         const val ENGINE_AUTO = "auto"
         const val ENGINE_EDGE = "edge"
         const val ENGINE_LOCAL = "local"

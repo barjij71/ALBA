@@ -25,6 +25,7 @@ import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 class LocalTextToSpeech(
     private val context: Context,
     private val rateProvider: () -> Float = { 1f },
+    private val sidProvider: () -> Int = { 2 },
 ) : TextToSpeech {
 
     @Volatile private var track: AudioTrack? = null
@@ -46,7 +47,7 @@ class LocalTextToSpeech(
                 speed = rateProvider() * 1.08f,
                 numSteps = 10,
                 extra = mapOf("lang" to lang),
-            ).apply { sid = 2 }
+            ).apply { sid = sidProvider().coerceIn(0, 4) }
             val audio = engine.generateWithConfig(text, config)
             check(audio.samples.isNotEmpty()) { "local voice silent" }
             if (stopped) return@flow

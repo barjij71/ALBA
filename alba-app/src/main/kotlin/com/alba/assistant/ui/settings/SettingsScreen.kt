@@ -646,6 +646,28 @@ fun SettingsScreen() {
                     Text(text = label, modifier = Modifier.padding(start = 12.dp))
                 }
             }
+            var voiceSid by remember { mutableStateOf(engineStore.voiceSid()) }
+            listOf("Sarah", "Lily", "Jessica", "Olivia", "Emily")
+                .forEachIndexed { sid, name ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                voiceSid = sid
+                                engineStore.saveVoiceSid(sid)
+                                engineStore.saveVoiceEngine(
+                                    com.alba.assistant.settings.VoiceStore.ENGINE_LOCAL,
+                                )
+                                voiceEngine =
+                                    com.alba.assistant.settings.VoiceStore.ENGINE_LOCAL
+                            }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = voiceSid == sid, onClick = null)
+                        Text(text = name, modifier = Modifier.padding(start = 12.dp))
+                    }
+                }
             val sample = when {
                 engineStore.recognitionTag().startsWith("ar") -> "مرحبا حسن، أنا ألبا. هذا صوتي."
                 engineStore.recognitionTag().startsWith("fr") -> "Bonjour Hassan, je suis Alba. Voici ma voix."

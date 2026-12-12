@@ -93,6 +93,9 @@ class AppGraph private constructor(context: Context) {
         val local = com.alba.voice.speech.LocalTextToSpeech(
             appContext,
             rateProvider = { speechRate() },
+            sidProvider = {
+                com.alba.assistant.settings.VoiceStore(appContext).voiceSid()
+            },
         )
         val device = com.alba.voice.speech.AndroidTextToSpeech(
             appContext,
