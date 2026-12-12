@@ -29,6 +29,15 @@ class VoiceStore(context: Context) {
         prefs.edit().putFloat(KEY_SPEECH_RATE, rate.coerceIn(0.5f, 2.0f)).apply()
     }
 
+    /** Which voice speaks first (Hassan 2026-12-12). */
+    fun voiceEngine(): String =
+        prefs.getString(KEY_VOICE_ENGINE, null)?.takeIf { it.isNotBlank() }
+            ?: ENGINE_AUTO
+
+    fun saveVoiceEngine(engine: String) {
+        prefs.edit().putString(KEY_VOICE_ENGINE, engine).apply()
+    }
+
     /** Wake-by-name on the voice screen (Phase 4): she listens for «Alba». */
     fun wakeWordEnabled(): Boolean = prefs.getBoolean(KEY_WAKE_WORD, false)
 
@@ -54,5 +63,10 @@ class VoiceStore(context: Context) {
         private const val KEY_WAKE_WORD = "wake_word_enabled"
         private const val KEY_WAKE_SERVICE = "wake_service_enabled"
         private const val KEY_SPEECH_RATE = "speech_rate"
+        private const val KEY_VOICE_ENGINE = "voice_engine"
+        const val ENGINE_AUTO = "auto"
+        const val ENGINE_EDGE = "edge"
+        const val ENGINE_LOCAL = "local"
+        const val ENGINE_DEVICE = "device"
     }
 }

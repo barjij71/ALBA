@@ -79,6 +79,40 @@ class AppGraph private constructor(context: Context) {
     fun speechRate(): Float =
         com.alba.assistant.settings.VoiceStore(appContext).speechRate()
 
+    /**
+     * Her voice chain in his chosen order (Settings → Voice):
+     * natural online, installed offline, device — automatic
+     * tries all three, a chosen one goes first.
+     */
+    fun voiceChain(languageTag: String): com.alba.voice.speech.TextToSpeech {
+        val edge = com.alba.voice.speech.EdgeTextToSpeech(
+            appContext,
+            languageTag = { languageTag },
+            rateProvider = { speechRate() },
+        )
+        val local = com.alba.voice.speech.LocalTextToSpeech(
+            appContext,
+            rateProvider = { speechRate() },
+        )
+        val device = com.alba.voice.speech.AndroidTextToSpeech(
+            appContext,
+            language = java.util.Locale.forLanguageTag(languageTag),
+            rateProvider = { speechRate() },
+        )
+        val ordered = when (
+            com.alba.assistant.settings.VoiceStore(appContext).voiceEngine()
+        ) {
+            com.alba.assistant.settings.VoiceStore.ENGINE_LOCAL ->
+                listOf(local, edge, device)
+            com.alba.assistant.settings.VoiceStore.ENGINE_DEVICE ->
+                listOf(device, local, edge)
+            else -> listOf(edge, local, device)
+        }
+        return ordered.reduceRight { primary, fallback ->
+            com.alba.voice.speech.FallbackTextToSpeech(primary, fallback)
+        }
+    }
+
     /** ALBA's real voice: Gemini speech synthesis behind the vault key. */
     val geminiSpeech = com.alba.ai.GeminiSpeechSynthesizer(
         apiKeyProvider = { vault.get(KeystoreVault.KEY_GEMINI) },
@@ -1751,7 +1785,7 @@ class AppGraph private constructor(context: Context) {
         // Symbols/markdown/URLs are never read aloud.
         val spoken = com.alba.ai.SpeechText.clean(text)
         if (spoken.isBlank()) return
-        chatCloudTts.speak(spoken).collect { }
+        voiceChain(com.alba.assistant.settings.LanguageStore.current(appContext).tag).speak(spoken).collect { }
     }
 
     // ---- Widget inbox: a tap on her home-screen widget asks

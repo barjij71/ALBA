@@ -60,6 +60,7 @@ import com.alba.assistant.AppGraph
 import com.alba.assistant.R
 import com.alba.assistant.settings.AppLanguage
 import com.alba.assistant.settings.LanguageStore
+import kotlinx.coroutines.launch
 
 /**
  * Settings hub: the language switcher (EN / AR / FR, applied by
@@ -608,6 +609,51 @@ fun SettingsScreen() {
                     Text(text = label, modifier = Modifier.padding(start = 12.dp))
                 }
             }
+        }
+        // Her voice tools (Hassan 2026-12-12): choose which
+        // voice speaks first, and hear it before deciding.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .surfaceBlock()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_voice_engine),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            val engineStore = remember { com.alba.assistant.settings.VoiceStore(context) }
+            var voiceEngine by remember { mutableStateOf(engineStore.voiceEngine()) }
+            listOf(
+                com.alba.assistant.settings.VoiceStore.ENGINE_AUTO to stringResource(R.string.voice_engine_auto),
+                com.alba.assistant.settings.VoiceStore.ENGINE_EDGE to stringResource(R.string.voice_engine_edge),
+                com.alba.assistant.settings.VoiceStore.ENGINE_LOCAL to stringResource(R.string.voice_engine_local),
+                com.alba.assistant.settings.VoiceStore.ENGINE_DEVICE to stringResource(R.string.voice_engine_device),
+            ).forEach { (engine, label) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            voiceEngine = engine
+                            engineStore.saveVoiceEngine(engine)
+                        }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = voiceEngine == engine, onClick = null)
+                    Text(text = label, modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+            val sample = stringResource(R.string.voice_engine_sample)
+            val testScope = androidx.compose.runtime.rememberCoroutineScope()
+            OutlinedButton(
+                onClick = {
+                    testScope.launch(kotlinx.coroutines.Dispatchers.IO) { graph.speakChatReply(sample) }
+                },
+                modifier = Modifier.padding(top = 8.dp),
+            ) { Text(stringResource(R.string.voice_engine_test)) }
         }
         // Speaking speed (Phase 4): one rate for every voice —
         // cloud PCM playback and the device engine alike.

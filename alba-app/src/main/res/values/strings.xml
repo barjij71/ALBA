@@ -332,4 +332,11 @@
     <string name="chat_sandbox_close">Close</string>
     <string name="chat_termux_success">Termux command finished. Open the Sandbox entry below to view its output.</string>
     <string name="chat_termux_failure">Termux command failed. Open the Sandbox entry below to view diagnostics.</string>
+    <string name="settings_voice_engine">Her voice</string>
+    <string name="voice_engine_auto">Automatic (natural, then installed, then device)</string>
+    <string name="voice_engine_edge">Natural online voice (free, no key)</string>
+    <string name="voice_engine_local">Installed voice (offline, in the app)</string>
+    <string name="voice_engine_device">Device voice</string>
+    <string name="voice_engine_test">Test voice</string>
+    <string name="voice_engine_sample">Hello Hassan, I am Alba. This is my voice.</string>
 </resources>
