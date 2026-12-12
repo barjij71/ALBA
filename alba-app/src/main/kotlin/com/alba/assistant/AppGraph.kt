@@ -281,8 +281,19 @@ class AppGraph private constructor(context: Context) {
             }
         }
         registerTool(ToolDescriptor("device.battery", "Battery level")) {
-            val manager = context.getSystemService(ContextWrapper.BATTERY_SERVICE) as? BatteryManager
-            val level = manager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+            val sticky = context.registerReceiver(
+                null,
+                android.content.IntentFilter(
+                    android.content.Intent.ACTION_BATTERY_CHANGED,
+                ),
+            )
+            val raw = sticky?.getIntExtra(
+                android.os.BatteryManager.EXTRA_LEVEL, -1,
+            ) ?: -1
+            val scale = sticky?.getIntExtra(
+                android.os.BatteryManager.EXTRA_SCALE, -1,
+            ) ?: -1
+            val level = if (raw >= 0 && scale > 0) raw * 100 / scale else -1
             if (level < 0) {
                 ToolResult.Failure("battery level is not available")
             } else {
