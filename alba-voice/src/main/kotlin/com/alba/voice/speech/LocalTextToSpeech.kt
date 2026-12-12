@@ -57,6 +57,10 @@ class LocalTextToSpeech(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
+            runCatching {
+                File(context.filesDir, "local-voice-status.txt")
+                    .writeText("error: " + (e.message ?: e.javaClass.simpleName))
+            }
             emit(TtsEvent.Error(e.message ?: "local voice failed"))
         }
     }.flowOn(Dispatchers.IO)
@@ -112,8 +116,10 @@ class LocalTextToSpeech(
         if (File(dir, MODEL_FILE).exists()) return dir
         root.mkdirs()
         val archive = File(root, "model.tar.bz2")
-        URL(MODEL_URL).openStream().use { input ->
-            archive.outputStream().use { input.copyTo(it) }
+        if (!archive.exists() || archive.length() < 120_000_000L) {
+            URL(MODEL_URL).openStream().use { input ->
+                archive.outputStream().use { input.copyTo(it) }
+            }
         }
         TarArchiveInputStream(
             BZip2CompressorInputStream(archive.inputStream()),
