@@ -647,8 +647,8 @@ fun SettingsScreen() {
                 }
             }
             val sample = when {
-                voiceTag.startsWith("ar") -> "مرحبا حسن، أنا ألبا. هذا صوتي."
-                voiceTag.startsWith("fr") -> "Bonjour Hassan, je suis Alba. Voici ma voix."
+                engineStore.recognitionTag().startsWith("ar") -> "مرحبا حسن، أنا ألبا. هذا صوتي."
+                engineStore.recognitionTag().startsWith("fr") -> "Bonjour Hassan, je suis Alba. Voici ma voix."
                 else -> "Hello Hassan, I am Alba. This is my voice."
             }
             val testScope = androidx.compose.runtime.rememberCoroutineScope()
