@@ -121,6 +121,7 @@ class LocalTextToSpeech(
                 archive.outputStream().use { input.copyTo(it) }
             }
         }
+        File(context.filesDir, "local-voice-status.txt").writeText("extracting")
         TarArchiveInputStream(
             BZip2CompressorInputStream(archive.inputStream()),
         ).use { tar ->
