@@ -106,7 +106,7 @@ class AppGraph private constructor(context: Context) {
                 listOf(edge, local, device)
             com.alba.assistant.settings.VoiceStore.ENGINE_DEVICE ->
                 listOf(device, local, edge)
-            else -> listOf(local, edge, device)
+            else -> listOf(edge, local, device)
         }
         return ordered.reduceRight { primary, fallback ->
             com.alba.voice.speech.FallbackTextToSpeech(primary, fallback)
