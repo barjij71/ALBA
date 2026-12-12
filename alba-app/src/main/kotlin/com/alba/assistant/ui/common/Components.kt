@@ -23,7 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.alba.assistant.theme.DawnSuccess
+import com.alba.assistant.theme.NeonMatteSuccess
 
 /**
  * Shared Neon Matte component grammar: clean rows, status
@@ -125,7 +125,7 @@ fun StatusDot(active: Boolean, modifier: Modifier = Modifier) {
             .clip(CircleShape)
             .background(
                 if (active) {
-                    DawnSuccess
+                    NeonMatteSuccess
                 } else {
                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                 },
@@ -166,10 +166,10 @@ fun ProviderMedallion(providerId: String, displayName: String) {
 
 /**
  * The segmented switcher (Tasks | Automations): a quiet pill
- * track; the active segment wears the dawn accent.
+ * track; the active segment wears the neon matte accent.
  */
 @Composable
-fun DawnTabs(
+fun NeonMatteTabs(
     labels: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,

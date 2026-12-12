@@ -308,7 +308,7 @@ private fun AlbaNavShell() {
     }
 
     // Phase 10 navigation: a bottom bar — Home, Chat, her
-    // voice as a raised dawn orb in the center, Tasks (with
+    // voice as a raised neon matte orb in the center, Tasks (with
     // Automations as its segmented sibling), Settings. The
     // drawer is retired; every destination is one tap away
     // and the current one is always visible.
@@ -321,7 +321,7 @@ private fun AlbaNavShell() {
     Scaffold(
         bottomBar = {
             if (!imeVisible) {
-                DawnBottomBar(
+                NeonMatteBottomBar(
                     currentRoute = currentRoute,
                     onNavigate = { navController.navigateTo(it) },
                 )
@@ -413,13 +413,13 @@ private fun AlbaNavShell() {
 }
 
 /**
- * The Dawn bottom bar: four quiet destinations and her voice
- * raised in the middle on the dawn gradient — the one
+ * The NeonMatte bottom bar: four quiet destinations and her voice
+ * raised in the middle on the neon matte gradient — the one
  * signature object in the navigation, everything else
  * whispers.
  */
 @Composable
-private fun DawnBottomBar(
+private fun NeonMatteBottomBar(
     currentRoute: String?,
     onNavigate: (String) -> Unit,
 ) {
@@ -434,13 +434,13 @@ private fun DawnBottomBar(
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DawnNavItem(
+            NeonMatteNavItem(
                 icon = Icons.Filled.Home,
                 label = stringResource(R.string.nav_home),
                 selected = currentRoute == Routes.HOME,
                 onClick = { onNavigate(Routes.HOME) },
             )
-            DawnNavItem(
+            NeonMatteNavItem(
                 icon = Icons.Filled.Chat,
                 label = stringResource(R.string.nav_chat),
                 selected = currentRoute == Routes.CHAT,
@@ -462,7 +462,7 @@ private fun DawnBottomBar(
                     modifier = Modifier.size(24.dp),
                 )
             }
-            DawnNavItem(
+            NeonMatteNavItem(
                 icon = Icons.Filled.Assignment,
                 label = stringResource(R.string.nav_tasks),
                 selected = currentRoute == Routes.TASKS ||
@@ -470,7 +470,7 @@ private fun DawnBottomBar(
                     currentRoute == Routes.NOTIFICATIONS,
                 onClick = { onNavigate(Routes.TASKS) },
             )
-            DawnNavItem(
+            NeonMatteNavItem(
                 icon = Icons.Filled.Settings,
                 label = stringResource(R.string.nav_settings),
                 selected = currentRoute == Routes.SETTINGS,
@@ -481,7 +481,7 @@ private fun DawnBottomBar(
 }
 
 @Composable
-private fun DawnNavItem(
+private fun NeonMatteNavItem(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     selected: Boolean,

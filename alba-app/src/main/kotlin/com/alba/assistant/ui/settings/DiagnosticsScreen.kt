@@ -36,7 +36,7 @@ import com.alba.assistant.data.KeystoreVault
 import com.alba.assistant.diag.AlbaLog
 import com.alba.assistant.diag.Doctor
 import com.alba.assistant.ui.common.surfaceBlock
-import com.alba.assistant.ui.common.DawnTabs
+import com.alba.assistant.ui.common.NeonMatteTabs
 import kotlinx.coroutines.launch
 
 /** One parsed log line: [date time] LEVEL tag: message. */
@@ -136,7 +136,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             )
         }
 
-        DawnTabs(
+        NeonMatteTabs(
             labels = listOf(
                 stringResource(R.string.diag_tab_dashboard),
                 stringResource(R.string.diag_tab_logs),

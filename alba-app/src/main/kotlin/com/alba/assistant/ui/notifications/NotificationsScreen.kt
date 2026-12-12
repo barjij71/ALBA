@@ -109,7 +109,7 @@ fun NotificationsScreen(
             text = stringResource(R.string.nav_notifications),
             style = MaterialTheme.typography.headlineSmall,
         )
-        com.alba.assistant.ui.common.DawnTabs(
+        com.alba.assistant.ui.common.NeonMatteTabs(
             labels = listOf(
                 stringResource(R.string.nav_tasks),
                 stringResource(R.string.nav_automations),

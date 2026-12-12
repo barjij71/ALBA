@@ -231,7 +231,7 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
 
         Spacer(Modifier.height(24.dp))
 
-        // Status and live caption live on one Dawn block.
+        // Status and live caption live on one NeonMatte block.
         Column(
             modifier = Modifier
                 .fillMaxWidth()

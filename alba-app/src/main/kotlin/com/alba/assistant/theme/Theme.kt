@@ -30,9 +30,9 @@ val NebulaGlow = Color(0xFF75D9EE)
 val NebulaAccent = Color(0xFFCE91F5)
 val NebulaOnSurface = Color(0xFFF4F1EA)
 
-val DawnSuccess = Color(0xFF69DDA8)
-val DawnWarning = Color(0xFFECC477)
-val DawnError = Color(0xFFFF858F)
+val NeonMatteSuccess = Color(0xFF69DDA8)
+val NeonMatteWarning = Color(0xFFECC477)
+val NeonMatteError = Color(0xFFFF858F)
 
 /** Divider tone — separators only, never card edges. */
 val HoloBorder = Color(0x187D9CFF)
@@ -62,7 +62,7 @@ private val AlbaDarkColorScheme = darkColorScheme(
     onSurfaceVariant = Color(0xFFD0CADB),
     outline = Color(0xFF596174),
     outlineVariant = Color(0xFF303849),
-    error = DawnError,
+    error = NeonMatteError,
     onError = Color(0xFF3B0710),
 )
 
@@ -85,7 +85,7 @@ private val AlbaLightColorScheme = lightColorScheme(
     onError = Color(0xFFFFFFFF),
 )
 
-/** The Dawn type scale: fewer sizes, clearer weights, air around titles. */
+/** The NeonMatte type scale: fewer sizes, clearer weights, air around titles. */
 private val AlbaTypography = Typography(
     headlineMedium = TextStyle(
         fontSize = 28.sp,

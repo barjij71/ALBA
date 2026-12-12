@@ -107,7 +107,7 @@ fun AutomationsScreen(onOpenTasks: () -> Unit, onOpenNotifications: () -> Unit) 
                 )
             }
         }
-        com.alba.assistant.ui.common.DawnTabs(
+        com.alba.assistant.ui.common.NeonMatteTabs(
             labels = listOf(
                 stringResource(R.string.nav_tasks),
                 stringResource(R.string.nav_automations),
