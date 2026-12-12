@@ -185,7 +185,7 @@ class VoiceSessionController(
         // the turn ends, so the next attempt can always listen
         // again. The budget is generous: real-time playback of
         // the whole reply plus synthesis slack.
-        val budgetMs = (30_000L + reply.length * 120L).coerceAtMost(240_000L)
+        val budgetMs = (90_000L + reply.length * 120L).coerceAtMost(300_000L)
         val finished = kotlinx.coroutines.withTimeoutOrNull(budgetMs) {
             textToSpeech.speak(reply).collect { event ->
                 if (event is TtsEvent.Error) {

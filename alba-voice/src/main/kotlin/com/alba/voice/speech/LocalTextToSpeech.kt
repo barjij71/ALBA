@@ -35,7 +35,7 @@ class LocalTextToSpeech(
         stopped = false
         try {
             val engine = engine()
-            val audio = engine.generate(text, sid = 0, speed = rateProvider())
+            val audio = engine.generate(text, sid = 0, speed = rateProvider() * 0.9f)
             if (stopped) return@flow
             emit(TtsEvent.Started)
             play(audio.samples, audio.sampleRate)
@@ -51,6 +51,11 @@ class LocalTextToSpeech(
         stopped = true
         runCatching { track?.pause(); track?.flush(); track?.release() }
         track = null
+    }
+
+    /** Downloads the model ahead of first use. */
+    fun prepare() {
+        runCatching { engine() }
     }
 
     private fun engine(): OfflineTts {

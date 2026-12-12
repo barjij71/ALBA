@@ -855,6 +855,14 @@ class AppGraph private constructor(context: Context) {
 
     init {
         sessionManager.startNewSession()
+        // Her installed voice downloads itself in the
+        // background at first start, so the first spoken
+        // reply never waits on 22 MB.
+        kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.Dispatchers.IO,
+        ).launch {
+            com.alba.voice.speech.LocalTextToSpeech(appContext).prepare()
+        }
         // Durable task history: every task that reaches a
         // terminal state is written to the store once, so the
         // record survives the app closing (Phase 3).
