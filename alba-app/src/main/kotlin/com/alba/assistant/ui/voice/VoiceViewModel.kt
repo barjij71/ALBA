@@ -78,11 +78,9 @@ class VoiceViewModel(
             // alone, never in a mix.
             graph.answerLastUserMessage(
                 sessionId,
-                replyLanguageTag = if (userText.any { it in '\u0600'..'\u06FF' }) {
-                    recognitionTag
-                } else {
-                    appLanguage.tag
-                },
+                // Her answer follows the voice language he
+                // chose (Hassan 2026-12-12).
+                replyLanguageTag = recognitionTag,
             )
         } catch (e: com.alba.ai.EngineException) {
             if (e.message == AppGraph.TOOL_APPROVAL_REQUIRED) {
