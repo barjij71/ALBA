@@ -7,7 +7,7 @@ import android.media.AudioTrack
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
 import java.io.File
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -35,15 +35,19 @@ class LocalTextToSpeech(
         stopped = false
         try {
             val engine = engine()
-            // The installed voice speaks phonemes, not letters.
-            val ipa = ArabicPhonemizer.phonemize(text)
+            // Jessica (sid 2), chosen by Hassan 2026-12-12:
+            // one female voice for Arabic, English, French.
+            val lang = when {
+                text.any { it in '\u0600'..'\u06FF' } -> "ar"
+                text.any { it in "éèêàâîôûç" } -> "fr"
+                else -> "en"
+            }
             val config = com.k2fsa.sherpa.onnx.GenerationConfig(
-                speed = rateProvider() * 0.9f,
-                phonemeCodepoints = arrayOf(
-                    ipa.codePoints().toArray(),
-                ),
-            )
-            val audio = engine.generateWithConfig("", config)
+                speed = rateProvider() * 0.95f,
+                numSteps = 12,
+                extra = mapOf("lang" to lang),
+            ).apply { sid = 2 }
+            val audio = engine.generateWithConfig(text, config)
             check(audio.samples.isNotEmpty()) { "local voice silent" }
             if (stopped) return@flow
             emit(TtsEvent.Started)
@@ -72,12 +76,16 @@ class LocalTextToSpeech(
         val dir = ensureModel()
         val config = OfflineTtsConfig(
             model = OfflineTtsModelConfig(
-                vits = OfflineTtsVitsModelConfig(
-                    model = File(dir, MODEL_FILE).absolutePath,
-                    tokens = File(dir, "tokens.txt").absolutePath,
-                    dataDir = File(dir, "espeak-ng-data").absolutePath,
+                supertonic = OfflineTtsSupertonicModelConfig(
+                    durationPredictor = File(dir, "duration_predictor.int8.onnx").absolutePath,
+                    textEncoder = File(dir, "text_encoder.int8.onnx").absolutePath,
+                    vectorEstimator = File(dir, "vector_estimator.int8.onnx").absolutePath,
+                    vocoder = File(dir, "vocoder.int8.onnx").absolutePath,
+                    ttsJson = File(dir, "tts.json").absolutePath,
+                    unicodeIndexer = File(dir, "unicode_indexer.bin").absolutePath,
+                    voiceStyle = File(dir, "voice.bin").absolutePath,
                 ),
-                numThreads = 2,
+                numThreads = 4,
             ),
         )
         return OfflineTts(config = config).also { tts = it }
@@ -149,10 +157,10 @@ class LocalTextToSpeech(
     }
 
     companion object {
-        private const val MODEL_DIR = "vits-piper-ar_JO-SA_dii-high-int8"
-        private const val MODEL_FILE = "ar_JO-SA_dii-high.onnx"
+        private const val MODEL_DIR = "sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
+        private const val MODEL_FILE = "vocoder.int8.onnx"
         private const val MODEL_URL =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/" +
-                "tts-models/vits-piper-ar_JO-SA_dii-high-int8.tar.bz2"
+                "tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2"
     }
 }
