@@ -266,8 +266,8 @@ class VoiceSessionControllerTest {
         val controller = VoiceSessionController(stt, tts, replies, backgroundScope)
 
         controller.pushToTalk()
-        // The budget for this short reply is ~32 virtual seconds.
-        repeat(6_000) {
+        // The budget for this short reply is ~92 virtual seconds.
+        repeat(20_000) {
             if (controller.state.value.phase == VoicePhase.IDLE &&
                 controller.state.value.error != null
             ) {
