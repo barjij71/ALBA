@@ -66,6 +66,7 @@ object Doctor {
         val capturedNotifications: Int = 0,
         val accessibilityAccess: Boolean = false,
         val wakeEarsRunning: Boolean = false,
+        val voiceModelStatus: String = "",
         val recentErrors: List<String>,
         val termuxInstalled: Boolean = false,
         val termuxPermissionGranted: Boolean = false,
@@ -101,6 +102,7 @@ object Doctor {
         out.appendLine("Notification access: ${mark(report.notificationAccess)} · ${report.capturedNotifications} captured (on-device only)")
         out.appendLine("Accessibility (screen hands): ${mark(report.accessibilityAccess)}")
         out.appendLine("Wake ears (always listening): ${mark(report.wakeEarsRunning)}")
+        out.appendLine("Installed voice model: ${report.voiceModelStatus}")
         out.appendLine("Autonomy: ${report.autonomyLevel} · standing instructions: ${report.standingInstructions}")
         out.appendLine("Network validated: ${mark(report.networkAvailable)}")
         out.appendLine("Termux installed: ${mark(report.termuxInstalled)} · command permission: ${mark(report.termuxPermissionGranted)}")
@@ -335,6 +337,7 @@ object Doctor {
             capturedNotifications = com.alba.assistant.notify.NotificationStore(context).all().size,
             accessibilityAccess = com.alba.assistant.access.AlbaAccessibilityService.isEnabled(context),
             wakeEarsRunning = com.alba.assistant.voice.WakeListenerService.running,
+            voiceModelStatus = com.alba.voice.speech.LocalTextToSpeech(context).status(),
             recentErrors = errors,
             termuxInstalled = termuxInstalled,
             termuxPermissionGranted = termuxInstalled && granted("com.termux.permission.RUN_COMMAND"),
