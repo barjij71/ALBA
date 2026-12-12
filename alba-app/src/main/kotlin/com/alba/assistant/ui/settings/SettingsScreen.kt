@@ -687,7 +687,7 @@ fun SettingsScreen() {
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 modifier = Modifier.padding(top = 8.dp),
             )
-            val downloadScope = rememberCoroutineScope()
+            val downloadScope = androidx.compose.runtime.rememberCoroutineScope()
             OutlinedButton(
                 onClick = {
                     downloadScope.launch(kotlinx.coroutines.Dispatchers.IO) {
