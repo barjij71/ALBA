@@ -687,6 +687,16 @@ fun SettingsScreen() {
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 modifier = Modifier.padding(top = 8.dp),
             )
+            OutlinedButton(
+                onClick = {
+                    testScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                        com.alba.voice.speech.LocalTextToSpeech(context).prepare()
+                    }
+                },
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                Text(text = "Download voice")
+            }
             val sample = when {
                 engineStore.recognitionTag().startsWith("ar") -> "مرحبا حسن، أنا ألبا. هذا صوتي."
                 engineStore.recognitionTag().startsWith("fr") -> "Bonjour Hassan, je suis Alba. Voici ma voix."
