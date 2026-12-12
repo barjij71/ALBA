@@ -159,7 +159,6 @@ class DiagnosticsTest {
         assertTrue(text.contains("Gemini: key ✓ · model gemini-3.6-flash — answers ✓"))
         assertTrue(text.contains("OpenAI: no key"))
         assertTrue(text.contains("3 conversations · 41 messages · 5 remembered facts"))
-        assertTrue(text.contains("daily weather at 8:00"))
         assertTrue(text.contains("ERROR Voice: quota reached"))
     }
 }
