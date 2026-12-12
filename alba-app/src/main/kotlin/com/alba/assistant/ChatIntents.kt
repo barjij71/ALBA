@@ -12,6 +12,7 @@ object ChatIntents {
         "ابحث لي", "ابحثي", "ابحث عن", "ابحث", "دور على", "دوري على",
         "search for", "search the web", "look up",
         "cherche", "recherche",
+        "أخبار", "اخبار", "news", "actualités", "latest",
     )
 
     private val summarizePhrases = listOf(
