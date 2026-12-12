@@ -33,17 +33,14 @@ class VoiceViewModel(
 
     // Recognition follows his VOICE, not his menus: Darija by
     // default, changeable in Settings (VoiceStore).
-    // App language rules the conversation (Hassan 2026-12-11):
-    // English menus must not be answered in Arabic. Arabic app
-    // keeps his Darija recognition tag.
+    // His voice rules recognition (Hassan 2026-12-12): he
+    // speaks Darija whatever the menus say — English menus
+    // heard "مرحبا ألبا" as "what happened album". Reply
+    // language follows the script he actually spoke.
     private val appLanguage =
         com.alba.assistant.settings.LanguageStore.current(context)
     private val recognitionTag =
-        if (appLanguage == com.alba.assistant.settings.AppLanguage.AR) {
-            com.alba.assistant.settings.VoiceStore(context).recognitionTag()
-        } else {
-            appLanguage.tag
-        }
+        com.alba.assistant.settings.VoiceStore(context).recognitionTag()
 
     // Her ears: with a Gemini key, recognition is Gemini
     // transcription — it understands Moroccan Darija, which
@@ -99,7 +96,14 @@ class VoiceViewModel(
             // The reply language is pinned to the recognition
             // language: a Darija call is answered in Arabic
             // alone, never in a mix.
-            graph.answerLastUserMessage(sessionId, replyLanguageTag = recognitionTag)
+            graph.answerLastUserMessage(
+                sessionId,
+                replyLanguageTag = if (userText.any { it in '\u0600'..'\u06FF' }) {
+                    recognitionTag
+                } else {
+                    appLanguage.tag
+                },
+            )
         } catch (e: com.alba.ai.EngineException) {
             if (e.message == AppGraph.TOOL_APPROVAL_REQUIRED) {
                 // Said aloud, in his language: the gate is real
