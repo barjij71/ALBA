@@ -92,7 +92,7 @@ class EdgeTextToSpeech(
             val connectionId = UUID.randomUUID().toString().replace("-", "")
             val url = "wss://speech.platform.bing.com/consumer/speech/" +
                 "synthesize/readaloud/edge/v1?TrustedClientToken=$TOKEN" +
-                "&Sec-MS-GEC=${secMsGec()}&Sec-MS-GEC-Version=1-143.0.3650.75" +
+                "&Sec-MS-GEC=${secMsGec()}&Sec-MS-GEC-Version=2-143.0.3650.75" +
                 "&ConnectionId=$connectionId"
             val request = Request.Builder()
                 .url(url)
@@ -107,6 +107,9 @@ class EdgeTextToSpeech(
                 .header("Cache-Control", "no-cache")
                 .header("Accept-Encoding", "gzip, deflate, br")
                 .header("Accept-Language", "en-US,en;q=0.9")
+                .header("Sec-CH-UA", "\" Not;A Brand\";v=\"99\", \"Microsoft Edge\";v=\"143\", \"Chromium\";v=\"143\"")
+                .header("Sec-CH-UA-Mobile", "?0")
+                .header("Sec-CH-UA-Platform", "\"Windows\"")
                 .build()
             val audio = java.io.ByteArrayOutputStream()
             val client = OkHttpClient()

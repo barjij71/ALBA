@@ -35,7 +35,16 @@ class LocalTextToSpeech(
         stopped = false
         try {
             val engine = engine()
-            val audio = engine.generate(text, sid = 0, speed = rateProvider() * 0.9f)
+            // The installed voice speaks phonemes, not letters.
+            val ipa = ArabicPhonemizer.phonemize(text)
+            val config = com.k2fsa.sherpa.onnx.GenerationConfig(
+                speed = rateProvider() * 0.9f,
+                phonemeCodepoints = arrayOf(
+                    ipa.codePoints().toArray(),
+                ),
+            )
+            val audio = engine.generate("", config)
+            check(audio.samples.isNotEmpty()) { "local voice silent" }
             if (stopped) return@flow
             emit(TtsEvent.Started)
             play(audio.samples, audio.sampleRate)
