@@ -48,7 +48,9 @@ class LocalWhisperEar(
     }
 
     /** Downloads/extracts the model ahead of first use. */
-    fun prepare() {
+    fun prepare() = synchronized(PREPARE_LOCK) { prepareLocked() }
+
+    private fun prepareLocked() {
         val statusFile = File(context.filesDir, "local-ear-status.txt")
         runCatching { engine() }
             .onSuccess { statusFile.writeText("ready") }
@@ -112,9 +114,7 @@ class LocalWhisperEar(
         root.mkdirs()
         val archive = File(root, "model.tar.bz2")
         if (!archive.exists() || archive.length() < 200_000_000L) {
-            URL(MODEL_URL).openStream().use { input ->
-                archive.outputStream().use { input.copyTo(it) }
-            }
+            downloadResumable(MODEL_URL, archive)
         }
         File(context.filesDir, "local-ear-status.txt").writeText("extracting")
         val wanted = setOf(ENCODER, DECODER, TOKENS)
@@ -136,7 +136,41 @@ class LocalWhisperEar(
         return dir
     }
 
+    /**
+     * Resumable download: Hassan's phone sat at 197 MB for
+     * an hour (2026-12-13) because a dropped connection
+     * restarted from zero and concurrent prepare() calls
+     * wrote the same file. Range-resume + single-flight
+     * (PREPARE_LOCK) fix both.
+     */
+    private fun downloadResumable(url: String, file: File) {
+        var attempts = 0
+        while (file.length() < 200_000_000L && attempts < 5) {
+            attempts++
+            try {
+                val existing = if (file.exists()) file.length() else 0L
+                val connection = URL(url).openConnection()
+                    as java.net.HttpURLConnection
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 30_000
+                if (existing > 0) {
+                    connection.setRequestProperty("Range", "bytes=$existing-")
+                }
+                val append = existing > 0 && connection.responseCode == 206
+                connection.inputStream.use { input ->
+                    java.io.FileOutputStream(file, append).use { output ->
+                        input.copyTo(output)
+                    }
+                }
+            } catch (e: Exception) {
+                if (attempts >= 5) throw e
+                Thread.sleep(2_000L * attempts)
+            }
+        }
+    }
+
     companion object {
+        private val PREPARE_LOCK = Any()
         private const val MODEL_DIR = "sherpa-onnx-whisper-base"
         private const val ENCODER = "base-encoder.int8.onnx"
         private const val DECODER = "base-decoder.int8.onnx"
