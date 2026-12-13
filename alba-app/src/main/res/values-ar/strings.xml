@@ -321,6 +321,7 @@
     <string name="settings_voice_engine">صوتها</string>
     <string name="voice_engine_auto">تلقائي (الطبيعي ثم المثبَّت ثم الجهاز)</string>
     <string name="voice_engine_edge">الصوت الطبيعي عبر النت (مجاني، بلا مفتاح)</string>
+    <string name="voice_engine_termux">الصوت عبر Termux (خدمة محلية)</string>
     <string name="voice_engine_local">الصوت المثبَّت (داخل التطبيق، بلا نت)</string>
     <string name="voice_engine_device">صوت الجهاز</string>
     <string name="voice_engine_test">جرّب الصوت</string>

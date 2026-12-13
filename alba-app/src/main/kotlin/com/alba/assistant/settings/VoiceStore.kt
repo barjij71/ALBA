@@ -78,5 +78,6 @@ class VoiceStore(context: Context) {
         const val ENGINE_EDGE = "edge"
         const val ENGINE_LOCAL = "local"
         const val ENGINE_DEVICE = "device"
+        const val ENGINE_TERMUX = "termux"
     }
 }

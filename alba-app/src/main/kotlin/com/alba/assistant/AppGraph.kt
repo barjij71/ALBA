@@ -97,6 +97,11 @@ class AppGraph private constructor(context: Context) {
                 com.alba.assistant.settings.VoiceStore(appContext).voiceSid()
             },
         )
+        val termux = com.alba.voice.speech.TermuxTextToSpeech(
+            appContext,
+            languageTag = { languageTag },
+            rateProvider = { speechRate() },
+        )
         val device = com.alba.voice.speech.AndroidTextToSpeech(
             appContext,
             language = java.util.Locale.forLanguageTag(languageTag),
@@ -109,6 +114,8 @@ class AppGraph private constructor(context: Context) {
                 listOf(edge, local, device)
             com.alba.assistant.settings.VoiceStore.ENGINE_DEVICE ->
                 listOf(device, local, edge)
+            com.alba.assistant.settings.VoiceStore.ENGINE_TERMUX ->
+                listOf(termux, edge, local, device)
             else -> listOf(edge, local, device)
         }
         return ordered.reduceRight { primary, fallback ->

@@ -632,6 +632,7 @@ fun SettingsScreen() {
                 com.alba.assistant.settings.VoiceStore.ENGINE_EDGE to stringResource(R.string.voice_engine_edge),
                 com.alba.assistant.settings.VoiceStore.ENGINE_LOCAL to stringResource(R.string.voice_engine_local),
                 com.alba.assistant.settings.VoiceStore.ENGINE_DEVICE to stringResource(R.string.voice_engine_device),
+                com.alba.assistant.settings.VoiceStore.ENGINE_TERMUX to stringResource(R.string.voice_engine_termux),
             ).forEach { (engine, label) ->
                 Row(
                     modifier = Modifier

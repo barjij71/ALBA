@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""ALBA Termux voice service (Hassan 2026-12-13).
+Localhost-only: Alba POSTs text, gets MP3 back (edge-tts).
+Delta updates: Alba installs this file only when VERSION changes.
+"""
+import asyncio, json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import edge_tts
+
+VERSION = "1"
+PORT = 8765
+VOICES = {"ar": "ar-SA-ZariyahNeural", "en": "en-US-AriaNeural", "fr": "fr-FR-DeniseNeural"}
+
+async def synth(text, voice, rate):
+    audio = b""
+    async for chunk in edge_tts.Communicate(text, voice, rate=rate).stream():
+        if chunk["type"] == "audio":
+            audio += chunk["data"]
+    return audio
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        if self.path == "/version":
+            body = json.dumps({"service": "alba-voice", "version": VERSION}).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body))); self.end_headers()
+            self.wfile.write(body)
+        else:
+            self.send_response(404); self.end_headers()
+    def do_POST(self):
+        if self.path != "/speak":
+            self.send_response(404); self.end_headers(); return
+        try:
+            data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            text = (data.get("text") or "").strip()
+            lang = data.get("lang", "ar")
+            rate = data.get("rate", "+0%")
+            if not text: raise ValueError("empty text")
+            audio = asyncio.run(synth(text, VOICES.get(lang, VOICES["ar"]), rate))
+            if not audio: raise ValueError("no audio")
+            self.send_response(200); self.send_header("Content-Type", "audio/mpeg")
+            self.send_header("Content-Length", str(len(audio))); self.end_headers()
+            self.wfile.write(audio)
+        except Exception as e:
+            body = json.dumps({"error": str(e)}).encode()
+            self.send_response(500); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body))); self.end_headers()
+            self.wfile.write(body)
+
+if __name__ == "__main__":
+    HTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

@@ -321,6 +321,7 @@
     <string name="settings_voice_engine">Her voice</string>
     <string name="voice_engine_auto">Automatic (natural, then installed, then device)</string>
     <string name="voice_engine_edge">Natural online voice (free, no key)</string>
+    <string name="voice_engine_termux">Voice through Termux (local service)</string>
     <string name="voice_engine_local">Installed voice (offline, in the app)</string>
     <string name="voice_engine_device">Device voice</string>
     <string name="voice_engine_test">Test voice</string>

@@ -321,6 +321,7 @@
     <string name="settings_voice_engine">Sa voix</string>
     <string name="voice_engine_auto">Automatique (naturelle, puis installée, puis appareil)</string>
     <string name="voice_engine_edge">Voix naturelle en ligne (gratuite, sans clé)</string>
+    <string name="voice_engine_termux">Voix via Termux (service local)</string>
     <string name="voice_engine_local">Voix installée (dans l\'app, hors ligne)</string>
     <string name="voice_engine_device">Voix de l\'appareil</string>
     <string name="voice_engine_test">Tester la voix</string>
