@@ -47,8 +47,27 @@ class VoiceViewModel(
     // the device recognizer provably does not (error 11 on
     // Hassan's phone). Without the key, the device recognizer
     // remains as the honest fallback.
+    // Her local Whisper ear first when its model is on the
+    // phone: Arabic hearing offline, no key, no quota
+    // (2026-12-13). Until it downloads, Gemini transcription
+    // (key permitting) and then the device recognizer stand
+    // behind it, exactly as before.
+    private val localEar = com.alba.voice.speech.LocalWhisperEar(
+        context.applicationContext,
+        languageTag = { recognitionTag },
+    )
+
     private val speechToText: com.alba.voice.speech.SpeechToText =
-        if (graph.vault.has(com.alba.assistant.data.KeystoreVault.KEY_GEMINI)) {
+        if (localEar.isReady()) {
+            com.alba.voice.speech.CloudSpeechToText(
+                captureFactory = { com.alba.voice.audio.MicLevelRecorder() },
+                transcriber = { pcm, rate ->
+                    kotlinx.coroutines.withContext(
+                        kotlinx.coroutines.Dispatchers.IO,
+                    ) { localEar.transcribe(pcm, rate) }
+                },
+            )
+        } else if (graph.vault.has(com.alba.assistant.data.KeystoreVault.KEY_GEMINI)) {
             com.alba.voice.speech.CloudSpeechToText(
                 captureFactory = { com.alba.voice.audio.MicLevelRecorder() },
                 transcriber = { pcm, rate -> graph.geminiTranscriber.transcribe(pcm, rate) },

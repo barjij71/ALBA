@@ -759,6 +759,10 @@ class AppGraph private constructor(context: Context) {
             kotlinx.coroutines.Dispatchers.IO,
         ).launch {
             com.alba.voice.speech.LocalTextToSpeech(appContext).prepare()
+            // Her local Whisper ear downloads itself too, so
+            // Arabic hearing works offline with no key once
+            // it lands (speed & hearing package 2026-12-13).
+            com.alba.voice.speech.LocalWhisperEar(appContext).prepare()
         }
         // Durable task history: every task that reaches a
         // terminal state is written to the store once, so the
