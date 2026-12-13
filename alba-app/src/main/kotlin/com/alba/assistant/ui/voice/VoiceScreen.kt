@@ -83,9 +83,13 @@ fun VoiceScreen(onClose: () -> Unit, onOpenSettings: () -> Unit) {
     // Wake ears yield the microphone while this screen is open:
     // two recognizers at once loop on error 8 (busy).
     androidx.compose.runtime.DisposableEffect(Unit) {
-        com.alba.assistant.voice.WakeListenerService.voiceScreenActive = true
+        com.alba.assistant.voice.MicrophoneOwnership.acquire(
+            com.alba.assistant.voice.MicrophoneOwnership.Owner.FOREGROUND_VOICE,
+        )
         onDispose {
-            com.alba.assistant.voice.WakeListenerService.voiceScreenActive = false
+            com.alba.assistant.voice.MicrophoneOwnership.release(
+                com.alba.assistant.voice.MicrophoneOwnership.Owner.FOREGROUND_VOICE,
+            )
         }
     }
     val context = LocalContext.current

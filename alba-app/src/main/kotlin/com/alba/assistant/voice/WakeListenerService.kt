@@ -83,7 +83,12 @@ class WakeListenerService : Service() {
     private suspend fun listenLoop() {
         var hardFailures = 0
         while (true) {
-            while (voiceScreenActive) {
+            // Foreground voice preempts background wake:
+            // one microphone consumer at a time.
+            while (!MicrophoneOwnership.acquire(
+                    MicrophoneOwnership.Owner.BACKGROUND_WAKE,
+                )
+            ) {
                 delay(500)
             }
             var heard: String? = null
@@ -107,6 +112,9 @@ class WakeListenerService : Service() {
             } catch (e: Exception) {
                 failed = true
             }
+            MicrophoneOwnership.release(
+                MicrophoneOwnership.Owner.BACKGROUND_WAKE,
+            )
             if (hardFailures >= 3) {
                 AlbaLog.warn("Voice", "wake ears stopped: no usable speech recognizer")
                 // The toggle must tell the truth too.
@@ -178,14 +186,6 @@ class WakeListenerService : Service() {
         var running: Boolean = false
             private set
 
-        /**
-         * True while the voice screen owns the recognizer.
-         * Two SpeechRecognizers at once starve each other
-         * (error 8 "recognizer busy" loop, seen on Hassan's
-         * phone 2026-12-11) — wake ears yield the mic.
-         */
-        @Volatile
-        var voiceScreenActive: Boolean = false
 
         fun start(context: Context) {
             context.startForegroundService(
