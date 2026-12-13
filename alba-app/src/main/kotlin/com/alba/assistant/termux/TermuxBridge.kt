@@ -33,4 +33,20 @@ object TermuxBridge {
 
     fun statusLine(): String =
         probe()?.let { "up ($it)" } ?: "down (sshd not listening)"
+
+    /** Voice service version from Termux, null when asleep. */
+    fun voiceServiceVersion(timeoutMs: Int = 800): String? = try {
+        val connection = java.net.URL("http://127.0.0.1:8765/version")
+            .openConnection() as java.net.HttpURLConnection
+        connection.connectTimeout = timeoutMs
+        connection.readTimeout = timeoutMs
+        if (connection.responseCode == 200) {
+            val body = connection.inputStream.bufferedReader().readText()
+            Regex("\"version\"\\s*:\\s*\"(\\d+)\"").find(body)?.groupValues?.get(1)
+        } else {
+            null
+        }
+    } catch (e: Exception) {
+        null
+    }
 }

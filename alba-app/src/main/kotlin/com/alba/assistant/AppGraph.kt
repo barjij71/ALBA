@@ -316,9 +316,17 @@ class AppGraph private constructor(context: Context) {
             val banner = kotlinx.coroutines.withContext(
                 kotlinx.coroutines.Dispatchers.IO,
             ) { com.alba.assistant.termux.TermuxBridge.probe() }
+            val voiceVersion = kotlinx.coroutines.withContext(
+                kotlinx.coroutines.Dispatchers.IO,
+            ) { com.alba.assistant.termux.TermuxBridge.voiceServiceVersion() }
             if (banner != null) {
                 ToolResult.Success(
-                    "Termux bridge is up: sshd answering on the phone ($banner).",
+                    "Termux bridge is up: sshd answering on the phone ($banner). " +
+                        if (voiceVersion != null) {
+                            "Voice service v$voiceVersion is answering too."
+                        } else {
+                            "Voice service is not answering yet."
+                        },
                 )
             } else {
                 ToolResult.Success(
