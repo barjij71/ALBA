@@ -67,6 +67,7 @@ object Doctor {
         val wakeEarsRunning: Boolean = false,
         val voiceModelStatus: String = "",
         val earModelStatus: String = "",
+        val termuxBridgeStatus: String = "",
         val recentErrors: List<String>,
         val termuxInstalled: Boolean = false,
         val termuxPermissionGranted: Boolean = false,
@@ -103,6 +104,7 @@ object Doctor {
         out.appendLine("Wake ears (always listening): ${mark(report.wakeEarsRunning)}")
         out.appendLine("Installed voice model: ${report.voiceModelStatus}")
         out.appendLine("Local ear (Whisper) model: ${report.earModelStatus}")
+        out.appendLine("Termux bridge (sshd): ${report.termuxBridgeStatus}")
         out.appendLine("Autonomy: ${report.autonomyLevel} · standing instructions: ${report.standingInstructions}")
         out.appendLine("Network validated: ${mark(report.networkAvailable)}")
         out.appendLine("Termux installed: ${mark(report.termuxInstalled)} · command permission: ${mark(report.termuxPermissionGranted)}")
@@ -331,6 +333,7 @@ object Doctor {
             wakeEarsRunning = com.alba.assistant.voice.WakeListenerService.running,
             voiceModelStatus = com.alba.voice.speech.LocalTextToSpeech(context).status(),
             earModelStatus = com.alba.voice.speech.LocalWhisperEar(context).status(),
+            termuxBridgeStatus = com.alba.assistant.termux.TermuxBridge.statusLine(),
             recentErrors = errors,
             termuxInstalled = termuxInstalled,
             termuxPermissionGranted = termuxInstalled && granted("com.termux.permission.RUN_COMMAND"),

@@ -302,6 +302,24 @@ class AppGraph private constructor(context: Context) {
                 ToolResult.Success("Battery is at $level%")
             }
         }
+        // Termux bridge status (Hassan 2026-12-13): is
+        // Termux sshd listening on the phone, so tools and
+        // Muse's development access run through Termux?
+        registerTool(ToolDescriptor("termux.bridge", "Termux bridge status")) {
+            val banner = kotlinx.coroutines.withContext(
+                kotlinx.coroutines.Dispatchers.IO,
+            ) { com.alba.assistant.termux.TermuxBridge.probe() }
+            if (banner != null) {
+                ToolResult.Success(
+                    "Termux bridge is up: sshd answering on the phone ($banner).",
+                )
+            } else {
+                ToolResult.Success(
+                    "Termux bridge is down: sshd is not listening yet. " +
+                        "Run the bridge setup in Termux once.",
+                )
+            }
+        }
         // Opening a website leaves the app and goes wherever the
         // address leads — SENSITIVE, so it parks at ALBA's own
         // approval card before anything opens (Hassan's gate).

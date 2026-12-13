@@ -52,6 +52,13 @@ object ToolCommandParser {
 
         // Explicit shell requests take precedence over keyword tools:
         // the command itself may mention words like "battery" or "time".
+        if (listOf(
+                "جسر ترمكس", "جسر تيرمكس", "حالة ترمكس", "حالة تيرمكس",
+                "termux bridge", "termux status", "pont termux",
+            ).any { lower.contains(it) }
+        ) {
+            return ToolCall(TOOL_TERMUX_BRIDGE, emptyMap())
+        }
         parseTermuxCommand(text, lower)?.let { return it }
 
         if (batteryWords.any { lower.contains(it) }) {
@@ -531,4 +538,5 @@ object ToolCommandParser {
     const val TOOL_NOTIFICATIONS = "notifications.recent"
     const val TOOL_EXPENSES = "expenses.summary"
     const val TOOL_TERMUX_RUN = "termux.run"
+    const val TOOL_TERMUX_BRIDGE = "termux.bridge"
 }

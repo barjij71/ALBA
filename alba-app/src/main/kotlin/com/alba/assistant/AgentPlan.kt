@@ -42,6 +42,7 @@ object AgentPlan {
         "notifications.recent",
         "expenses.summary",
         "termux.run",
+        "termux.bridge",
     )
 
     private val explicitPhrases = listOf(
@@ -91,6 +92,7 @@ object AgentPlan {
         - notifications.recent {}
         - expenses.summary {}
         - termux.run {"command":"<shell command>","workdir":"<optional Termux path>"}
+        - termux.bridge {}
         Termux commands are SENSITIVE and will always require user approval.
         Today is $todayLabel. If no tool is needed, reply {"steps":[]}.
         User request: $userText
