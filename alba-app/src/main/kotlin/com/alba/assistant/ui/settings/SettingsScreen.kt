@@ -696,7 +696,7 @@ fun SettingsScreen() {
                 },
                 modifier = Modifier.padding(top = 8.dp),
             ) {
-                Text(text = "Download voice")
+                Text(stringResource(R.string.voice_download))
             }
             val sample = when {
                 engineStore.recognitionTag().startsWith("ar") -> "مرحبا حسن، أنا ألبا. هذا صوتي."
@@ -714,6 +714,38 @@ fun SettingsScreen() {
                 },
                 modifier = Modifier.padding(top = 8.dp),
             ) { Text(stringResource(R.string.voice_engine_test)) }
+            // Her local Whisper ear: status + in-app download,
+            // same pattern as her installed voice.
+            Text(
+                text = stringResource(R.string.ear_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+            )
+            var earStatus by remember {
+                mutableStateOf(
+                    com.alba.voice.speech.LocalWhisperEar(context).status(),
+                )
+            }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    earStatus =
+                        com.alba.voice.speech.LocalWhisperEar(context).status()
+                    kotlinx.coroutines.delay(2000)
+                }
+            }
+            Text(
+                text = earStatus,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            )
+            OutlinedButton(
+                onClick = {
+                    downloadScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                        com.alba.voice.speech.LocalWhisperEar(context).prepare()
+                    }
+                },
+                modifier = Modifier.padding(top = 8.dp),
+            ) { Text(stringResource(R.string.ear_download)) }
         }
         // Speaking speed (Phase 4): one rate for every voice —
         // cloud PCM playback and the device engine alike.

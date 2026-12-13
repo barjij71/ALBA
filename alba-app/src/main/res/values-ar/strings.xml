@@ -325,4 +325,7 @@
     <string name="voice_engine_device">صوت الجهاز</string>
     <string name="voice_engine_test">جرّب الصوت</string>
     <string name="voice_engine_sample">مرحبا حسن، أنا ألبا. هذا صوتي.</string>
+    <string name="voice_download">نزّل الصوت</string>
+    <string name="ear_title">أذنها المحلية (Whisper)</string>
+    <string name="ear_download">نزّل الأذن</string>
 </resources>

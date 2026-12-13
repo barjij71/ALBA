@@ -325,4 +325,7 @@
     <string name="voice_engine_device">Device voice</string>
     <string name="voice_engine_test">Test voice</string>
     <string name="voice_engine_sample">Hello Hassan, I am Alba. This is my voice.</string>
+    <string name="voice_download">Download voice</string>
+    <string name="ear_title">Her local ear (Whisper)</string>
+    <string name="ear_download">Download ear</string>
 </resources>

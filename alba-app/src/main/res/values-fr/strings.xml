@@ -325,4 +325,7 @@
     <string name="voice_engine_device">Voix de l\'appareil</string>
     <string name="voice_engine_test">Tester la voix</string>
     <string name="voice_engine_sample">Bonjour Hassan, je suis Alba. Voici ma voix.</string>
+    <string name="voice_download">Télécharger la voix</string>
+    <string name="ear_title">Son oreille locale (Whisper)</string>
+    <string name="ear_download">Télécharger l\'oreille</string>
 </resources>
