@@ -3,6 +3,8 @@ package com.alba.voice.session
 import com.alba.voice.speech.ReplyProvider
 import com.alba.voice.speech.SpeechToText
 import com.alba.voice.speech.SttEvent
+import com.alba.voice.speech.SentenceChunker
+import com.alba.voice.speech.StreamingReplyProvider
 import com.alba.voice.speech.TextToSpeech
 import com.alba.voice.speech.TtsEvent
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +48,7 @@ class VoiceSessionController(
     private val textToSpeech: TextToSpeech,
     private val replyProvider: ReplyProvider,
     private val scope: CoroutineScope,
+    private val streamingReplyProvider: StreamingReplyProvider? = null,
 ) {
     private val _state = MutableStateFlow(VoiceUiState())
     val state: StateFlow<VoiceUiState> = _state.asStateFlow()
@@ -119,6 +122,16 @@ class VoiceSessionController(
     private suspend fun answerAndSpeak(firstText: String): Boolean {
         var userText = firstText
         while (true) {
+            if (streamingReplyProvider != null) {
+                val outcome = answerStreamingAndSpeak(userText)
+                if (outcome == null) return false
+                if (outcome.isEmpty()) {
+                    setPhase(VoicePhase.IDLE)
+                    return true
+                }
+                userText = outcome
+                continue
+            }
             setPhase(VoicePhase.THINKING, caption = userText)
             val reply = try {
                 replyProvider.replyTo(userText)
@@ -147,6 +160,64 @@ class VoiceSessionController(
             // next input immediately, in the same turn chain.
             userText = bargedIn
         }
+    }
+
+    /**
+     * Streaming turn (speed package 2026-12-13): generation
+     * and speech overlap — the first complete sentence is
+     * spoken while the engine writes the rest, instead of
+     * her thinking in silence until the whole reply exists.
+     * Returns "" when the turn finished normally, the
+     * interrupting utterance on barge-in, or null on failure
+     * (error already in state).
+     */
+    private suspend fun answerStreamingAndSpeak(userText: String): String? {
+        setPhase(VoicePhase.THINKING, caption = userText)
+        val provider = streamingReplyProvider ?: return null
+        val sentences = kotlinx.coroutines.channels.Channel<String>(
+            kotlinx.coroutines.channels.Channel.UNLIMITED,
+        )
+        val chunker = SentenceChunker()
+        var failure: Exception? = null
+        val generation = scope.launch {
+            try {
+                val full = provider.replyStreaming(userText) { partial ->
+                    _state.value = _state.value.copy(
+                        lastReply = partial,
+                        caption = partial,
+                    )
+                    chunker.feed(partial).forEach { sentences.trySend(it) }
+                }
+                chunker.feed(full).forEach { sentences.trySend(it) }
+                chunker.flush()?.let { sentences.trySend(it) }
+                _state.value = _state.value.copy(lastReply = full, caption = full)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // Barge-in or stop(): not a failure to report.
+            } catch (e: Exception) {
+                failure = e
+            } finally {
+                sentences.close()
+            }
+        }
+        var spokeAny = false
+        for (sentence in sentences) {
+            spokeAny = true
+            val bargedIn = speakWithBargeIn(sentence)
+            if (bargedIn != null) {
+                generation.cancel()
+                return bargedIn
+            }
+        }
+        generation.join()
+        val error = failure
+        if (error != null) {
+            _state.value = _state.value.copy(
+                phase = VoicePhase.IDLE,
+                error = error.message ?: "the engine could not answer",
+            )
+            return if (spokeAny) "" else null
+        }
+        return ""
     }
 
     /**

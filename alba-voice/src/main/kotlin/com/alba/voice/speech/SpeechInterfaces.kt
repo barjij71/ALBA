@@ -49,3 +49,16 @@ interface TextToSpeech {
 fun interface ReplyProvider {
     suspend fun replyTo(userText: String): String
 }
+
+/**
+ * Streaming reply seam: [onPartial] receives the reply-so-far
+ * as the engine writes it, so speech can start on the first
+ * complete sentence instead of waiting for the whole reply.
+ * Returns the full reply text.
+ */
+interface StreamingReplyProvider {
+    suspend fun replyStreaming(
+        userText: String,
+        onPartial: suspend (String) -> Unit,
+    ): String
+}

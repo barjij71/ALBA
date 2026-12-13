@@ -66,8 +66,17 @@ class VoiceViewModel(
     // the reply sat in chat, spoken by no one): the device
     // engine stands behind the cloud voice and speaks the same
     // reply whenever the cloud fails before any audio played.
+    // Every spoken sentence passes SpeechText.clean first:
+    // markdown, markers, URLs and symbols are never read
+    // aloud, whether the reply arrives whole or sentence by
+    // sentence from the stream.
     private val textToSpeech: com.alba.voice.speech.TextToSpeech =
-        graph.voiceChain(recognitionTag)
+        object : com.alba.voice.speech.TextToSpeech {
+            private val chain = graph.voiceChain(recognitionTag)
+            override fun speak(text: String) =
+                chain.speak(com.alba.ai.SpeechText.clean(text))
+            override fun stopSpeaking() = chain.stopSpeaking()
+        }
 
     private val replyProvider = ReplyProvider { userText ->
         val sessionId = graph.sessionManager.requireCurrentSession().id
@@ -102,11 +111,78 @@ class VoiceViewModel(
         com.alba.ai.SpeechText.clean(reply)
     }
 
+    // Speed package (2026-12-13): her reply streams and the
+    // first complete sentence is spoken while the engine is
+    // still writing — no more silent thinking until the
+    // whole answer exists. Time to first words is logged so
+    // Doctor/log evidence shows the real latency per turn.
+    private val streamingReplyProvider =
+        object : com.alba.voice.speech.StreamingReplyProvider {
+            override suspend fun replyStreaming(
+                userText: String,
+                onPartial: suspend (String) -> Unit,
+            ): String {
+                val sessionId = graph.sessionManager.requireCurrentSession().id
+                appendToConversation(sessionId, MessageAuthor.USER, userText)
+                val startedAt = System.currentTimeMillis()
+                var firstWordsLogged = false
+                var latest = ""
+                suspend fun emit(partial: String) {
+                    val clean = com.alba.ai.ReplySanitizer.clean(partial)
+                    latest = clean
+                    if (!firstWordsLogged && clean.isNotBlank()) {
+                        firstWordsLogged = true
+                        com.alba.assistant.diag.AlbaLog.info(
+                            "Voice",
+                            "first words after " +
+                                (System.currentTimeMillis() - startedAt) + " ms",
+                        )
+                    }
+                    onPartial(clean)
+                }
+                val reply = try {
+                    val streamed = graph.streamAnswerLastUserMessage(
+                        sessionId,
+                        onText = { emit(it) },
+                        replyLanguageTag = recognitionTag,
+                    )
+                    if (streamed) {
+                        latest
+                    } else {
+                        // Engine cannot stream: whole reply,
+                        // delivered as one partial — she still
+                        // answers, just without the head start.
+                        val whole = graph.answerLastUserMessage(
+                            sessionId,
+                            replyLanguageTag = recognitionTag,
+                        )
+                        emit(whole)
+                        com.alba.ai.ReplySanitizer.clean(whole)
+                    }
+                } catch (e: com.alba.ai.EngineException) {
+                    val spoken = when (e.message) {
+                        AppGraph.TOOL_APPROVAL_REQUIRED -> context.getString(
+                            com.alba.assistant.R.string.chat_tool_needs_approval,
+                        )
+                        com.alba.ai.RateLimits.RATE_LIMITED -> context.getString(
+                            com.alba.assistant.R.string.chat_rate_limited,
+                        )
+                        else -> throw e
+                    }
+                    emit(spoken)
+                    spoken
+                }
+                appendToConversation(sessionId, MessageAuthor.ALBA, reply)
+                return reply
+            }
+        }
+
     private val controller = VoiceSessionController(
         speechToText = speechToText,
         textToSpeech = textToSpeech,
         replyProvider = replyProvider,
         scope = viewModelScope,
+        streamingReplyProvider = streamingReplyProvider,
     )
 
     val state: StateFlow<VoiceUiState> = controller.state

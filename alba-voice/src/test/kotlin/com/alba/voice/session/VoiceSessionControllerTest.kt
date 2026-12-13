@@ -1,6 +1,7 @@
 package com.alba.voice.session
 
 import com.alba.voice.speech.ReplyProvider
+import com.alba.voice.speech.StreamingReplyProvider
 import com.alba.voice.speech.SpeechToText
 import com.alba.voice.speech.SttEvent
 import com.alba.voice.speech.TextToSpeech
@@ -295,5 +296,47 @@ class VoiceSessionControllerTest {
         }
 
         assertEquals(listOf("one"), replies.inputs)
+    }
+
+    @Test
+    fun `streaming reply is spoken sentence by sentence as it arrives`() = runTest {
+        // Speed package: first sentence must reach TTS while
+        // generation is still running, not after the whole
+        // reply exists.
+        val stt = FakeStt(
+            listOf(SttEvent.Final("مرحبا ألبا")),
+            emptyList(), emptyList(),
+        )
+        val tts = FakeTts()
+        val releaseSecond = CompletableDeferred<Unit>()
+        val streaming = object : StreamingReplyProvider {
+            override suspend fun replyStreaming(
+                userText: String,
+                onPartial: suspend (String) -> Unit,
+            ): String {
+                onPartial("أهلا يا حسن، أنا أسمعك جيدا.")
+                releaseSecond.await()
+                val full = "أهلا يا حسن، أنا أسمعك جيدا. كيف أساعدك اليوم؟"
+                onPartial(full)
+                return full
+            }
+        }
+        val controller = VoiceSessionController(
+            stt, tts, RecordingReplies(), backgroundScope,
+            streamingReplyProvider = streaming,
+        )
+
+        controller.pushToTalk()
+        awaitCondition("first sentence spoken before generation ends") {
+            tts.spoken.size == 1
+        }
+        assertEquals(listOf("أهلا يا حسن، أنا أسمعك جيدا."), tts.spoken)
+
+        releaseSecond.complete(Unit)
+        awaitCondition("turn completes at idle") {
+            tts.spoken.size == 2 && controller.state.value.phase == VoicePhase.IDLE
+        }
+        assertEquals("كيف أساعدك اليوم؟", tts.spoken[1])
+        assertNull(controller.state.value.error)
     }
 }

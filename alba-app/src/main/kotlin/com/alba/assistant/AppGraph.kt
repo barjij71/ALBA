@@ -1610,16 +1610,17 @@ class AppGraph private constructor(context: Context) {
     suspend fun streamAnswerLastUserMessage(
         sessionId: String,
         onText: suspend (String) -> Unit,
+        replyLanguageTag: String? = null,
     ): Boolean {
         val lastUserText = conversationStore.messages(sessionId)
             .lastOrNull { it.author == MessageAuthor.USER }?.text
-        interceptReply(sessionId, lastUserText, replyLanguageTag = null)?.let {
+        interceptReply(sessionId, lastUserText, replyLanguageTag = replyLanguageTag)?.let {
             onText(it)
             return true
         }
         val engine = router.activeEngine()
             ?: throw EngineException(NO_ENGINE_CONNECTED)
-        val turns = buildTurns(sessionId, extraUserText = null, replyLanguageTag = null)
+        val turns = buildTurns(sessionId, extraUserText = null, replyLanguageTag = replyLanguageTag)
         when {
             engine.id == "gemini" -> geminiEngine.chatStreamed(turns, onText)
             engine is com.alba.ai.OpenAiCompatibleEngine ->
