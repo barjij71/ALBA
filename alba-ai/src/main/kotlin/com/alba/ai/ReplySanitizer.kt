@@ -14,7 +14,10 @@ object ReplySanitizer {
     )
     private val strayMarker = Regex("<\\|[^|]*\\|>")
 
-    private val toolMarker = Regex("""\[\[ALBA_TOOL:[^\]]*\]\]""")
+    // Model-invented markers come in variants: [[ALBA_TOOL:id|...]]
+    // and [[ALBA_TOOL:id|...] with a single closing bracket
+    // (seen on Hassan's phone 2026-12-13) — strip both.
+    private val toolMarker = Regex("""\[\[ALBA_TOOL:[^\]]*\]+""")
 
     fun clean(text: String): String {
         if (!text.contains("<|") && !text.contains("[[ALBA_TOOL:")) return text
