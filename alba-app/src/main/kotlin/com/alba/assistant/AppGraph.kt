@@ -1706,7 +1706,7 @@ class AppGraph private constructor(context: Context) {
     suspend fun updateTermuxVoiceService(): String {
         val bundled = appContext.assets.open("voice_service.py")
             .bufferedReader().use { it.readText() }
-        val bundledVersion = Regex("VERSION = \"(\d+)\"")
+        val bundledVersion = Regex("""VERSION = "(\d+)"""")
             .find(bundled)?.groupValues?.get(1) ?: return "bundled service unreadable"
         val current = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             com.alba.assistant.termux.TermuxBridge.voiceServiceVersion()
