@@ -649,6 +649,10 @@ fun SettingsScreen() {
             }
             var termuxVoice by remember { mutableStateOf(engineStore.termuxVoice()) }
             listOf(
+                "tiny-a000" to "مساعدة · محلي",
+                "tiny-nf2" to "أخبار · محلي",
+                "tiny-sf1" to "قصة · محلي",
+                "tiny-pf4" to "إعلان · محلي",
                 "nabra" to "Nabra · محلي سريع",
                 "ar-SA-ZariyahNeural" to "Zariyah · السعودية",
                 "ar-MA-MounaNeural" to "Mouna · المغرب",

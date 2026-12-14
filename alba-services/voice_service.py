@@ -7,7 +7,7 @@ import asyncio, json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import edge_tts
 
-VERSION = "5"
+VERSION = "6"
 PORT = 8765
 ALLOWED_VOICES = {
     "ar-SA-ZariyahNeural",
@@ -52,6 +52,35 @@ def synth_nabra(text):
         w.writeframes(b"".join(struct.pack("<h", max(-32767, min(32767, int(x * 32767)))) for x in audio.samples))
     return buf.getvalue()
 
+_tiny = None
+TINY_VOICES = {"tiny-a000": 0, "tiny-nf2": 2, "tiny-sf1": 4, "tiny-pf4": 6}
+def synth_tiny(text, voice):
+    """Local tiny-voca Arabic female voices (Hassan 2026-12-14)."""
+    global _tiny
+    import io, struct, sys, wave
+    if _tiny is None:
+        sys.path.insert(0, "/data/data/com.termux/files/home/tiny-voca")
+        from code import text as tx
+        import numpy as np, onnxruntime as ort
+        sess = ort.InferenceSession(
+            "/data/data/com.termux/files/home/tiny-voca/onnx/model.onnx",
+            providers=["CPUExecutionProvider"])
+        _tiny = (tx, np, sess)
+    tx, np, sess = _tiny
+    ph = tx.phonemize(text.replace("ألبا", "أَلْبَا"))
+    out = sess.run(None, {
+        "tokens": np.array([ph.ids], dtype=np.int64),
+        "stress": np.array([ph.stress], dtype=np.int64),
+        "voice": np.array([TINY_VOICES[voice]], dtype=np.int64),
+        "speed": np.array([1.0], dtype=np.float32),
+        "pitch_shift": np.array([0.0], dtype=np.float32),
+        "pitch_range": np.array([1.0], dtype=np.float32)})[0]
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000)
+        w.writeframes(b"".join(struct.pack("<h", max(-32767, min(32767, int(x * 32767)))) for x in out.flatten()))
+    return buf.getvalue()
+
 async def synth(text, voice, rate):
     audio = b""
     async for chunk in edge_tts.Communicate(text, voice, rate=rate).stream():
@@ -86,6 +115,8 @@ class Handler(BaseHTTPRequestHandler):
             voice = data.get("voice") or ""
             if voice == "nabra":
                 audio = synth_nabra(text)
+            elif voice in TINY_VOICES:
+                audio = synth_tiny(text, voice)
             else:
                 if voice not in ALLOWED_VOICES:
                     voice = VOICES.get(lang, VOICES["ar"])
