@@ -647,6 +647,44 @@ fun SettingsScreen() {
                     Text(text = label, modifier = Modifier.padding(start = 12.dp))
                 }
             }
+            var termuxVoice by remember { mutableStateOf(engineStore.termuxVoice()) }
+            listOf(
+                "ar-SA-ZariyahNeural" to "Zariyah · السعودية",
+                "ar-MA-MounaNeural" to "Mouna · المغرب",
+                "ar-EG-SalmaNeural" to "Salma · مصر",
+                "ar-LB-LaylaNeural" to "Layla · لبنان",
+                "ar-AE-FatimaNeural" to "Fatima · الإمارات",
+                "ar-DZ-AminaNeural" to "Amina · الجزائر",
+                "ar-TN-ReemNeural" to "Reem · تونس",
+                "ar-JO-SanaNeural" to "Sana · الأردن",
+                "ar-KW-NouraNeural" to "Noura · الكويت",
+                "ar-QA-AmalNeural" to "Amal · قطر",
+                "ar-SY-AmanyNeural" to "Amany · سوريا",
+                "ar-IQ-RanaNeural" to "Rana · العراق",
+                "ar-BH-LailaNeural" to "Laila · البحرين",
+                "ar-OM-AyshaNeural" to "Aysha · عُمان",
+                "ar-LY-ImanNeural" to "Iman · ليبيا",
+                "ar-YE-MaryamNeural" to "Maryam · اليمن",
+            ).forEach { (voice, label) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            termuxVoice = voice
+                            engineStore.saveTermuxVoice(voice)
+                            engineStore.saveVoiceEngine(
+                                com.alba.assistant.settings.VoiceStore.ENGINE_TERMUX,
+                            )
+                            voiceEngine =
+                                com.alba.assistant.settings.VoiceStore.ENGINE_TERMUX
+                        }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = termuxVoice == voice, onClick = null)
+                    Text(text = label, modifier = Modifier.padding(start = 12.dp))
+                }
+            }
             val sample = when {
                 engineStore.recognitionTag().startsWith("ar") -> "مرحبا حسن، أنا ألبا. هذا صوتي."
                 engineStore.recognitionTag().startsWith("fr") -> "Bonjour Hassan, je suis Alba. Voici ma voix."

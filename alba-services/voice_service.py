@@ -7,8 +7,27 @@ import asyncio, json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import edge_tts
 
-VERSION = "3"
+VERSION = "4"
 PORT = 8765
+ALLOWED_VOICES = {
+    "ar-SA-ZariyahNeural",
+    "ar-MA-MounaNeural",
+    "ar-EG-SalmaNeural",
+    "ar-LB-LaylaNeural",
+    "ar-AE-FatimaNeural",
+    "ar-DZ-AminaNeural",
+    "ar-TN-ReemNeural",
+    "ar-JO-SanaNeural",
+    "ar-KW-NouraNeural",
+    "ar-QA-AmalNeural",
+    "ar-SY-AmanyNeural",
+    "ar-IQ-RanaNeural",
+    "ar-BH-LailaNeural",
+    "ar-OM-AyshaNeural",
+    "ar-LY-ImanNeural",
+    "ar-YE-MaryamNeural",
+    "en-US-AriaNeural", "fr-FR-DeniseNeural",
+}
 VOICES = {"ar": "ar-SA-ZariyahNeural", "en": "en-US-AriaNeural", "fr": "fr-FR-DeniseNeural"}
 
 async def synth(text, voice, rate):
@@ -42,7 +61,10 @@ class Handler(BaseHTTPRequestHandler):
                 lang = "ar"
             rate = data.get("rate", "+0%")
             if not text: raise ValueError("empty text")
-            audio = asyncio.run(asyncio.wait_for(synth(text, VOICES.get(lang, VOICES["ar"]), rate), timeout=25))
+            voice = data.get("voice") or ""
+            if voice not in ALLOWED_VOICES:
+                voice = VOICES.get(lang, VOICES["ar"])
+            audio = asyncio.run(asyncio.wait_for(synth(text, voice, rate), timeout=25))
             if not audio: raise ValueError("no audio")
             self.send_response(200); self.send_header("Content-Type", "audio/mpeg")
             self.send_header("Content-Length", str(len(audio))); self.end_headers()

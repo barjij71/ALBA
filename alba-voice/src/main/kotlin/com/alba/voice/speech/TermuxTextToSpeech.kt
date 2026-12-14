@@ -23,6 +23,7 @@ class TermuxTextToSpeech(
     private val context: Context,
     private val languageTag: () -> String,
     private val rateProvider: () -> Float = { 1f },
+    private val voiceProvider: () -> String = { "" },
 ) : TextToSpeech {
 
     @Volatile private var player: MediaPlayer? = null
@@ -60,7 +61,7 @@ class TermuxTextToSpeech(
         }
         val pct = ((rateProvider() - 1f) * 100).toInt()
         val rate = if (pct >= 0) "+$pct%" else "$pct%"
-        val body = "{\"text\":${jsonString(text)},\"lang\":\"$lang\",\"rate\":\"$rate\"}"
+        val body = "{\"text\":${jsonString(text)},\"lang\":\"$lang\",\"rate\":\"$rate\",\"voice\":${jsonString(voiceProvider())}}"
         val connection = URL("http://127.0.0.1:8765/speak")
             .openConnection() as HttpURLConnection
         connection.requestMethod = "POST"

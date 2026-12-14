@@ -94,6 +94,9 @@ class AppGraph private constructor(context: Context) {
             appContext,
             languageTag = { languageTag },
             rateProvider = { speechRate() },
+            voiceProvider = {
+                com.alba.assistant.settings.VoiceStore(appContext).termuxVoice()
+            },
         )
         val device = com.alba.voice.speech.AndroidTextToSpeech(
             appContext,

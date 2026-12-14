@@ -43,6 +43,15 @@ class VoiceStore(context: Context) {
 
     /** Installed female voice id 0..4 (Hassan 2026-12-12). */
     fun voiceSid(): Int = prefs.getInt(KEY_VOICE_SID, 2).coerceIn(0, 4)
+    /** Chosen Termux Arabic female voice (Hassan 2026-12-14). */
+    fun termuxVoice(): String =
+        prefs.getString(KEY_TERMUX_VOICE, null)?.takeIf { it.isNotBlank() }
+            ?: "ar-SA-ZariyahNeural"
+
+    fun saveTermuxVoice(voice: String) {
+        prefs.edit().putString(KEY_TERMUX_VOICE, voice).apply()
+    }
+
     fun saveVoiceSid(sid: Int) {
         prefs.edit().putInt(KEY_VOICE_SID, sid.coerceIn(0, 4)).apply()
     }
@@ -79,5 +88,6 @@ class VoiceStore(context: Context) {
         const val ENGINE_LOCAL = "local"
         const val ENGINE_DEVICE = "device"
         const val ENGINE_TERMUX = "termux"
+        private const val KEY_TERMUX_VOICE = "termux_voice"
     }
 }
