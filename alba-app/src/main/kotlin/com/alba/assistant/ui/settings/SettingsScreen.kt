@@ -685,6 +685,7 @@ fun SettingsScreen() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             )
+            val downloadScope = androidx.compose.runtime.rememberCoroutineScope()
             OutlinedButton(
                 onClick = {
                     downloadScope.launch(kotlinx.coroutines.Dispatchers.IO) {
