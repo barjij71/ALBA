@@ -329,4 +329,5 @@
     <string name="voice_download">نزّل الصوت</string>
     <string name="ear_title">أذنها المحلية (Whisper)</string>
     <string name="ear_download">نزّل الأذن</string>
+    <string name="voice_termux_update">تحديث خدمة صوت Termux</string>
 </resources>

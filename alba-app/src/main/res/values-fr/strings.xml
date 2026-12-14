@@ -329,4 +329,5 @@
     <string name="voice_download">Télécharger la voix</string>
     <string name="ear_title">Son oreille locale (Whisper)</string>
     <string name="ear_download">Télécharger l\'oreille</string>
+    <string name="voice_termux_update">Mettre à jour le service vocal Termux</string>
 </resources>

@@ -1698,6 +1698,33 @@ class AppGraph private constructor(context: Context) {
         voiceChain(com.alba.assistant.settings.LanguageStore.current(appContext).tag).speak(spoken).collect { }
     }
 
+    /**
+     * Delta update (Hassan 2026-12-13): installs the bundled
+     * Termux voice service only when its version differs from
+     * the one answering — never reinstalls everything.
+     */
+    suspend fun updateTermuxVoiceService(): String {
+        val bundled = appContext.assets.open("voice_service.py")
+            .bufferedReader().use { it.readText() }
+        val bundledVersion = Regex("VERSION = \"(\d+)\"")
+            .find(bundled)?.groupValues?.get(1) ?: return "bundled service unreadable"
+        val current = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.alba.assistant.termux.TermuxBridge.voiceServiceVersion()
+        }
+        if (current == bundledVersion) return "up to date (v$current)"
+        val encoded = android.util.Base64.encodeToString(
+            bundled.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP,
+        )
+        val result = com.alba.assistant.termux.TermuxCommandRunner.run(
+            appContext,
+            "mkdir -p ~/alba-services && echo $encoded | base64 -d > ~/alba-services/voice_service.py && pkill -f voice_service.p[y]; echo installed-v$bundledVersion",
+        )
+        return when (result) {
+            is com.alba.gateway.ToolResult.Success -> "installed v$bundledVersion"
+            is com.alba.gateway.ToolResult.Failure -> "failed: ${result.reason}"
+        }
+    }
+
     // ---- Widget inbox: a tap on her home-screen widget asks
     // ---- for the voice screen, once.
 

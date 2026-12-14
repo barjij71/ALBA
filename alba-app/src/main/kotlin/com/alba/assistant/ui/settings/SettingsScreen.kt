@@ -661,6 +661,22 @@ fun SettingsScreen() {
                 },
                 modifier = Modifier.padding(top = 8.dp),
             ) { Text(stringResource(R.string.voice_engine_test)) }
+            var termuxUpdateStatus by remember { mutableStateOf("") }
+            OutlinedButton(
+                onClick = {
+                    testScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                        termuxUpdateStatus = graph.updateTermuxVoiceService()
+                    }
+                },
+                modifier = Modifier.padding(top = 8.dp),
+            ) { Text(stringResource(R.string.voice_termux_update)) }
+            if (termuxUpdateStatus.isNotBlank()) {
+                Text(
+                    text = termuxUpdateStatus,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
             // Her local Whisper ear: status + in-app download,
             // same pattern as her installed voice.
             Text(

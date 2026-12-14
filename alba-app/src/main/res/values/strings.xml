@@ -329,4 +329,5 @@
     <string name="voice_download">Download voice</string>
     <string name="ear_title">Her local ear (Whisper)</string>
     <string name="ear_download">Download ear</string>
+    <string name="voice_termux_update">Update Termux voice service</string>
 </resources>
