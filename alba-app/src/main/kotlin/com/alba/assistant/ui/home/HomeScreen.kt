@@ -106,7 +106,7 @@ fun HomeScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Compact brand header; the main assistant card owns the visual focus.
         Row(
@@ -135,6 +135,7 @@ fun HomeScreen(
                 Text(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
                     text = stringResource(R.string.home_greeting),
@@ -170,14 +171,14 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .surfaceBlock(radius = 28.dp)
-                .padding(20.dp),
+                .surfaceBlock(radius = 24.dp)
+                .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // Neon Matte halo: soft violet glow behind her face.
             Box(
                 modifier = Modifier
-                    .size(132.dp)
+                    .size(104.dp)
                     .clip(CircleShape)
                     .background(
                         androidx.compose.ui.graphics.Brush.radialGradient(
@@ -191,7 +192,7 @@ fun HomeScreen(
             ) {
             Box(
                 modifier = Modifier
-                    .size(112.dp)
+                    .size(88.dp)
                     .clip(CircleShape)
                     .background(holoSweepBrush())
                     .padding(3.dp),
@@ -206,21 +207,11 @@ fun HomeScreen(
             }
             }
             Text(
-                text = when {
-                    preferredEngineConfigured && preferredEngine != null ->
-                        stringResource(R.string.home_answering_format, preferredEngine.displayName)
-                    anyKey -> stringResource(R.string.home_provider_configured)
-                    else -> stringResource(R.string.home_no_engine)
-                },
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
-                modifier = Modifier.padding(top = 14.dp),
-            )
-            Text(
                 text = stringResource(R.string.home_ask_hint),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 8.dp),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 12.dp),
             )
             Row(
                 modifier = Modifier
@@ -234,7 +225,7 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.primary)
                         .clickable(onClick = onOpenChat)
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
@@ -257,7 +248,7 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .clickable(onClick = onOpenVoice)
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
@@ -476,6 +467,7 @@ private fun HomeActionTile(
         Text(
             text = title,
             style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
         )
         if (detail != null) {

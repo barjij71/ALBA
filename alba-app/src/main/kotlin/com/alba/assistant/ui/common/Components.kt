@@ -45,6 +45,7 @@ fun SectionTitle(
         Text(
             text = text,
             style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f),
         )
         if (actionLabel != null && onAction != null) {
