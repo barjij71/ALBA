@@ -44,6 +44,7 @@ def synth_nabra(text):
                 tokens=base + "/tokens.txt", data_dir=base + "/espeak-ng-data",
                 lang="ar"), num_threads=4))
         _nabra = sherpa_onnx.OfflineTts(cfg)
+    text = text.replace("ألبا", "أَلْبَا").replace("البا", "أَلْبَا")
     audio = _nabra.generate(text, sid=0, speed=0.9)
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
