@@ -32,6 +32,7 @@ class TermuxTextToSpeech(
         stopped = false
         try {
             val mp3 = synthesize(text)
+            android.util.Log.i("AlbaTermuxVoice", "synthesized ${mp3.size} bytes")
             if (stopped) return@flow
             emit(TtsEvent.Started)
             play(mp3)
@@ -39,6 +40,7 @@ class TermuxTextToSpeech(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
+            android.util.Log.e("AlbaTermuxVoice", "failed", e)
             emit(TtsEvent.Error(e.message ?: "termux voice failed"))
         }
     }.flowOn(Dispatchers.IO)
