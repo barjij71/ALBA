@@ -3,6 +3,7 @@ package com.alba.assistant.settings
 import android.content.Context
 
 /**
+ * Her standing routines — today, one: the daily weather at a
  * chosen hour. Persisted so Settings can show and cancel what
  * conversation created.
  */
