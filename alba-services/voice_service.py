@@ -7,7 +7,7 @@ import asyncio, json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import edge_tts
 
-VERSION = "4"
+VERSION = "5"
 PORT = 8765
 ALLOWED_VOICES = {
     "ar-SA-ZariyahNeural",
@@ -29,6 +29,27 @@ ALLOWED_VOICES = {
     "en-US-AriaNeural", "fr-FR-DeniseNeural",
 }
 VOICES = {"ar": "ar-SA-ZariyahNeural", "en": "en-US-AriaNeural", "fr": "fr-FR-DeniseNeural"}
+
+_nabra = None
+def synth_nabra(text):
+    """Local Nabra Arabic female voice (Hassan 2026-12-14)."""
+    global _nabra
+    import io, struct, wave
+    if _nabra is None:
+        import sherpa_onnx
+        base = "/data/data/com.termux/files/home/nabra-82m-arabic-int8"
+        cfg = sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
+            kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(
+                model=base + "/model.int8.onnx", voices=base + "/voices.bin",
+                tokens=base + "/tokens.txt", data_dir=base + "/espeak-ng-data",
+                lang="ar"), num_threads=4))
+        _nabra = sherpa_onnx.OfflineTts(cfg)
+    audio = _nabra.generate(text, sid=0, speed=0.9)
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(audio.sample_rate)
+        w.writeframes(b"".join(struct.pack("<h", max(-32767, min(32767, int(x * 32767)))) for x in audio.samples))
+    return buf.getvalue()
 
 async def synth(text, voice, rate):
     audio = b""
@@ -62,9 +83,12 @@ class Handler(BaseHTTPRequestHandler):
             rate = data.get("rate", "+0%")
             if not text: raise ValueError("empty text")
             voice = data.get("voice") or ""
-            if voice not in ALLOWED_VOICES:
-                voice = VOICES.get(lang, VOICES["ar"])
-            audio = asyncio.run(asyncio.wait_for(synth(text, voice, rate), timeout=25))
+            if voice == "nabra":
+                audio = synth_nabra(text)
+            else:
+                if voice not in ALLOWED_VOICES:
+                    voice = VOICES.get(lang, VOICES["ar"])
+                audio = asyncio.run(asyncio.wait_for(synth(text, voice, rate), timeout=25))
             if not audio: raise ValueError("no audio")
             self.send_response(200); self.send_header("Content-Type", "audio/mpeg")
             self.send_header("Content-Length", str(len(audio))); self.end_headers()

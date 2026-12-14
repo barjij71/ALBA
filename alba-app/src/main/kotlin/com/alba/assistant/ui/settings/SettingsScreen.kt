@@ -649,6 +649,7 @@ fun SettingsScreen() {
             }
             var termuxVoice by remember { mutableStateOf(engineStore.termuxVoice()) }
             listOf(
+                "nabra" to "Nabra · محلي سريع",
                 "ar-SA-ZariyahNeural" to "Zariyah · السعودية",
                 "ar-MA-MounaNeural" to "Mouna · المغرب",
                 "ar-EG-SalmaNeural" to "Salma · مصر",
