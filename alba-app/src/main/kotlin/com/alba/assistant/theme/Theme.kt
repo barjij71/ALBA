@@ -138,3 +138,19 @@ fun AlbaTheme(content: @Composable () -> Unit) {
         content = content,
     )
 }
+
+/** Neon Matte page backdrop: deep ink with a violet-to-cyan
+ *  breath at the top, matte everywhere else (Hassan 2026-12-14). */
+@Composable
+fun neonMatteBackdrop(): Brush {
+    val dark = isSystemInDarkTheme()
+    return if (dark) {
+        Brush.verticalGradient(
+            listOf(Color(0xFF14102B), NebulaBackground, Color(0xFF05070C)),
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(Color(0xFFEEE7FF), Color(0xFFF7F5FA), Color(0xFFEFF6FA)),
+        )
+    }
+}

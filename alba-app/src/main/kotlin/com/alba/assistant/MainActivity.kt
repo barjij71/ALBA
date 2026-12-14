@@ -319,6 +319,7 @@ private fun AlbaNavShell() {
     // on a short screen).
     val imeVisible = (context as? MainActivity)?.imeVisibleState?.value ?: false
     Scaffold(
+        containerColor = Color.Transparent,
         bottomBar = {
             if (!imeVisible) {
                 NeonMatteBottomBar(
@@ -342,7 +343,10 @@ private fun AlbaNavShell() {
             // IME inset now lifts the whole content; on older
             // Android the resized window reports a zero IME
             // inset, so nothing double-counts.
-            modifier = Modifier.padding(padding).imePadding(),
+            modifier = Modifier
+                .padding(padding)
+                .imePadding()
+                .background(com.alba.assistant.theme.neonMatteBackdrop()),
             enterTransition = {
                 androidx.compose.animation.fadeIn(
                     androidx.compose.animation.core.tween(200),
