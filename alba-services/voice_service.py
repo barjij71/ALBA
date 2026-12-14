@@ -7,7 +7,7 @@ import asyncio, json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import edge_tts
 
-VERSION = "2"
+VERSION = "3"
 PORT = 8765
 VOICES = {"ar": "ar-SA-ZariyahNeural", "en": "en-US-AriaNeural", "fr": "fr-FR-DeniseNeural"}
 
@@ -35,6 +35,11 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
             text = (data.get("text") or "").strip()
             lang = data.get("lang", "ar")
+            # Arabic text always gets the Arabic voice, whatever
+            # lang the caller sent (app language en + Arabic
+            # sample made the English voice fail, 2026-12-14).
+            if any("\u0600" <= ch <= "\u06ff" for ch in text):
+                lang = "ar"
             rate = data.get("rate", "+0%")
             if not text: raise ValueError("empty text")
             audio = asyncio.run(asyncio.wait_for(synth(text, VOICES.get(lang, VOICES["ar"]), rate), timeout=25))
