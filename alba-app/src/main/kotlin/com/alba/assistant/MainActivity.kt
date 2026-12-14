@@ -331,6 +331,8 @@ private fun AlbaNavShell() {
     ) { padding ->
         androidx.compose.runtime.CompositionLocalProvider(
             LocalImeVisible provides imeVisible,
+            androidx.compose.material3.LocalContentColor provides
+                androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         ) {
         NavHost(
             navController = navController,
