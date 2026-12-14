@@ -55,7 +55,7 @@ class VoiceStore(context: Context) {
     }
 
     /** Always-present wake ears service (Phase 16). */
-    fun wakeServiceEnabled(): Boolean = prefs.getBoolean(KEY_WAKE_SERVICE, true)
+    fun wakeServiceEnabled(): Boolean = prefs.getBoolean(KEY_WAKE_SERVICE, false)
 
     fun setWakeServiceEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_WAKE_SERVICE, enabled).apply()

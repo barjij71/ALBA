@@ -90,13 +90,6 @@ class AppGraph private constructor(context: Context) {
             languageTag = { languageTag },
             rateProvider = { speechRate() },
         )
-        val local = com.alba.voice.speech.LocalTextToSpeech(
-            appContext,
-            rateProvider = { speechRate() },
-            sidProvider = {
-                com.alba.assistant.settings.VoiceStore(appContext).voiceSid()
-            },
-        )
         val termux = com.alba.voice.speech.TermuxTextToSpeech(
             appContext,
             languageTag = { languageTag },
@@ -111,12 +104,12 @@ class AppGraph private constructor(context: Context) {
             com.alba.assistant.settings.VoiceStore(appContext).voiceEngine()
         ) {
             com.alba.assistant.settings.VoiceStore.ENGINE_EDGE ->
-                listOf(edge, local, device)
+                listOf(edge, device)
             com.alba.assistant.settings.VoiceStore.ENGINE_DEVICE ->
-                listOf(device, local, edge)
+                listOf(device, edge)
             com.alba.assistant.settings.VoiceStore.ENGINE_TERMUX ->
-                listOf(termux, edge, local, device)
-            else -> listOf(edge, local, device)
+                listOf(termux, edge, device)
+            else -> listOf(edge, device)
         }
         return ordered.reduceRight { primary, fallback ->
             com.alba.voice.speech.FallbackTextToSpeech(primary, fallback)
@@ -791,7 +784,6 @@ class AppGraph private constructor(context: Context) {
         kotlinx.coroutines.CoroutineScope(
             kotlinx.coroutines.Dispatchers.IO,
         ).launch {
-            com.alba.voice.speech.LocalTextToSpeech(appContext).prepare()
             // Her local Whisper ear downloads itself too, so
             // Arabic hearing works offline with no key once
             // it lands (speed & hearing package 2026-12-13).
@@ -1694,13 +1686,7 @@ class AppGraph private constructor(context: Context) {
                 },
                 rateProvider = { speechRate() },
             ),
-            fallback = com.alba.voice.speech.FallbackTextToSpeech(
-                primary = com.alba.voice.speech.LocalTextToSpeech(
-                    appContext,
-                    rateProvider = { speechRate() },
-                ),
-                fallback = chatDeviceTts,
-            ),
+            fallback = chatDeviceTts,
         )
     }
 

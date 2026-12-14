@@ -333,7 +333,7 @@ object Doctor {
             notificationAccess = com.alba.assistant.notify.AlbaNotificationListener.isEnabled(context),
             capturedNotifications = com.alba.assistant.notify.NotificationStore(context).all().size,
             wakeEarsRunning = com.alba.assistant.voice.WakeListenerService.running,
-            voiceModelStatus = com.alba.voice.speech.LocalTextToSpeech(context).status(),
+            voiceModelStatus = "via Termux service (internal voices removed)",
             earModelStatus = com.alba.voice.speech.LocalWhisperEar(context).status(),
             termuxBridgeStatus = com.alba.assistant.termux.TermuxBridge.statusLine(),
             termuxVoiceStatus = com.alba.assistant.termux.TermuxBridge

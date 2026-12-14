@@ -630,7 +630,6 @@ fun SettingsScreen() {
             listOf(
                 com.alba.assistant.settings.VoiceStore.ENGINE_AUTO to stringResource(R.string.voice_engine_auto),
                 com.alba.assistant.settings.VoiceStore.ENGINE_EDGE to stringResource(R.string.voice_engine_edge),
-                com.alba.assistant.settings.VoiceStore.ENGINE_LOCAL to stringResource(R.string.voice_engine_local),
                 com.alba.assistant.settings.VoiceStore.ENGINE_DEVICE to stringResource(R.string.voice_engine_device),
                 com.alba.assistant.settings.VoiceStore.ENGINE_TERMUX to stringResource(R.string.voice_engine_termux),
             ).forEach { (engine, label) ->
@@ -648,57 +647,6 @@ fun SettingsScreen() {
                     Text(text = label, modifier = Modifier.padding(start = 12.dp))
                 }
             }
-            var voiceSid by remember { mutableStateOf(engineStore.voiceSid()) }
-            listOf("Sarah", "Lily", "Jessica", "Olivia", "Emily")
-                .forEachIndexed { sid, name ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                voiceSid = sid
-                                engineStore.saveVoiceSid(sid)
-                                engineStore.saveVoiceEngine(
-                                    com.alba.assistant.settings.VoiceStore.ENGINE_LOCAL,
-                                )
-                                voiceEngine =
-                                    com.alba.assistant.settings.VoiceStore.ENGINE_LOCAL
-                            }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = voiceSid == sid, onClick = null)
-                        Text(text = name, modifier = Modifier.padding(start = 12.dp))
-                    }
-                }
-            var voiceStatus by remember {
-                mutableStateOf(
-                    com.alba.voice.speech.LocalTextToSpeech(context).status(),
-                )
-            }
-            LaunchedEffect(Unit) {
-                while (true) {
-                    voiceStatus =
-                        com.alba.voice.speech.LocalTextToSpeech(context).status()
-                    kotlinx.coroutines.delay(2000)
-                }
-            }
-            Text(
-                text = voiceStatus,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            val downloadScope = androidx.compose.runtime.rememberCoroutineScope()
-            OutlinedButton(
-                onClick = {
-                    downloadScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                        com.alba.voice.speech.LocalTextToSpeech(context).prepare()
-                    }
-                },
-                modifier = Modifier.padding(top = 8.dp),
-            ) {
-                Text(stringResource(R.string.voice_download))
-            }
             val sample = when {
                 engineStore.recognitionTag().startsWith("ar") -> "مرحبا حسن، أنا ألبا. هذا صوتي."
                 engineStore.recognitionTag().startsWith("fr") -> "Bonjour Hassan, je suis Alba. Voici ma voix."
@@ -709,8 +657,6 @@ fun SettingsScreen() {
                 onClick = {
                     testScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                         graph.speakChatReply(sample)
-                        voiceStatus =
-                            com.alba.voice.speech.LocalTextToSpeech(context).status()
                     }
                 },
                 modifier = Modifier.padding(top = 8.dp),
